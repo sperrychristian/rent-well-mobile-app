@@ -1,0 +1,58 @@
+# Progress: moving real mode to the Express API
+
+This is my running log for the long run that moves real mode off Firebase and onto the Express API in
+`rent-well-api`, then adds social sign in, Stripe payments, push, and EAS release setup. Demo mode stays
+fully local and offline the whole way.
+
+Baseline on master at `4817784` before any change: 81 test suites, 938 tests, lint 0 errors and 5 known
+warnings, Prettier clean.
+
+## Phase 0: orientation (done)
+
+- The API repo is next door at `../rent-well-api` (branch `main`, `d565045`). `API.md` there matches its
+  routes. It has no "Mobile app contract" heading, so I read the whole file.
+- The API has auth (`register-owner`, `register-tenant`, `login`, `refresh`, `logout`, `GET /me`),
+  properties, invites, tenants, tenancies, conversations and messages, work orders, the rent ledger,
+  leases, expenses, reports, reminders, uploads (presigned), push tokens, and Socket.IO.
+- The API does **not** have yet: Google or Apple sign in, `/auth/social/complete`, `/me/identities`,
+  `DELETE /me`, Stripe Connect (`/me/stripe/*`), `stripe_ach` payments, notification preferences,
+  `/me/push/test`, `/privacy`, `/terms`, `/support`, password reset, or `DELETE /work-orders/:id`.
+  Those parts of the app are built against the contract summary in the run prompt and listed in
+  `docs/decisions.md`.
+- The old Express-era client is in git at `3b4dc69` (`services/api.js`, `apiClient.js`, `socket.js`,
+  `push.js`, the real-mode providers). I use it as a reference.
+
+### Everything that touches data (checked off as Phase 1 moves it)
+
+Stores and hooks:
+
+- `store/AuthContext.js` (sign up, log in, refresh, log out, restore)
+- `store/RemoteWorkOrdersProvider.js` (work orders)
+- `store/ExpensesContext.js` (expenses, import)
+- `store/LedgerContext.js` (ledgers, payments, charges, schedules, payment instructions)
+- `store/MessagesContext.js` (conversations, messages, read)
+- `store/TenantsContext.js` (properties, invites, tenants, tenancies, leases)
+- `store/WorkOrdersContext.js` (trips, documents, checklists, mileage rate, budgets: Firebase only, the API has none)
+- `features/reminders/hooks/useReminders.js` (reminder log and send)
+- `features/leases/hooks/useLeaseActions.js` (renew moves the rent schedule)
+- `features/profit/hooks/useProfitReport.js`, `useTaxSummary` (profit and tax summary)
+- `components/Auth/AuthContent.js`, `features/auth/utils/authErrors.js`, `LoginScreen` (setup and error text)
+
+Screens that read those stores (none of them should need changes, the shapes stay the same):
+DemoBanner, LogoutButton, useAppRole, Login, RegisterOwner, RegisterTenant, Calendar, Checklist and
+ChecklistDetail, Documents, AddExpenseModal, ImportExpensesCard, Expenses, YearEndReport, OnboardingCard,
+Dashboard, DemoChooser, TenantHome, Welcome, InviteTenant, Leases, AttachmentImage, MessageThread,
+Messages, Mileage, OwnerPaymentsView, PaymentFormModal, TenantPaymentsView, useLedgerReview,
+PaymentDetail, Payments, TenantLedger, TaxSummarySheet, Profit, ReminderSheet, Search, Settings,
+PastRequests, Properties, PropertyDetail, TenantDetail, TenantLease, Tenants, MyRequests, NewWorkOrder,
+RequestDetail, WorkOrderDetail, WorkOrders, DrawerContent, headerButtons, tabBadges, useRefreshOnFocus.
+
+Tests built on the fake Firebase (to move to a fake API): `util/http.test.js`, `util/auth.test.js`,
+`util/data/*.test.js`, `store/AuthContext.test.js`, `store/firebaseProviders.test.js`,
+`navigation/firebaseFlows.test.js`, `navigation/authFlows.test.js`, `navigation/screenCoverage.test.js`,
+`navigation/emptyStates.test.js`, `features/auth/screens/authScreens.test.js`,
+`features/expenses/utils/receiptWording.test.js`, `scripts/seedRunner.test.js`.
+
+## Phase 1: the swap to the Express API
+
+Not started.
