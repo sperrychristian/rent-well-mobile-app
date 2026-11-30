@@ -53,6 +53,28 @@ Tests built on the fake Firebase (to move to a fake API): `util/http.test.js`, `
 `navigation/emptyStates.test.js`, `features/auth/screens/authScreens.test.js`,
 `features/expenses/utils/receiptWording.test.js`, `scripts/seedRunner.test.js`.
 
-## Phase 1: the swap to the Express API
+## Phase 1: the swap to the Express API (done)
+
+Commits `37bd464` (docs) through `699c590`. Tests: 81 suites and 938 tests before, 74 suites and 894 tests
+after (the Firebase-only suites went, `util/api.test.js`, `util/auth.test.js`, `util/data/data.test.js`,
+`store/apiProviders.test.js`, and `navigation/apiFlows.test.js` replaced them).
+
+- `constants/config.js`: `EXPO_PUBLIC_API_BASE_URL`, `apiConfigProblem`, `assertApiConfig` (App.js calls it,
+  a release build without https stops at launch).
+- `util/api.js`: bearer token, one `ApiError` (status, code, message, `field_errors`, `request_id`),
+  15 second timeout, GET retries on network errors, one shared refresh on 401 and one retry, `onApiEvent`
+  for `read_only` and `maintenance`.
+- `util/auth.js` and `store/AuthContext.js`: API register, login, refresh (single use tokens, saved first),
+  logout (revokes the refresh token even if the call fails), offline tolerant restore with `GET /me`.
+  `util/logoutTasks.js` lets push and Google hook into logout.
+- `util/data/*`: workOrders, messages, expenses, tenants, properties, leases, ledger, reminders, reports.
+- Providers: TenantsContext and LedgerContext are back on the server's rules and balances, work orders,
+  expenses, messages, reminders, and profit call the API. Trips, documents, checklists, the mileage rate,
+  and budgets live on the phone per account.
+- Removed: `util/http.js`, the fake Firebase and Auth, the seed scripts, `database.rules.json`,
+  `docs/firebase-setup.md`, `util/data/{users,invites,records,pushId,mileage,documents,checklists,settings}.js`.
+- `scripts/testing/fakeApi.js` is the in-memory API the tests use. `util/socket.js` is the event bus so far.
+
+## Phase 2: real-mode extras and hardening
 
 Not started.
