@@ -220,10 +220,10 @@ describe('auto-login at launch', () => {
     expect((await savedSession()).expiresAt).toBeGreaterThan(Date.now());
   });
 
-  test('a token within 5 minutes of running out refreshes too', async () => {
+  test('a token within a minute of running out refreshes too', async () => {
     const firebase = seededFirebase();
     await signInAs(firebase, 'tenant-sam');
-    await editSavedSession({ expiresAt: Date.now() + 2 * 60 * 1000 });
+    await editSavedSession({ expiresAt: Date.now() + 30 * 1000 });
     await renderAuth();
     expect(firebase.auth.counts.token).toBe(1);
   });

@@ -1,10 +1,11 @@
 // assignment 12: the token util/http.js puts on every database request (?auth=TOKEN)
+// the Express API move: it's the access token util/api.js sends as Authorization: Bearer now
 // AuthContext sets it here when someone signs in and clears it on log out, and it hands over its refresh
-// function, so util/http.js can get a fresh token without importing AuthContext (no import cycle)
+// function, so util/api.js can get a fresh token without importing AuthContext (no import cycle)
 import { createSingleFlight } from './apiHelpers';
 
-// refresh when the token is this close to running out (Firebase tokens last an hour)
-export const refresh_margin_ms = 5 * 60 * 1000;
+// refresh when the token is this close to running out (the API's access tokens last 15 minutes)
+export const refresh_margin_ms = 60 * 1000;
 
 let current = { token: null, expires_at: 0 };
 let refresher = null;
@@ -40,7 +41,7 @@ const shared_refresh = createSingleFlight(async () => {
   return refresher();
 });
 
-// step 2: always refresh, used after the database says 401 or 403
+// step 2: always refresh, used after the API says 401
 export function forceRefresh() {
   return shared_refresh();
 }

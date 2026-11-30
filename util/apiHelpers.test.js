@@ -54,7 +54,8 @@ describe('parseApiError', () => {
     expect(parseApiError(502, null).code).toBe('SERVER_ERROR');
     expect(parseApiError(502, null).message).toMatch(/server/);
     expect(parseApiError(418, { nope: true }).message).toBe('Something went wrong (error 418).');
-    expect(parseApiError(503, { status: 'degraded' }).code).toBe('SERVER_ERROR');
+    // the Express API move: a 503 with no error body is the load balancer during an update
+    expect(parseApiError(503, { status: 'degraded' }).code).toBe('MAINTENANCE');
   });
 
   test('validation with no details still has a message', () => {

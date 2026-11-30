@@ -54,7 +54,19 @@ const friendly_messages = {
   REMINDER_TOO_SOON: 'You can send one reminder every 24 hours.',
   INTERNAL_ERROR: 'Something went wrong on the server. Try again in a moment.',
   NETWORK_ERROR: "Can't reach the server. Check your connection and try again.",
+  TIMEOUT: 'The server took too long to answer. Check your connection and try again.',
+  NOT_CONFIGURED:
+    'The server address is missing. Add EXPO_PUBLIC_API_BASE_URL to .env, then restart Expo with npx expo start -c.',
+  MAINTENANCE: 'Rent Well is down for a short update. Try again in a few minutes.',
+  TOKEN_INVALID: 'Your session ended. Please log in again.',
+  SERVER_ERROR: 'Something went wrong on the server. Try again in a moment.',
+  VALIDATION_ERROR: 'Check the form and try again.',
 };
+
+// the friendly words for a code, for errors the app makes itself (no network, a timeout, no address)
+export function apiMessage(code) {
+  return friendly_messages[code] || friendly_messages.SERVER_ERROR;
+}
 
 // every error from the api turns into one of these, so screens can read code, message, and field_errors the same way
 export class ApiError extends Error {
@@ -78,6 +90,10 @@ export class ApiError extends Error {
 export function parseApiError(status, body) {
   const error = body && typeof body === 'object' ? body.error : null;
   if (!error || typeof error.code !== 'string') {
+    // a 503 with no error body is the load balancer saying the server is down for an update
+    if (status === 503) {
+      return new ApiError(status, 'MAINTENANCE', friendly_messages.MAINTENANCE);
+    }
     if (status >= 500) {
       return new ApiError(status, 'SERVER_ERROR', friendly_messages.INTERNAL_ERROR);
     }
