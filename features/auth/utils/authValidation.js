@@ -34,7 +34,8 @@ export function checkEmail(email) {
 
 // logging in only needs something typed, the 10 character rule is for new accounts
 // assignment 12: the rule is 8 now (Firebase allows 6, Rent Well asks for a little more)
-export const min_password_length = 8;
+// the Express API move: rent-well-api asks for 10 on a new account, so the phone checks the same rule first
+export const min_password_length = 10;
 
 export function checkLoginPassword(password) {
   return password === '' ? 'Enter your password.' : null;

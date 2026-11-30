@@ -1,194 +1,104 @@
-// workOrders/{workOrderId}: repair requests, read by both roles (a landlord sees theirs, a tenant only their own)
-// these hand back the same camelCase shape the screens' fromApiWorkOrder already reads,
-// so the work order provider works the same as it did with the old server
-import { getNode, patchNode } from '../http';
-import { parseApiError } from '../apiHelpers';
-import { recordsToList, nowIso, cleanRecord } from './records';
-import { generatePushId } from './pushId';
-import { sessionUser } from './session';
+// work orders on rent-well-api (API.md, Work orders): a landlord sees every order on their properties,
+// a tenant only the ones on their own tenancies, the server does that scoping from the token
+// these hand back the server's camelCase WorkOrder, which the screens' fromApiWorkOrder already reads
+import { api } from '../api';
+import { ApiError } from '../apiHelpers';
 
-function codeError(status, code) {
-  return parseApiError(status, { error: { code: code, message: code } });
-}
+const path_for = (work_order_id) => '/work-orders/' + encodeURIComponent(work_order_id);
 
-// the database record in the shape fromApiWorkOrder reads (property and tenant as small objects)
-export function toApiShape(record) {
-  return {
-    id: record.id,
-    ownerId: record.ownerId,
-    title: record.title || '',
-    description: record.description || '',
-    property: {
-      id: record.propertyId || null,
-      name: record.propertyName || '',
-      address: record.propertyAddress || '',
+// one page, newest first, filters is { status, property_id, cursor, limit }
+// status can be one status or a list, the server takes them comma separated
+export async function getWorkOrders(filters) {
+  const settings = filters || {};
+  const status = Array.isArray(settings.status) ? settings.status.join(',') : settings.status;
+  const data = await api.get('/work-orders', {
+    query: {
+      status: status,
+      propertyId: settings.property_id,
+      cursor: settings.cursor,
+      limit: settings.limit || 100,
     },
-    unitLabel: record.unitLabel || '',
-    tenantName: record.tenantName || '',
-    tenant: record.tenantUserId ? { id: record.tenantUserId } : null,
-    tenancyId: record.tenancyId || null,
-    status: record.status || 'Open',
-    priority: record.priority || 'Normal',
-    createdAt: record.createdAt,
-    startedAt: record.startedAt || null,
-    resolvedAt: record.resolvedAt || null,
-    ownerNotes: record.ownerNotes || '',
-    contractor: record.contractor || '',
-    estimate: typeof record.estimate === 'number' ? record.estimate : null,
-    preferredDate: record.preferredDate || '',
-    photos: [],
-    createdBy: record.createdBy || null,
-  };
+  });
+  return { work_orders: data.workOrders || [], next_cursor: data.nextCursor || null };
 }
 
-// a landlord sees every order on their properties, a tenant only the ones on their own tenancies
-function visibleTo(user) {
-  if (user.role === 'tenant') {
-    return (record) => record.tenantUserId === user.id;
+// a small landlord has a handful of orders, so I just follow the cursor to the end (with a cap so it can't run forever)
+export async function getAllWorkOrders(filters) {
+  const all = [];
+  let cursor = null;
+  for (let page = 0; page < 20; page++) {
+    const result = await getWorkOrders({ ...(filters || {}), cursor: cursor });
+    all.push(...result.work_orders);
+    cursor = result.next_cursor;
+    if (!cursor) {
+      break;
+    }
   }
-  return (record) => record.ownerId === user.id;
-}
-
-function newestFirst(a, b) {
-  return (b.createdAt || '').localeCompare(a.createdAt || '');
-}
-
-export async function getAllWorkOrders() {
-  const user = sessionUser();
-  if (!user) {
-    return [];
-  }
-  return recordsToList(await getNode('workOrders'))
-    .filter(visibleTo(user))
-    .sort(newestFirst)
-    .map(toApiShape);
+  return all;
 }
 
 export async function getWorkOrder(work_order_id) {
-  const record = await getNode('workOrders/' + work_order_id, null);
-  if (!record) {
-    throw codeError(404, 'NOT_FOUND');
-  }
-  return toApiShape({ ...record, id: record.id || work_order_id });
+  const data = await api.get(path_for(work_order_id));
+  return data.workOrder;
 }
 
-function estimateOrMissing(value) {
-  return value === null || value === undefined || value === '' ? undefined : Number(value);
-}
-
-// the owner version, the property comes from the form and the tenant link and unit are optional
-// fields: property_id, title, description, priority, unit_label, tenant_user_id, contractor, estimate, preferred_date
-export async function createOwnerWorkOrder(fields) {
-  const user = sessionUser();
-  const [property, tenant] = await Promise.all([
-    getNode('properties/' + fields.property_id, null),
-    fields.tenant_user_id ? getNode('users/' + fields.tenant_user_id, null) : null,
-  ]);
-  if (!property || property.deleted) {
-    throw codeError(404, 'NOT_FOUND');
-  }
-  const now = nowIso();
-  const record = cleanRecord({
-    id: generatePushId(),
-    ownerId: user.id,
-    propertyId: fields.property_id,
-    propertyName: property.name || '',
-    propertyAddress: property.address || '',
-    unitLabel: fields.unit_label || '',
-    tenantUserId: tenant ? fields.tenant_user_id : undefined,
-    tenantName: tenant ? tenant.name : '',
-    title: fields.title,
-    description: fields.description || '',
-    status: 'Open',
-    priority: fields.priority || 'Normal',
-    ownerNotes: '',
-    contractor: fields.contractor || '',
-    estimate: estimateOrMissing(fields.estimate),
-    preferredDate: fields.preferred_date || '',
-    createdBy: user.id,
-    createdAt: now,
-    updatedAt: now,
-  });
-  await patchNode('', { ['workOrders/' + record.id]: record });
-  return toApiShape(record);
-}
-
-// the tenant version, property, unit, and name come from the tenancy so the tenant never types them
-// fields: title, description, priority, tenancy_id (only needed with more than one rental), preferred_date
+// the tenant version, property, unit, and name come from the tenancy so they're never sent
+// fields: title, description, priority, photo_keys, tenancy_id (only when the tenant has more than one)
+// the preferred date isn't a server field, so it stays on the phone (the form hides it in real mode)
 export async function createTenantWorkOrder(fields) {
-  const user = sessionUser();
-  const active = recordsToList(await getNode('tenancies')).filter(
-    (tenancy) => tenancy.tenantUserId === user.id && tenancy.status === 'active',
-  );
-  if (active.length === 0) {
-    throw codeError(403, 'NO_ACTIVE_TENANCY');
+  const body = { title: fields.title, description: fields.description || '' };
+  if (fields.priority) {
+    body.priority = fields.priority;
   }
-  let tenancy = active[0];
+  if (fields.photo_keys && fields.photo_keys.length > 0) {
+    body.photoKeys = fields.photo_keys;
+  }
   if (fields.tenancy_id) {
-    tenancy = active.find((item) => item.id === fields.tenancy_id);
-    if (!tenancy) {
-      throw codeError(403, 'NO_ACTIVE_TENANCY');
-    }
-  } else if (active.length > 1) {
-    throw codeError(400, 'TENANCY_REQUIRED');
+    body.tenancyId = fields.tenancy_id;
   }
-  const property = (await getNode('properties/' + tenancy.propertyId, null)) || {};
-  const now = nowIso();
-  const record = cleanRecord({
-    id: generatePushId(),
-    ownerId: tenancy.ownerId,
-    propertyId: tenancy.propertyId,
-    propertyName: property.name || tenancy.propertyName || '',
-    propertyAddress: property.address || '',
-    unitLabel: tenancy.unitLabel || '',
-    tenantUserId: user.id,
-    tenancyId: tenancy.id,
-    tenantName: user.name,
+  const data = await api.post('/work-orders', body);
+  return data.workOrder;
+}
+
+// the owner version, the property is required and the tenant link and unit are optional
+// fields: property_id, title, description, priority, unit_label, tenant_user_id, contractor, estimate, photo_keys
+export async function createOwnerWorkOrder(fields) {
+  const body = {
+    propertyId: fields.property_id,
     title: fields.title,
     description: fields.description || '',
-    status: 'Open',
-    priority: fields.priority || 'Normal',
-    ownerNotes: '',
-    contractor: '',
-    preferredDate: fields.preferred_date || '',
-    createdBy: user.id,
-    createdAt: now,
-    updatedAt: now,
-  });
-  await patchNode('', { ['workOrders/' + record.id]: record });
-  return toApiShape(record);
+  };
+  if (fields.priority) {
+    body.priority = fields.priority;
+  }
+  if (fields.unit_label) {
+    body.unitLabel = fields.unit_label;
+  }
+  if (fields.tenant_user_id) {
+    body.tenantUserId = fields.tenant_user_id;
+  }
+  if (fields.photo_keys && fields.photo_keys.length > 0) {
+    body.photoKeys = fields.photo_keys;
+  }
+  if (fields.contractor) {
+    body.contractor = fields.contractor;
+  }
+  if (fields.estimate !== null && fields.estimate !== undefined && fields.estimate !== '') {
+    body.estimate = Number(fields.estimate);
+  }
+  const data = await api.post('/work-orders', body);
+  return data.workOrder;
 }
 
-// writes only the given fields (null takes a field away), then reads the order back
+// changes is already in the server's shape, only the fields being changed get sent
 async function patchWorkOrder(work_order_id, changes) {
-  await patchNode('workOrders/' + work_order_id, { ...changes, updatedAt: nowIso() });
-  return getWorkOrder(work_order_id);
+  const data = await api.patch(path_for(work_order_id), changes);
+  return data.workOrder;
 }
 
-// the same moves applyStatus makes on screen, with full timestamps: going back clears the dates that no longer apply
-export function statusChanges(record, new_status, now) {
-  if (new_status === 'Open') {
-    return { status: 'Open', startedAt: null, resolvedAt: null };
-  }
-  if (new_status === 'In Progress') {
-    return {
-      status: 'In Progress',
-      startedAt: record.status === 'Open' || !record.startedAt ? now : record.startedAt,
-      resolvedAt: null,
-    };
-  }
-  return { status: 'Resolved', startedAt: record.startedAt || now, resolvedAt: now };
-}
-
-export async function updateWorkOrderStatus(work_order_id, status) {
-  const record = await getNode('workOrders/' + work_order_id, null);
-  if (!record) {
-    throw codeError(404, 'NOT_FOUND');
-  }
-  if (record.status === status) {
-    return toApiShape({ ...record, id: work_order_id });
-  }
-  return patchWorkOrder(work_order_id, statusChanges(record, status, nowIso()));
+// owner only, the server fills in the started and resolved dates
+export function updateWorkOrderStatus(work_order_id, status) {
+  return patchWorkOrder(work_order_id, { status: status });
 }
 
 export function updateWorkOrderPriority(work_order_id, priority) {
@@ -199,48 +109,39 @@ export function updateWorkOrderNotes(work_order_id, notes) {
   return patchWorkOrder(work_order_id, { ownerNotes: notes });
 }
 
-// estimate is a number or null (null takes it off)
+// estimate is a number or null, the server turns away strings
 export function updateWorkOrderContractor(work_order_id, contractor, estimate) {
   return patchWorkOrder(work_order_id, {
     contractor: contractor || '',
-    estimate: estimateOrMissing(estimate) === undefined ? null : Number(estimate),
+    estimate:
+      estimate === null || estimate === undefined || estimate === '' ? null : Number(estimate),
   });
 }
 
-// the work order form's Update: with no server rules in the way, every field the form shows can change
-// changes is in the app's shape: title, description, priority, contractor, estimate, preferred_date
-export function updateWorkOrderFields(work_order_id, changes) {
-  const body = {};
-  if (changes.title !== undefined) {
-    body.title = changes.title;
+// the work order form's Update for an owner: priority, contractor, and estimate in one PATCH
+// (the server can't change the title, description, or preferred date, so the form shows those read only)
+export function updateWorkOrderFields(work_order_id, fields) {
+  const changes = {};
+  if (fields.priority !== undefined) {
+    changes.priority = fields.priority;
   }
-  if (changes.description !== undefined) {
-    body.description = changes.description;
+  if (fields.contractor !== undefined) {
+    changes.contractor = fields.contractor || '';
   }
-  if (changes.priority !== undefined) {
-    body.priority = changes.priority;
+  if (fields.estimate !== undefined) {
+    changes.estimate =
+      fields.estimate === null || fields.estimate === '' ? null : Number(fields.estimate);
   }
-  if (changes.contractor !== undefined) {
-    body.contractor = changes.contractor || '';
-  }
-  if (changes.estimate !== undefined) {
-    body.estimate = estimateOrMissing(changes.estimate) === undefined ? null : changes.estimate;
-  }
-  if (changes.preferred_date !== undefined) {
-    body.preferredDate = changes.preferred_date || '';
-  }
-  return patchWorkOrder(work_order_id, body);
+  return patchWorkOrder(work_order_id, changes);
 }
 
-// deletes the order and unlinks any expense that pointed at it, in one multi-path write,
-// so an expense never points at an order that's gone (the expense itself stays, it's still a real cost)
-export async function deleteWorkOrder(work_order_id) {
-  const expenses = recordsToList(await getNode('expenses'));
-  const patch = { ['workOrders/' + work_order_id]: null };
-  expenses
-    .filter((expense) => expense.workOrderId === work_order_id)
-    .forEach((expense) => {
-      patch['expenses/' + expense.id + '/workOrderId'] = null;
-    });
-  await patchNode('', patch);
+// owner or tenant, the keys come from the upload and get added after the photos already there
+export function addWorkOrderPhotos(work_order_id, photo_keys) {
+  return patchWorkOrder(work_order_id, { addPhotoKeys: photo_keys });
+}
+
+// the API has no delete route for work orders, so this says so plainly
+// (the remote provider doesn't offer Delete, this is only here so nothing calls a missing function)
+export async function deleteWorkOrder() {
+  throw new ApiError(405, 'NOT_SUPPORTED', "Work orders can't be deleted yet. Resolve it instead.");
 }

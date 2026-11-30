@@ -1,241 +1,120 @@
-// tenants, properties, tenancies, invites, leases, and lease events as one bundle for a landlord
-// the bundle has the same shape as the demo's tenant data, so the app runs the demo's rule functions
-// (features/tenants/utils/demoTenants.js, features/leases/utils/demoLeases.js) on it, then saves what changed
-// step 1: read the nodes (one request each, all at once) and keep only this landlord's records
-// step 2: turn them into the demo's shape
-// step 3: after a change, compare old and new and write every changed record in one multi-path PATCH
-import { getNode } from '../http';
-import {
-  recordsToList,
-  keyedToList,
-  listToKeyed,
-  buildPatch,
-  savePatch,
-  cleanRecord,
-} from './records';
-import { leaseFromDb, leaseToDb } from './leases';
+// properties, invites, tenants, and tenancies on rent-well-api (owner only, API.md sections of the same names)
+// these hand back the server's camelCase shapes, features/tenants/utils/tenantHelpers.js maps them
+// (fromApiTenant, fromApiProperty, fromApiTenancy), and the server runs every rule (TENANCY_EXISTS and the rest)
+import { api } from '../api';
 
-// ----- one record each way -----
+const id_path = (base, id) => base + '/' + encodeURIComponent(id);
 
-function propertyFromDb(record) {
-  return {
-    id: record.id,
-    name: record.name || '',
-    address: record.address || '',
-    payment_instructions: record.paymentInstructions || '',
-    ...(record.deleted ? { deleted: true } : {}),
-    created_at_iso: record.createdAt || null,
-  };
+// ----- properties -----
+
+export async function getProperties() {
+  const data = await api.get('/properties');
+  return data.properties || [];
 }
 
-function propertyToDb(property, owner_id) {
-  return {
-    id: property.id,
-    ownerId: owner_id,
-    name: property.name,
-    address: property.address || '',
-    paymentInstructions: property.payment_instructions || undefined,
-    deleted: property.deleted ? true : undefined,
-    createdAt: property.created_at_iso || undefined,
-  };
+export async function createProperty(name, address) {
+  const data = await api.post('/properties', { name: name, address: address || '' });
+  return data.property;
 }
 
-function tenancyFromDb(record, lease) {
-  return {
-    id: record.id,
-    tenant_id: record.tenantUserId,
-    property_id: record.propertyId,
-    unit_label: record.unitLabel || '',
-    status: record.status === 'ended' ? 'ended' : 'active',
-    started_at: record.startedAt || record.createdAt || '',
-    ended_at: record.endedAt || null,
-    move_out_note: record.moveOutNote || '',
-    lease: lease || null,
-    created_at_iso: record.createdAt || null,
-  };
+// send only what changed, fields is { name, address, paymentInstructions }
+export async function updateProperty(property_id, fields) {
+  const data = await api.patch(id_path('/properties', property_id), fields);
+  return data.property;
 }
 
-// the names ride along on the tenancy so a list can show them without reading users and properties
-function tenancyToDb(tenancy, owner_id, data) {
-  const tenant = data.tenants.find((item) => item.id === tenancy.tenant_id);
-  const property = data.properties.find((item) => item.id === tenancy.property_id);
-  return {
-    id: tenancy.id,
-    ownerId: owner_id,
-    tenantUserId: tenancy.tenant_id,
-    propertyId: tenancy.property_id,
-    unitLabel: tenancy.unit_label || '',
-    status: tenancy.status,
-    startedAt: tenancy.started_at,
-    endedAt: tenancy.ended_at || undefined,
-    moveOutNote: tenancy.move_out_note || '',
-    tenantName: tenant ? tenant.name : '',
-    propertyName: property ? property.name : '',
-    createdAt: tenancy.created_at_iso || undefined,
-  };
+// a soft delete, the server turns it away while tenants live there or work orders are open
+export async function deleteProperty(property_id) {
+  await api.delete(id_path('/properties', property_id));
 }
 
-// invites already use the server's camelCase in the demo data, so only the owner and the property name get added
-function inviteToDb(invite, owner_id, data) {
-  const property = data.properties.find((item) => item.id === invite.propertyId);
-  const status = invite.usedAt ? 'used' : invite.revokedAt ? 'revoked' : 'pending';
-  return {
-    ...invite,
-    ownerId: owner_id,
-    status: status,
-    propertyName: property ? property.name : invite.propertyName || '',
-  };
+// ----- invites -----
+
+export async function getInvites() {
+  const data = await api.get('/invites');
+  return data.invites || [];
 }
 
-function inviteFromDb(record) {
-  return {
-    id: record.id,
-    code: record.code,
-    propertyId: record.propertyId,
-    unitLabel: record.unitLabel || null,
-    tenantName: record.tenantName || '',
-    status: record.status || 'pending',
-    expiresAt: record.expiresAt,
-    usedAt: record.usedAt || null,
-    revokedAt: record.revokedAt || null,
-    createdAt: record.createdAt || '',
-  };
+// fields: property_id, tenant_name, unit_label (optional, an empty one would fail the 1 to 50 character rule)
+export async function createInvite(fields) {
+  const body = { propertyId: fields.property_id, tenantName: fields.tenant_name };
+  if (fields.unit_label) {
+    body.unitLabel = fields.unit_label;
+  }
+  const data = await api.post('/invites', body);
+  return data.invite;
 }
 
-// a tenant here is a user record, only the fields the tenant screens read
-function tenantFromUser(record, conversations) {
-  const conversation = conversations.find((item) => item.tenantUserId === record.id);
-  return {
-    id: record.id,
-    name: record.name || '',
-    email: record.email || '',
-    conversation_id: conversation ? conversation.id : null,
-  };
+// revoking just stops the code, resending makes a brand new code and revokes the old one
+export async function revokeInvite(invite_id) {
+  const data = await api.post(id_path('/invites', invite_id) + '/revoke');
+  return data.invite;
 }
 
-// ----- loading -----
-
-// everything the tenant screens need for one landlord, in the demo's shape
-// a tenant's session loads their landlord's bundle and the screens pick out their own rentals
-export async function getTenantData(owner_id) {
-  const [properties, users, tenancies, invites, leases, lease_events, conversations] =
-    await Promise.all([
-      getNode('properties'),
-      getNode('users'),
-      getNode('tenancies'),
-      getNode('invites'),
-      getNode('leases'),
-      getNode('leaseEvents'),
-      getNode('conversations'),
-    ]);
-  const mine = (node_value) =>
-    recordsToList(node_value).filter((record) => record.ownerId === owner_id);
-  const my_tenancies = mine(tenancies);
-  const my_conversations = mine(conversations);
-  const tenant_ids = new Set(my_tenancies.map((tenancy) => tenancy.tenantUserId));
-  // a tenant who signed up under this landlord counts too, even before they have a tenancy
-  const my_tenants = recordsToList(users).filter(
-    (record) =>
-      record.role === 'tenant' && (record.ownerId === owner_id || tenant_ids.has(record.id)),
-  );
-  const events_by_tenancy = {};
-  my_tenancies.forEach((tenancy) => {
-    const events = lease_events[tenancy.id];
-    if (events) {
-      events_by_tenancy[tenancy.id] = keyedToList(events).sort((a, b) =>
-        (a.createdAt || '').localeCompare(b.createdAt || ''),
-      );
-    }
-  });
-  return {
-    properties: mine(properties).map(propertyFromDb),
-    tenants: my_tenants
-      .map((record) => tenantFromUser(record, my_conversations))
-      .sort((a, b) => a.name.localeCompare(b.name)),
-    tenancies: my_tenancies.map((record) =>
-      tenancyFromDb(record, leases[record.id] ? leaseFromDb(leases[record.id]) : null),
-    ),
-    invites: mine(invites).map(inviteFromDb),
-    lease_events: events_by_tenancy,
-  };
+export async function resendInvite(invite_id) {
+  const data = await api.post(id_path('/invites', invite_id) + '/resend');
+  return { invite: data.invite, revoked_invite: data.revokedInvite };
 }
 
-// ----- saving -----
+// ----- tenants and tenancies -----
 
-function keyed(list, toDb) {
-  const records = {};
-  (list || []).forEach((item) => {
-    records[item.id] = cleanRecord(toDb(item));
-  });
-  return records;
+// every tenant I have or had, current ones first
+export async function getTenants() {
+  const data = await api.get('/tenants');
+  return data.tenants || [];
 }
 
-function leaseRecords(data, owner_id) {
-  const records = {};
-  (data.tenancies || []).forEach((tenancy) => {
-    if (tenancy.lease) {
-      records[tenancy.id] = leaseToDb(tenancy.lease, tenancy.id, owner_id);
-    }
-  });
-  return records;
+// one tenant plus up to 10 of their recent work orders, tenant_id is their user id
+export async function getTenant(tenant_id) {
+  const data = await api.get(id_path('/tenants', tenant_id));
+  return data.tenant;
 }
 
-// lease events are saved per tenancy as keyed objects, keyed by the event's own id
-function eventRecords(data) {
-  const records = {};
-  Object.keys(data.lease_events || {}).forEach((tenancy_id) => {
-    const events = {};
-    (data.lease_events[tenancy_id] || []).forEach((event) => {
-      events[event.id] = event;
-    });
-    records[tenancy_id] = events;
-  });
-  return records;
+// the landlord's whole picture in one go (three requests at once), for TenantsContext's first load
+export async function getTenantData() {
+  const [tenants, properties, invites] = await Promise.all([
+    getTenants(),
+    getProperties(),
+    getInvites(),
+  ]);
+  return { tenants, properties, invites };
 }
 
-// the multi-path PATCH between two versions of the bundle, pure so the tests can check it
-// every changed record goes in the same request, so a move (end one tenancy, start another) lands all at once
-export function buildTenantDataPatch(before, after, owner_id) {
-  const patch = {
-    ...buildPatch(
-      'properties',
-      keyed(before.properties, (item) => propertyToDb(item, owner_id)),
-      keyed(after.properties, (item) => propertyToDb(item, owner_id)),
-      true,
-    ),
-    ...buildPatch(
-      'tenancies',
-      keyed(before.tenancies, (item) => tenancyToDb(item, owner_id, before)),
-      keyed(after.tenancies, (item) => tenancyToDb(item, owner_id, after)),
-      true,
-    ),
-    ...buildPatch(
-      'invites',
-      keyed(before.invites, (item) => inviteToDb(item, owner_id, before)),
-      keyed(after.invites, (item) => inviteToDb(item, owner_id, after)),
-    ),
-    ...buildPatch('leases', leaseRecords(before, owner_id), leaseRecords(after, owner_id)),
-  };
-  // lease events only ever get added, so each new one is its own path under its tenancy
-  const before_events = eventRecords(before);
-  const after_events = eventRecords(after);
-  Object.keys(after_events).forEach((tenancy_id) => {
-    Object.assign(
-      patch,
-      buildPatch('leaseEvents/' + tenancy_id, before_events[tenancy_id], after_events[tenancy_id]),
-    );
-  });
-  return patch;
+// unit_label is optional, an empty one would fail the 1 to 50 character rule
+export async function assignTenancy(tenant_id, property_id, unit_label) {
+  const body = { tenantUserId: tenant_id, propertyId: property_id };
+  if (unit_label) {
+    body.unitLabel = unit_label;
+  }
+  const data = await api.post('/tenancies', body);
+  return data.tenancy;
 }
 
-export function saveTenantDataChanges(before, after, owner_id) {
-  return savePatch(buildTenantDataPatch(before, after, owner_id));
+// fields: property_id, unit_label, ended_at (YYYY-MM-DD), move_out_note, only the filled ones get sent
+export async function moveTenancy(tenancy_id, fields) {
+  const body = { propertyId: fields.property_id };
+  if (fields.unit_label) {
+    body.unitLabel = fields.unit_label;
+  }
+  if (fields.ended_at) {
+    body.endedAt = fields.ended_at;
+  }
+  if (fields.move_out_note) {
+    body.moveOutNote = fields.move_out_note;
+  }
+  const data = await api.post(id_path('/tenancies', tenancy_id) + '/move', body);
+  return { tenancy: data.tenancy, ended_tenancy: data.endedTenancy };
 }
 
-// keyed lists for the seed script, which writes the same shapes the app reads
-export const tenant_data_mappers = {
-  propertyToDb,
-  tenancyToDb,
-  inviteToDb,
-  listToKeyed,
-};
+// fields: ended_at (YYYY-MM-DD), move_out_note, both optional
+export async function endTenancy(tenancy_id, fields) {
+  const body = {};
+  if (fields && fields.ended_at) {
+    body.endedAt = fields.ended_at;
+  }
+  if (fields && fields.move_out_note) {
+    body.moveOutNote = fields.move_out_note;
+  }
+  const data = await api.post(id_path('/tenancies', tenancy_id) + '/end', body);
+  return data.tenancy;
+}

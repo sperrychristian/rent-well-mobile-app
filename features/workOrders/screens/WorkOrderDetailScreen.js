@@ -435,14 +435,17 @@ function WorkOrderDetailContent(props) {
               onPress={() => props.navigation.goBack()}
             />
           </View>
-          <PrimaryButton
-            title="Delete Work Order"
-            icon="trash-outline"
-            variant="destructive"
-            style={styles.delete_button}
-            onPress={confirmDelete}
-            accessibilityHint="Asks before deleting"
-          />
+          {/* the Express API move: the API has no delete route, so real mode has no deleteWorkOrder and no button */}
+          {deleteWorkOrder ? (
+            <PrimaryButton
+              title="Delete Work Order"
+              icon="trash-outline"
+              variant="destructive"
+              style={styles.delete_button}
+              onPress={confirmDelete}
+              accessibilityHint="Asks before deleting"
+            />
+          ) : null}
         </View>
       </ScrollView>
       <AddExpenseModal

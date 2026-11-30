@@ -39,33 +39,3 @@ export function assertApiConfig(is_dev) {
 
 // the old Firebase settings (EXPO_PUBLIC_FIREBASE_DB_URL and EXPO_PUBLIC_FIREBASE_API_KEY) only matter on the
 // milestone-2-firebase and assignment-12-auth branches now, nothing on master reads them
-
-// ----- legacy, removed with util/http.js later in the Express API move -----
-
-export function firebaseDbUrl() {
-  const value = process.env.EXPO_PUBLIC_FIREBASE_DB_URL || '';
-  return value.trim().replace(/\/+$/, '');
-}
-
-export function firebaseApiKey() {
-  return (process.env.EXPO_PUBLIC_FIREBASE_API_KEY || '').trim();
-}
-
-function trimmedBase(value, fallback) {
-  const picked = (value || '').trim() || fallback;
-  return picked.replace(/\/+$/, '');
-}
-
-export function firebaseAuthUrl() {
-  return trimmedBase(
-    process.env.EXPO_PUBLIC_FIREBASE_AUTH_URL,
-    'https://identitytoolkit.googleapis.com',
-  );
-}
-
-export function firebaseTokenUrl() {
-  return trimmedBase(
-    process.env.EXPO_PUBLIC_FIREBASE_TOKEN_URL,
-    'https://securetoken.googleapis.com',
-  );
-}

@@ -4,7 +4,7 @@ import {
   getMessages,
   sendMessage as sendMessageRequest,
   markConversationRead,
-} from '../util/http';
+} from '../util/data/messages';
 import { useAuth } from './AuthContext';
 import { useWorkOrders } from './WorkOrdersContext';
 import {
@@ -223,7 +223,7 @@ function MessagesStore(props) {
       const has_more = start + page_size < all.length;
       return { messages: page, next_cursor: has_more ? page[page.length - 1].id : null };
     }
-    return getMessages(conversation_id);
+    return getMessages(conversation_id, cursor);
   }
 
   // in the demo the tenant reads the message and answers a moment later

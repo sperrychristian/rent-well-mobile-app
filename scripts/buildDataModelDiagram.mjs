@@ -1,4 +1,4 @@
-// draws the Firebase data model from scripts/dataModel.mjs, so the picture can't drift from the model
+// draws the data model from scripts/dataModel.mjs (the Firebase one until the Express API move), so the picture can't drift from the model
 // run it with: npm run data-model
 // it writes docs/data-model.svg and docs/data-model.png (one landscape page)
 // ELK places the boxes and routes the arrows, this file draws them, and headless Chrome makes the png
@@ -32,6 +32,7 @@ const group_colors = {
   work: COLORS.accent,
   money: COLORS.warning_text,
   talk: COLORS.info_text,
+  phone: COLORS.text_muted,
 };
 
 function boxHeight(node) {
@@ -226,11 +227,18 @@ async function buildSvg() {
       '"/>',
   );
   parts.push(
-    text(margin, 66, 'Rent Well: Firebase Realtime Database model', 46, 700, COLORS.text_dark) +
+    text(
+      margin,
+      66,
+      'Rent Well: data model (rent-well-api and the phone)',
+      46,
+      700,
+      COLORS.text_dark,
+    ) +
       text(
         margin,
         110,
-        'Every node is at the top level and keyed by id. Bold fields hold the id of another record, and the arrow points at that node (ownerId arrows to users are left out, nearly every record has one). Money is integer cents, dates are YYYY-MM-DD.',
+        'Each box is what one API route hands back (or a list the phone keeps). Bold fields point at another record, and the arrow points at it. The server scopes every list to the signed-in account. Money is integer cents, dates are YYYY-MM-DD.',
         24,
         400,
         COLORS.text_muted,

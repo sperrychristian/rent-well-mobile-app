@@ -18,6 +18,13 @@ export function useLeaseActions() {
     const schedule = currentSchedule(tenancy_id);
     await tenants.renewLease(tenancy_id, value, !!schedule);
     // with no server, Firebase does the same two parts as the demo
+    // the Express API move: the server's renew changes the rent itself, so real mode just reloads the ledger
+    if (!tenants.is_demo) {
+      if (ledger_store.reloadQuietly) {
+        ledger_store.reloadQuietly();
+      }
+      return;
+    }
     if (schedule && value.new_rent_cents) {
       // billed rent keeps its amount, so the new one starts the month of the next rent not billed yet
       const next_due = nextScheduledDue(schedule, ledger_store.today);

@@ -11,7 +11,7 @@ import {
   updateExpense as updateExpenseRequest,
   deleteExpense as deleteExpenseRequest,
   importExpenses,
-} from '../util/http';
+} from '../util/data/expenses';
 import { legacyExpensesFor } from '../features/workOrders/utils/workOrderHelpers';
 import {
   fromApiExpense,

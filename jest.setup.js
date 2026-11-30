@@ -46,3 +46,7 @@ jest.mock('expo-secure-store', () => {
     }),
   };
 });
+
+// the Express API move: a GET that can't reach the server tries twice more after a pause, the tests have no time
+// to wait, so the pauses are zero here (util/api.test.js sets its own)
+require('./util/api').api_settings.retry_delays_ms = [0, 0];

@@ -265,7 +265,7 @@ describe('editRuleFor', () => {
     });
   });
 
-  test('a tenant can edit their own request only while it is Open, in the demo and with Firebase', () => {
+  test('a tenant can edit their own request only while it is Open in the demo, and a sent real one takes only photos', () => {
     expect(editRuleFor(open_order, { role: 'tenant' }).canEdit).toBe(true);
     expect(editRuleFor(started, { role: 'tenant' }).reason).toBe(
       'Work has started, so this request is locked. Message your landlord with changes.',
@@ -274,9 +274,10 @@ describe('editRuleFor', () => {
       'Only requests you sent can be edited.',
     );
     // the old server's limit is gone, a Firebase tenant follows the same rule as the demo
+    // the Express API move: the server's limit is back, a sent request only takes photos
     expect(editRuleFor(open_order, { role: 'tenant', is_remote: true })).toEqual({
-      canEdit: true,
-      reason: '',
+      canEdit: false,
+      reason: "A sent request can't be changed, but you can still add photos below.",
     });
     expect(editRuleFor(started, { role: 'tenant', is_remote: true }).canEdit).toBe(false);
   });

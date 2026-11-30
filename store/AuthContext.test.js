@@ -3,17 +3,20 @@ import { render, act } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AuthProvider, useAuth } from './AuthContext';
 import {
-  seededFirebase,
-  uninstallFakeFirebase,
+  seededApi,
+  uninstallFakeApi,
   signInAs,
   test_password,
   test_session_key,
-} from '../scripts/testing/fakeFirebase';
-import { getNode, sessionUser } from '../util/http';
-import { currentAuthToken, setAuthToken } from '../util/authToken';
+} from '../scripts/testing/fakeApi';
+import { sessionUser } from '../util/data/session';
+import { api } from '../util/api';
+import { currentAuthToken } from '../util/authToken';
+import { addLogoutTask, clearLogoutTasks } from '../util/logoutTasks';
 
 // assignment 12: the token in app-wide state, saved on the phone, restored at launch, refreshed when it's
 // about to run out, sent on every database request, and forgotten on log out, all against the fake Auth
+// the Express API move: the same promises against the fake rent-well-api (scripts/testing/fakeApi.js)
 
 jest.mock('../util/navigationRef', () => ({
   resetTo: jest.fn(),
@@ -60,10 +63,6 @@ async function editSavedSession(changes) {
   await AsyncStorage.setItem(test_session_key, JSON.stringify({ ...saved, ...changes }));
 }
 
-function databaseCalls(firebase) {
-  return firebase.fetch.calls.filter((call) => call.url.includes('firebaseio.com'));
-}
-
 let log_spy;
 
 beforeEach(async () => {
@@ -71,168 +70,165 @@ beforeEach(async () => {
   Object.keys(peek).forEach((key) => delete peek[key]);
   require('../util/navigationRef').resetTo.mockClear();
   log_spy = jest.spyOn(console, 'log').mockImplementation(() => {});
+  clearLogoutTasks();
 });
 
 afterEach(() => {
   log_spy.mockRestore();
-  uninstallFakeFirebase();
+  uninstallFakeApi();
 });
 
 describe('sign up, log in, log out', () => {
-  test('a landlord signs up: the token is in state, on the phone, and on every database request', async () => {
-    const firebase = seededFirebase(undefined, { require_auth: true });
+  test('a landlord signs up: the token is in state, on the phone, and on every API request', async () => {
+    const server = seededApi();
     await renderAuth();
-    expect(peek.auth.isAuthenticated).toBe(false);
+    expect(peek.auth.status).toBe('signed_out');
     await act(async () => {
       await peek.auth.registerOwner({
-        name: 'Robin Hale',
-        email: 'robin@example.com',
-        password: test_password,
+        name: 'Avery Quinn',
+        email: ' Avery.Quinn@Example.com ',
+        password: 'long-password-1',
       });
     });
     expect(peek.auth.isAuthenticated).toBe(true);
-    expect(peek.auth.token).toMatch(/^fake-id-/);
-    expect(currentAuthToken()).toBe(peek.auth.token);
+    expect(peek.auth.user).toMatchObject({ role: 'owner', name: 'Avery Quinn' });
+    expect(server.callsTo('POST', '/auth/register-owner')[0].body.email).toBe(
+      'Avery.Quinn@Example.com',
+    );
     const saved = await savedSession();
-    expect(saved).toMatchObject({ idToken: peek.auth.token, localId: peek.auth.localId });
-    expect(saved.user).toMatchObject({ id: peek.auth.localId, role: 'owner' });
-    // the profile write went out with the token, the rules let it through
-    const writes = databaseCalls(firebase).filter((call) => call.method === 'PATCH');
-    expect(writes.length).toBeGreaterThan(0);
-    writes.forEach((call) => expect(call.url).toContain('.json?auth=fake-id-'));
-    expect(firebase.database.dump().authLinks[peek.auth.localId]).toBe(peek.auth.localId);
+    expect(saved.accessToken).toBe(peek.auth.token);
+    expect(saved.refreshToken).toBeTruthy();
+    expect(sessionUser().id).toBe(peek.auth.user.id);
+    await act(async () => {
+      await api.get('/properties');
+    });
+    const last = server.fetch.calls[server.fetch.calls.length - 1];
+    expect(last.headers.Authorization).toBe('Bearer ' + peek.auth.token);
   });
 
-  test('log in reads the profile through authLinks, log out clears storage and memory', async () => {
-    const firebase = seededFirebase(undefined, { require_auth: true });
-    const { email } = await signInAs(firebase, 'owner-taylor');
-    await AsyncStorage.clear();
+  test('log in, then log out revokes the refresh token and clears storage and memory', async () => {
+    const server = seededApi();
     await renderAuth();
     await act(async () => {
-      await peek.auth.login(email, test_password);
+      await peek.auth.login('taylor@example.com', test_password);
     });
     expect(peek.auth.user).toMatchObject({ id: 'owner-taylor', role: 'owner' });
-    expect(sessionUser().id).toBe('owner-taylor');
+    const refresh_token = (await savedSession()).refreshToken;
     await act(async () => {
       await peek.auth.logout();
     });
+    expect(server.callsTo('POST', '/auth/logout')[0].body).toEqual({
+      refreshToken: refresh_token,
+    });
     expect(peek.auth.status).toBe('signed_out');
-    expect(peek.auth.token).toBeNull();
     expect(peek.auth.opens_on_login).toBe(true);
+    expect(await savedSession()).toBeNull();
     expect(currentAuthToken()).toBeNull();
     expect(sessionUser()).toBeNull();
+  });
+
+  test('log out still signs out when the server cannot be reached, and runs the logout tasks first', async () => {
+    const server = seededApi();
+    await signInAs(server, 'owner-taylor');
+    await renderAuth();
+    const order = [];
+    addLogoutTask('push', () => {
+      order.push('push:' + (currentAuthToken() ? 'token' : 'none'));
+    });
+    server.fetch.failNext(/\/auth\/logout/, 0);
+    await act(async () => {
+      await peek.auth.logout();
+    });
+    expect(order).toEqual(['push:token']);
+    expect(peek.auth.status).toBe('signed_out');
     expect(await savedSession()).toBeNull();
   });
 
   test('a wrong password says so and nothing is saved', async () => {
-    const firebase = seededFirebase();
-    const { email } = await signInAs(firebase, 'owner-taylor');
-    await AsyncStorage.clear();
+    seededApi();
     await renderAuth();
-    let caught;
+    let caught = null;
     await act(async () => {
-      caught = await peek.auth.login(email, 'not-the-password').catch((error) => error);
+      caught = await peek.auth
+        .login('taylor@example.com', 'wrong-password')
+        .catch((error) => error);
     });
+    expect(caught.code).toBe('INVALID_CREDENTIALS');
     expect(caught.message).toBe("That email or password isn't right.");
     expect(peek.auth.status).toBe('signed_out');
     expect(await savedSession()).toBeNull();
   });
 
-  test('a Firebase account with no link is signed out with the no profile message', async () => {
-    const firebase = seededFirebase();
-    firebase.auth.addAccount('stray@example.com', test_password);
+  test('signing up with an email that has an account is "email taken"', async () => {
+    seededApi();
     await renderAuth();
-    let caught;
-    await act(async () => {
-      caught = await peek.auth.login('stray@example.com', test_password).catch((error) => error);
-    });
-    expect(caught.message).toBe('This account has no Rent Well profile yet.');
-    expect(peek.auth.status).toBe('signed_out');
-    expect(currentAuthToken()).toBeNull();
-    expect(await savedSession()).toBeNull();
-  });
-
-  test('a profile that did not save says so, and signing up again with the same email finishes it', async () => {
-    const firebase = seededFirebase();
-    await renderAuth();
-    firebase.fetch.fail_status = 500;
-    const fields = { name: 'Robin Hale', email: 'robin@example.com', password: test_password };
-    let caught;
-    await act(async () => {
-      caught = await peek.auth.registerOwner(fields).catch((error) => error);
-    });
-    expect(caught.code).toBe('PROFILE_NOT_SAVED');
-    expect(caught.message).toMatch(/account was made, but your profile didn't save/);
-    expect(peek.auth.status).toBe('signed_out');
-    firebase.fetch.fail_status = 0;
-    await act(async () => {
-      await peek.auth.registerOwner(fields);
-    });
-    // the second try signed in to the account it made the first time and wrote the profile
-    expect(firebase.auth.counts.signUp).toBe(2);
-    expect(firebase.auth.counts.signInWithPassword).toBe(1);
-    expect(peek.auth.user).toMatchObject({ role: 'owner', name: 'Robin Hale' });
-  });
-
-  test('signing up with an email someone else has (another password) is just "email taken"', async () => {
-    const firebase = seededFirebase();
-    const { email } = await signInAs(firebase, 'owner-taylor');
-    await AsyncStorage.clear();
-    await renderAuth();
-    let caught;
+    let caught = null;
     await act(async () => {
       caught = await peek.auth
-        .registerOwner({ name: 'Copy Cat', email: email, password: 'different-pass' })
+        .registerOwner({ name: 'Taylor', email: 'taylor@example.com', password: 'long-password-1' })
         .catch((error) => error);
     });
-    expect(caught.code).toBe('EMAIL_EXISTS');
-    // and with the right password it's a log in, not a second profile
-    await act(async () => {
-      caught = await peek.auth
-        .registerOwner({ name: 'Copy Cat', email: email, password: test_password })
-        .catch((error) => error);
-    });
-    expect(caught.code).toBe('EMAIL_EXISTS');
+    expect(caught.code).toBe('EMAIL_TAKEN');
     expect(peek.auth.status).toBe('signed_out');
+  });
+
+  test('a tenant signs up with an invite code and gets their rental', async () => {
+    const server = seededApi();
+    const invite = server.state.bundles['owner-taylor'].invites.find(
+      (item) => item.status === 'pending' && item.expiresAt > new Date().toISOString(),
+    );
+    await renderAuth();
+    await act(async () => {
+      await peek.auth.registerTenant({
+        invite_code: invite.code.slice(0, 4) + '-' + invite.code.slice(4).toLowerCase(),
+        name: 'Casey Fox',
+        email: 'casey@example.com',
+        password: 'long-password-1',
+      });
+    });
+    expect(peek.auth.user).toMatchObject({ role: 'tenant', name: 'Casey Fox' });
+    const me = await api.get('/me');
+    expect(me.user.activeTenancies).toHaveLength(1);
   });
 });
 
 describe('auto-login at launch', () => {
   test('a saved, still good token opens signed in with no refresh', async () => {
-    const firebase = seededFirebase();
-    await signInAs(firebase, 'tenant-sam');
+    const server = seededApi();
+    await signInAs(server, 'owner-taylor');
     await renderAuth();
     expect(peek.auth.status).toBe('signed_in');
-    expect(peek.auth.user).toMatchObject({ id: 'tenant-sam', role: 'tenant' });
-    expect(firebase.auth.counts.token).toBe(0);
+    expect(peek.auth.user.id).toBe('owner-taylor');
+    expect(server.counts.refresh).toBe(0);
   });
 
-  test('an expired token refreshes quietly and the new one is saved', async () => {
-    const firebase = seededFirebase(undefined, { require_auth: true });
-    const { session } = await signInAs(firebase, 'tenant-sam');
-    firebase.auth.expireTokens();
+  test('an expired token refreshes quietly and the new tokens are saved (refresh tokens are single use)', async () => {
+    const server = seededApi();
+    await signInAs(server, 'owner-taylor');
+    const old = await savedSession();
     await editSavedSession({ expiresAt: Date.now() - 1000 });
+    server.expireAccessTokens();
     await renderAuth();
+    expect(server.counts.refresh).toBe(1);
+    const saved = await savedSession();
+    expect(saved.refreshToken).not.toBe(old.refreshToken);
+    expect(saved.accessToken).not.toBe(old.accessToken);
     expect(peek.auth.status).toBe('signed_in');
-    expect(firebase.auth.counts.token).toBe(1);
-    expect(peek.auth.token).not.toBe(session.idToken);
-    expect((await savedSession()).idToken).toBe(peek.auth.token);
-    expect((await savedSession()).expiresAt).toBeGreaterThan(Date.now());
   });
 
   test('a token within a minute of running out refreshes too', async () => {
-    const firebase = seededFirebase();
-    await signInAs(firebase, 'tenant-sam');
+    const server = seededApi();
+    await signInAs(server, 'owner-taylor');
     await editSavedSession({ expiresAt: Date.now() + 30 * 1000 });
     await renderAuth();
-    expect(firebase.auth.counts.token).toBe(1);
+    expect(server.counts.refresh).toBe(1);
   });
 
   test('a rejected refresh signs out with the session ended note and goes to Login', async () => {
-    const firebase = seededFirebase();
-    const { local_id } = await signInAs(firebase, 'tenant-sam');
-    firebase.auth.revokeRefresh(local_id);
+    const server = seededApi();
+    await signInAs(server, 'owner-taylor');
     await editSavedSession({ expiresAt: Date.now() - 1000 });
+    server.revokeRefreshTokens();
     await renderAuth();
     expect(peek.auth.status).toBe('signed_out');
     expect(peek.auth.session_expired).toBe(true);
@@ -241,109 +237,98 @@ describe('auto-login at launch', () => {
   });
 
   test('offline, an expired token still opens signed in from the saved copy', async () => {
-    const firebase = seededFirebase();
-    await signInAs(firebase, 'tenant-sam');
+    const server = seededApi();
+    await signInAs(server, 'owner-taylor');
     await editSavedSession({ expiresAt: Date.now() - 1000 });
-    firebase.fetch.offline = true;
+    server.fetch.offline = true;
     await renderAuth();
     expect(peek.auth.status).toBe('signed_in');
-    expect(peek.auth.user).toMatchObject({ id: 'tenant-sam' });
+    expect(peek.auth.user.id).toBe('owner-taylor');
     expect(await savedSession()).not.toBeNull();
   });
 
+  test('an account that is gone on the server signs out at launch', async () => {
+    const server = seededApi();
+    await signInAs(server, 'owner-taylor');
+    server.state.users['owner-taylor'].deleted = true;
+    await renderAuth();
+    expect(peek.auth.status).toBe('signed_out');
+    expect(require('../util/navigationRef').resetTo).toHaveBeenCalledWith('Login');
+  });
+
+  test('an old Firebase session on the phone is ignored, so it opens signed out', async () => {
+    seededApi();
+    await AsyncStorage.setItem(
+      test_session_key,
+      JSON.stringify({ idToken: 'x', refreshToken: 'y', localId: 'z', user: { id: 'z' } }),
+    );
+    await renderAuth();
+    expect(peek.auth.status).toBe('signed_out');
+  });
+
   test('nothing saved opens signed out', async () => {
-    seededFirebase();
+    seededApi();
     await renderAuth();
     expect(peek.auth.status).toBe('signed_out');
     expect(peek.auth.session_expired).toBe(false);
   });
 });
 
-describe('the token on database requests', () => {
-  test('two quick requests that both need a refresh share one refresh call', async () => {
-    const firebase = seededFirebase(undefined, { require_auth: true });
-    await signInAs(firebase, 'owner-taylor');
+describe('the token on API requests', () => {
+  test('two quick requests that both get a 401 share one refresh call', async () => {
+    const server = seededApi();
+    await signInAs(server, 'owner-taylor');
     await renderAuth();
-    // the token is about to run out
-    setAuthToken(currentAuthToken(), Date.now() + 1000);
-    const before = firebase.auth.counts.token;
+    server.expireAccessTokens();
     await act(async () => {
-      await Promise.all([getNode('properties'), getNode('tenancies')]);
+      await Promise.all([api.get('/properties'), api.get('/invites')]);
     });
-    expect(firebase.auth.counts.token - before).toBe(1);
+    expect(server.counts.refresh).toBe(1);
   });
 
   test('a 401 is retried exactly once after a refresh', async () => {
-    const firebase = seededFirebase(undefined, { require_auth: true });
-    await signInAs(firebase, 'owner-taylor');
+    const server = seededApi();
+    await signInAs(server, 'owner-taylor');
     await renderAuth();
-    // the server stops taking the token, the phone still thinks it's good
-    firebase.auth.expireTokens();
-    const before = databaseCalls(firebase).length;
-    let properties;
+    server.expireAccessTokens();
+    const before = server.callsTo('GET', '/properties').length;
+    let result = null;
     await act(async () => {
-      properties = await getNode('properties');
+      result = await api.get('/properties');
     });
-    expect(Object.keys(properties).length).toBeGreaterThan(0);
-    expect(firebase.auth.counts.token).toBe(1);
-    expect(databaseCalls(firebase).length - before).toBe(2);
-    expect(peek.auth.status).toBe('signed_in');
+    expect(result.properties.length).toBeGreaterThan(0);
+    expect(server.callsTo('GET', '/properties').length - before).toBe(2);
   });
 
-  test('a second 401 after a rejected refresh signs out with the permission message', async () => {
-    const firebase = seededFirebase(undefined, { require_auth: true });
-    const { local_id } = await signInAs(firebase, 'owner-taylor');
+  test('a 401 after a rejected refresh signs out', async () => {
+    const server = seededApi();
+    await signInAs(server, 'owner-taylor');
     await renderAuth();
-    firebase.auth.expireTokens();
-    firebase.auth.revokeRefresh(local_id);
-    let caught;
+    server.expireAccessTokens();
+    server.revokeRefreshTokens();
+    let caught = null;
     await act(async () => {
-      caught = await getNode('properties').catch((error) => error);
+      caught = await api.get('/properties').catch((error) => error);
     });
-    expect(caught.code).toBe('PERMISSION_DENIED');
+    expect(caught.code).toBe('REFRESH_TOKEN_INVALID');
     expect(peek.auth.status).toBe('signed_out');
     expect(peek.auth.session_expired).toBe(true);
-    expect(require('../util/navigationRef').resetTo).toHaveBeenCalledWith('Login');
-  });
-
-  test('a 401 that keeps coming after a good refresh fails once, without a loop or a sign out', async () => {
-    const firebase = seededFirebase(undefined, { require_auth: true });
-    await signInAs(firebase, 'owner-taylor');
-    await renderAuth();
-    firebase.auth.isValidToken = () => false;
-    const before = databaseCalls(firebase).length;
-    let caught;
-    await act(async () => {
-      caught = await getNode('properties').catch((error) => error);
-    });
-    expect(caught.code).toBe('PERMISSION_DENIED');
-    expect(databaseCalls(firebase).length - before).toBe(2);
-    expect(peek.auth.status).toBe('signed_in');
   });
 
   test('tokens never show up in logs or error text', async () => {
-    const firebase = seededFirebase(undefined, { require_auth: true });
-    const { local_id, session } = await signInAs(firebase, 'owner-taylor');
-    const warn_spy = jest.spyOn(console, 'warn').mockImplementation(() => {});
-    const error_spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const server = seededApi();
+    const { session } = await signInAs(server, 'owner-taylor');
     await renderAuth();
-    firebase.auth.expireTokens();
-    firebase.auth.revokeRefresh(local_id);
-    let caught;
+    server.expireAccessTokens();
+    server.revokeRefreshTokens();
+    let caught = null;
     await act(async () => {
-      caught = await getNode('properties').catch((error) => error);
+      caught = await api.get('/properties').catch((error) => error);
     });
-    const logged = [log_spy, warn_spy, error_spy]
-      .flatMap((spy) => spy.mock.calls)
-      .map((args) => args.map((arg) => String(arg && arg.message ? arg.message : arg)).join(' '))
-      .join('\n');
-    [session.idToken, session.refreshToken].forEach((secret) => {
-      expect(logged).not.toContain(secret);
-      expect(caught.message).not.toContain(secret);
-      expect(JSON.stringify(caught)).not.toContain(secret);
+    const logged = JSON.stringify(log_spy.mock.calls);
+    [session.accessToken, session.refreshToken].forEach((token) => {
+      expect(logged).not.toContain(token);
+      expect(caught.message).not.toContain(token);
     });
-    expect(caught.message).not.toContain('auth=');
-    warn_spy.mockRestore();
-    error_spy.mockRestore();
   });
 });

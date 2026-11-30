@@ -1,11 +1,14 @@
 // the milestone 2 screen coverage matrix: every screen in navigation/navigationMap.js, what it reads from and
 // writes to Firebase, and how it handles loading, error, and empty, so the docs, the journal, and the
 // parametrized test (screenCoverage.test.js) all use the same list
+// the Express API move: the backend is rent-well-api now, so "the server" below means the API, and the four
+// screens marked phone: true (Documents, Checklist, Checklist Detail, Mileage) keep their lists on the phone
 // reads: the stores the screen shows (orders, tenants, ledger, messages, expenses, cloud, users)
 // writes: what it saves, empty means it saves nothing
 // loading, error, empty: what the person sees, '' when it doesn't apply (a static screen)
 // test: how screenCoverage.test.js opens it as { account, params } (left out for static screens)
 // full: it reads or writes Firebase and handles loading and error (the * in the journal)
+// phone: the list lives on the phone (the API has no route for it), so there's no network loading or error state
 
 export const screen_coverage = {
   Welcome: {
@@ -25,17 +28,17 @@ export const screen_coverage = {
     note: 'Static: picks a demo side, the demo never touches Firebase.',
   },
   Login: {
-    reads: ['authLinks', 'users'],
+    reads: ['auth'],
     writes: '',
-    loading: 'busy button and the loading overlay while Firebase Auth answers',
+    loading: 'busy button and the loading overlay while the API answers',
     error:
-      'a message under each field, and a form error line (wrong email or password, no network, the setup message when .env has no API key)',
+      'a message under each field, and a form error line (wrong email or password, no network, the setup message when .env has no API address)',
     empty: '',
     full: true,
   },
   RegisterOwner: {
-    reads: ['authLinks', 'users'],
-    writes: 'users, authLinks',
+    reads: ['auth'],
+    writes: 'a new account (POST /auth/register-owner or register-tenant)',
     loading: 'busy button and the loading overlay',
     error: 'a message under each field and a form error line, the form keeps its values',
     empty: '',
@@ -140,31 +143,34 @@ export const screen_coverage = {
     test: { account: 'owner-taylor' },
   },
   Documents: {
-    reads: ['cloud'],
-    writes: 'documents (records only)',
-    loading: 'spinner',
-    error: 'error with Try Again, banner when a save fails',
+    reads: ['phone'],
+    writes: 'documents (saved on the phone with their files)',
+    loading: '',
+    error: '',
     empty: 'no documents yet, with Add (or no match, with Clear Filters)',
-    full: true,
+    phone: true,
+    note: 'On the phone since the Express API move, the API has no route for it, so it opens offline.',
     test: { account: 'owner-taylor', empty_account: 'owner-jamie' },
   },
   Checklist: {
-    reads: ['cloud'],
-    writes: 'checklists (new, delete)',
-    loading: 'spinner',
-    error: 'error with Try Again, banner when a save fails',
+    reads: ['phone'],
+    writes: 'checklists (new, delete, on the phone)',
+    loading: '',
+    error: '',
     empty: 'no checklists yet, with New (or no match, with Clear Filters)',
-    full: true,
+    phone: true,
+    note: 'On the phone since the Express API move, the API has no route for it, so it opens offline.',
     test: { account: 'owner-taylor', empty_account: 'owner-jamie' },
   },
   ChecklistDetail: {
-    reads: ['cloud'],
-    writes: 'checklists (items, rooms, sign)',
-    loading: 'spinner',
-    error: 'error with Try Again, banner when a save fails',
+    reads: ['phone'],
+    writes: 'checklists (items, rooms, sign, on the phone)',
+    loading: '',
+    error: '',
     empty: '',
-    full: true,
-    test: { account: 'owner-taylor', params: { checklistId: 'seed-checklist-1' } },
+    phone: true,
+    note: 'On the phone since the Express API move, the API has no route for it, so it opens offline.',
+    test: { account: 'owner-taylor', skip_open: true },
   },
   Expenses: {
     reads: ['expenses', 'cloud'],
@@ -185,12 +191,13 @@ export const screen_coverage = {
     test: { account: 'owner-taylor', empty_account: 'owner-jamie' },
   },
   Mileage: {
-    reads: ['cloud'],
-    writes: 'mileage',
-    loading: 'spinner',
-    error: 'error with Try Again, banner when a save fails',
+    reads: ['phone'],
+    writes: 'mileage (on the phone)',
+    loading: '',
+    error: '',
     empty: 'no trips yet, with Add (or none that year, with Clear Filters)',
-    full: true,
+    phone: true,
+    note: 'On the phone since the Express API move, the API has no route for it, so it opens offline.',
     test: { account: 'owner-taylor', empty_account: 'owner-jamie' },
   },
   YearEndReport: {

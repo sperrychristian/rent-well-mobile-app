@@ -13,8 +13,7 @@ import {
   updateWorkOrderNotes,
   updateWorkOrderContractor,
   updateWorkOrderFields,
-  deleteWorkOrder as deleteWorkOrderRequest,
-} from '../util/http';
+} from '../util/data/workOrders';
 import { storageKey } from '../util/storageKeys';
 import { todayString } from '../util/formatDate';
 import {
@@ -206,31 +205,25 @@ function RemoteStore(props) {
     );
   }
 
-  // the work order form's Update for both roles (Firebase has no server limits, so every field the form shows can change)
-  // step 1: show the changes right away
-  // step 2: send them in one PATCH, step 3: changeOrder puts the old order back if the save fails
+  // the work order form's Update, owners only (the server takes nothing but photos from a tenant after it's sent)
+  // step 1: show the new priority, contractor, and estimate right away
+  // step 2: send them in one PATCH, step 3: changeOrder puts the old order back if the server says no
+  // the Express API move: the server can't change the title, description, or date, so only these three go
   function updateWorkOrder(order_id, changes) {
+    const server_changes = {
+      priority: changes.priority,
+      contractor: changes.contractor,
+      estimate: changes.estimate,
+    };
     return changeOrder(
       order_id,
-      (order) => ({ ...order, ...changes }),
-      () => updateWorkOrderFields(order_id, changes),
+      (order) => ({ ...order, ...server_changes }),
+      () => updateWorkOrderFields(order_id, server_changes),
     );
   }
 
-  // the landlord's Delete on Work Order: gone from the list right away, back again if the delete fails
-  async function deleteWorkOrder(order_id) {
-    const before = orders_ref.current;
-    setOrders((current) => current.filter((order) => order.id !== order_id));
-    try {
-      await deleteWorkOrderRequest(order_id);
-    } catch (error) {
-      setOrders(before);
-      throw error;
-    }
-  }
-
-  // the tenant's Report an Issue, request is { title, description, priority, tenancy_id, preferred_date }
-  // photos wait for Firebase Storage, so nothing gets uploaded here
+  // the tenant's Report an Issue, request is { title, description, priority, tenancy_id }
+  // the Express API move: photos come with uploads in Phase 2, the preferred date isn't a server field
   // an owner's request also has property_id, unit_label, and tenant_user_id, since there's no tenancy to read them from
   async function addWorkOrder(request) {
     if (!is_tenant) {
@@ -244,7 +237,6 @@ function RemoteStore(props) {
           tenant_user_id: request.tenant_user_id,
           contractor: request.contractor,
           estimate: request.estimate,
-          preferred_date: request.preferred_date,
         }),
       );
     }
@@ -253,7 +245,6 @@ function RemoteStore(props) {
       description: request.description,
       priority: request.priority,
       tenancy_id: request.tenancy_id,
-      preferred_date: request.preferred_date,
     });
     return upsert(api_order);
   }
@@ -291,7 +282,9 @@ function RemoteStore(props) {
     setContractorInfo,
     addWorkOrder,
     updateWorkOrder,
-    deleteWorkOrder,
+    // the API has no delete route, so real mode has no deleteWorkOrder (the phone's one is covered up)
+    // and Work Order hides the button
+    deleteWorkOrder: undefined,
     // only real mode has these, screens check is_remote before using them
     is_remote: true,
     role: user.role,

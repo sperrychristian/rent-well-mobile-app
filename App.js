@@ -75,6 +75,7 @@ import { StatusBar } from 'expo-status-bar';
 
 import { useEffect } from 'react';
 import * as SplashScreen from 'expo-splash-screen';
+import { assertApiConfig } from './constants/config';
 import { useFonts, Fraunces_400Regular, Fraunces_500Medium } from '@expo-google-fonts/fraunces';
 import {
   DMSans_400Regular,
@@ -89,6 +90,10 @@ const Drawer = createDrawerNavigator();
 const Tab = createBottomTabNavigator();
 
 // the splash stays up until the fonts are ready, so the first screen never flashes in the wrong font
+// the Express API move: a release build with no https API address stops here with the reason,
+// instead of opening and failing on every request (a dev build can use http on my own wifi)
+assertApiConfig(__DEV__);
+
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 // the local data is saved per account, so it needs the signed-in user's id
@@ -99,7 +104,7 @@ function AccountData(props) {
   return (
     <WorkOrdersProvider
       user_id={user ? user.id : null}
-      firebase_owner_id={user && user.role === 'owner' ? user.id : null}
+      remote_owner_id={user && user.role === 'owner' ? user.id : null}
     >
       {/* in real mode the work orders come from the server, demo and signed out keep the local ones */}
       {/* milestone 2: "the server" is the Firebase Realtime Database now */}

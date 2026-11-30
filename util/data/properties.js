@@ -1,12 +1,8 @@
-// properties/{propertyId}: add, edit, and delete go through the tenant bundle (util/data/tenants.js),
-// since they share rules with tenancies, this file has the one property field the ledger owns
-import { patchNode } from '../http';
-import { nowIso } from './records';
+// a property's payment instructions (what tenants see on their ledger), PATCH /properties/:id on rent-well-api
+// the rest of the property routes live in util/data/tenants.js with the tenants they belong to
+import { updateProperty } from './tenants';
 
-// how tenants should pay, shown on Payments and Property Overview
-export function savePaymentInstructions(property_id, text) {
-  return patchNode('properties/' + property_id, {
-    paymentInstructions: text,
-    updatedAt: nowIso(),
-  });
+// an empty text clears them (the server takes "" as none)
+export async function savePaymentInstructions(property_id, text) {
+  return updateProperty(property_id, { paymentInstructions: text || '' });
 }

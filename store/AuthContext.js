@@ -1,14 +1,13 @@
 import { createContext, useContext, useState, useEffect, useRef } from 'react';
+import { setSessionUser } from '../util/data/session';
 import {
-  getUserByAuth,
-  createOwnerProfile,
-  createTenantProfile,
-  setSessionUser,
-} from '../util/http';
-import {
-  createUser,
-  login as signInWithPassword,
+  login as loginRequest,
+  createOwner,
+  createTenant,
   refreshSession,
+  revokeSession,
+  getMe,
+  sessionUserFrom,
   AuthError,
   isRejectedRefresh,
 } from '../util/auth';
@@ -21,27 +20,19 @@ import {
   forceRefresh,
 } from '../util/authToken';
 import { resetTo } from '../util/navigationRef';
+import { runLogoutTasks } from '../util/logoutTasks';
 
 const AuthContext = createContext(null);
 
 // assignment 12: the token lives here (app-wide state), the lecture's AuthContext had token, isAuthenticated,
 // authenticate(token) and logout(), this one keeps those and adds the user record, the refresh, and the restore
-// the session saved on the phone is { idToken, refreshToken, localId, expiresAt, user }, util/sessionStorage.js
+// the Express API move: the session saved on the phone is { accessToken, refreshToken, expiresAt,
+// refreshExpiresAt, user }, util/sessionStorage.js, and every token comes from rent-well-api's /auth routes
 
 // owners land on the existing dashboard and tenants get their own home
 export function homeRouteFor(user) {
   return user && user.role === 'tenant' ? 'TenantHome' : 'Dashboard';
 }
-
-// the database failures that mean a sign up made the Firebase account but its profile didn't save
-const profile_save_failures = [
-  'NETWORK_ERROR',
-  'TIMEOUT',
-  'SERVER_ERROR',
-  'PERMISSION_DENIED',
-  'BAD_REQUEST',
-  'NOT_CONFIGURED',
-];
 
 export function AuthProvider(props) {
   // restoring until the saved session has been read, then signed_in or signed_out
@@ -52,15 +43,15 @@ export function AuthProvider(props) {
   const [session_expired, setSessionExpired] = useState(false);
   // set by log out, so the app comes back on Login instead of Welcome
   const [opens_on_login, setOpensOnLogin] = useState(false);
-  // the newest session for the refresh, which can run from util/http.js at any moment
+  // the newest session for the refresh, which can run from util/api.js at any moment
   const session_ref = useRef(null);
 
   // step 1: the data modules read who's signed in from here, so it changes together with the state
-  // the token goes to util/http.js and the user to the data modules before the state changes,
+  // the token goes to util/api.js and the user to the data modules before the state changes,
   // so no provider ever loads without them
   function applySession(next) {
     session_ref.current = next;
-    setAuthToken(next.idToken, next.expiresAt);
+    setAuthToken(next.accessToken, next.expiresAt);
     setSessionUser(next.user);
     setSession(next);
     setUser(next.user);
@@ -88,21 +79,23 @@ export function AuthProvider(props) {
     await clearSession();
   }
 
-  // step 2: trade the refresh token for a new ID token, util/http.js calls this through util/authToken.js
+  // step 2: trade the refresh token for a new session, util/api.js calls this through util/authToken.js
+  // refresh tokens are single use, so the new one is saved before anything else can use it
   // turned down for good means sign out and go to Login with the note, a network failure keeps the session
   async function refresh() {
     const saved = session_ref.current;
     if (!saved) {
-      throw new AuthError('TOKEN_EXPIRED');
+      throw new AuthError('REFRESH_TOKEN_INVALID', 401);
     }
     try {
       const fresh = await refreshSession(saved.refreshToken);
-      const next = { ...saved, ...fresh, localId: saved.localId };
+      // the refresh sends a fresh user too, but it doesn't have a tenant's rentals, so the old extras stay
+      const next = { ...saved, ...fresh, user: { ...saved.user, ...fresh.user } };
       session_ref.current = next;
-      setAuthToken(next.idToken, next.expiresAt);
+      setAuthToken(next.accessToken, next.expiresAt);
       setSession(next);
-      saveSession(next).catch(() => console.log('Could not save the refreshed session'));
-      return next.idToken;
+      await saveSession(next).catch(() => console.log('Could not save the refreshed session'));
+      return next.accessToken;
     } catch (error) {
       if (isRejectedRefresh(error) && session_ref.current === saved) {
         await signOutLocal(true);
@@ -131,7 +124,7 @@ export function AuthProvider(props) {
         return;
       }
       applySession(saved);
-      // an hour old token gets refreshed now, a network failure just waits for the next request
+      // a token that ran out gets refreshed now, a network failure just waits for the next request
       if (needsRefresh(saved.expiresAt)) {
         try {
           await forceRefresh();
@@ -142,115 +135,68 @@ export function AuthProvider(props) {
         }
       }
       try {
-        const fresh = await getUserByAuth(saved.localId);
+        const fresh = await getMe();
         if (session_ref.current === null) {
           return;
         }
-        if (fresh) {
-          applySession({ ...session_ref.current, user: fresh });
-        } else {
-          // the record is gone (the database was reset), so this account can't be used anymore
+        applySession({ ...session_ref.current, user: sessionUserFrom(fresh) });
+      } catch (error) {
+        // the account is gone on the server, so this session can't be used anymore
+        if (error.code === 'UNAUTHORIZED' && session_ref.current !== null) {
           await signOutLocal(true);
           resetTo('Login');
+          return;
         }
-      } catch (error) {
-        console.log('Could not check the saved account', error.message);
+        console.log('Could not check the saved account', error.code);
       }
     }
     restoreSession();
   }, []);
 
-  // the user record for a fresh Firebase session, read with that session's token
-  // (the token is only in memory until the profile checks out, nothing is saved yet)
-  async function profileFor(fresh) {
-    setAuthToken(fresh.idToken, fresh.expiresAt);
-    try {
-      return await getUserByAuth(fresh.localId);
-    } catch (error) {
-      clearAuthToken();
-      throw error;
-    }
-  }
-
-  // step 3: log in with email and password, then find the account's Rent Well profile through authLinks
+  // step 3: log in with email and password, the API hands back the user and both tokens in one answer
   async function login(email, password) {
-    const fresh = await signInWithPassword(email.trim(), password);
-    const found = await profileFor(fresh);
-    if (!found) {
-      // a Firebase account with no link can't use the app, so it's signed out again right here
-      clearAuthToken();
-      throw new AuthError('NO_PROFILE');
-    }
-    return applySession({ ...fresh, user: found });
-  }
-
-  // sign up makes the Firebase account, and if the email already has one (a sign up whose profile didn't save),
-  // the password they typed signs in to it so the profile can be finished instead of failing
-  async function accountForSignUp(email, password) {
-    try {
-      return { fresh: await createUser(email, password), reused: false };
-    } catch (error) {
-      if (error.code !== 'EMAIL_EXISTS') {
-        throw error;
-      }
-      try {
-        return { fresh: await signInWithPassword(email, password), reused: true };
-      } catch {
-        // a different password means it's someone else's account, so it's just "email taken"
-        throw error;
-      }
-    }
-  }
-
-  // makes the profile with the new account's token, and turns a failed save into the "finish it later" message
-  async function finishSignUp(email, password, makeProfile) {
-    const { fresh, reused } = await accountForSignUp(email, password);
-    if (reused && (await profileFor(fresh))) {
-      // that account already has a profile, so this is a log in, not a sign up
-      clearAuthToken();
-      throw new AuthError('EMAIL_EXISTS');
-    }
-    setAuthToken(fresh.idToken, fresh.expiresAt);
-    let made;
-    try {
-      made = await makeProfile(fresh.localId);
-    } catch (error) {
-      clearAuthToken();
-      if (error.code === 'EMAIL_TAKEN') {
-        throw new AuthError('EMAIL_EXISTS');
-      }
-      if (profile_save_failures.includes(error.code)) {
-        throw new AuthError('PROFILE_NOT_SAVED');
-      }
-      throw error;
-    }
-    return applySession({ ...fresh, user: made });
+    const fresh = await loginRequest(email.trim(), password);
+    return applySession(fresh);
   }
 
   // fields: name, email, password
   async function registerOwner(fields) {
-    const email = fields.email.trim();
-    return finishSignUp(email, fields.password, (local_id) =>
-      createOwnerProfile(local_id, { name: fields.name, email: email }),
-    );
+    const fresh = await createOwner({ ...fields, email: fields.email.trim() });
+    return applySession(fresh);
   }
 
   // fields: invite_code, name, email, password
   async function registerTenant(fields) {
-    const email = fields.email.trim();
-    return finishSignUp(email, fields.password, (local_id) =>
-      createTenantProfile(local_id, {
-        invite_code: fields.invite_code,
-        name: fields.name,
-        email: email,
-      }),
-    );
+    const fresh = await createTenant({ ...fields, email: fields.email.trim() });
+    return applySession(fresh);
   }
 
   // step 4: log out forgets the token in memory and on the phone, and the app comes back on Login
+  // the logout tasks (push token, Google) run first while the token still works, then the server revokes
+  // the refresh token. neither one can stop the log out, a failure only gets noted
   async function logout() {
+    const saved = session_ref.current;
+    await runLogoutTasks();
+    if (saved) {
+      try {
+        await revokeSession(saved.refreshToken);
+      } catch (error) {
+        console.log('Could not revoke the session on the server', error.code);
+      }
+    }
     // set in the same update as the sign out, so the fresh navigator already opens on Login
     setOpensOnLogin(true);
+    await signOutLocal(false);
+  }
+
+  // a sign in method that hands back a whole session (Google, Apple, Finish setup) uses this, Phase 3
+  function signInWithSession(fresh) {
+    return applySession(fresh);
+  }
+
+  // the account was deleted on the server, so everything local goes and the app opens on Welcome
+  async function forgetAccount() {
+    await runLogoutTasks();
     await signOutLocal(false);
   }
 
@@ -260,8 +206,7 @@ export function AuthProvider(props) {
     session_expired,
     opens_on_login,
     role: user ? user.role : null,
-    token: session ? session.idToken : null,
-    localId: session ? session.localId : null,
+    token: session ? session.accessToken : null,
     isAuthenticated: status === 'signed_in' && !!session,
     authenticate,
     refresh,
@@ -269,6 +214,8 @@ export function AuthProvider(props) {
     registerOwner,
     registerTenant,
     logout,
+    signInWithSession,
+    forgetAccount,
   };
 
   return <AuthContext.Provider value={value}>{props.children}</AuthContext.Provider>;

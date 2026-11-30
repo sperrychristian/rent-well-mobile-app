@@ -5,14 +5,15 @@ import App, { forgetNavigationState } from '../App';
 import { navigation_ref, navigateWhenReady } from '../util/navigationRef';
 import { setActiveScheme } from '../constants/theme';
 import {
-  seededFirebase,
-  uninstallFakeFirebase,
+  seededApi,
+  uninstallFakeApi,
   signInAs,
   test_password,
   test_session_key,
-} from '../scripts/testing/fakeFirebase';
+} from '../scripts/testing/fakeApi';
 import { navigation_map } from './navigationMap';
 
+// the Express API move: the same flows against the fake rent-well-api (scripts/testing/fakeApi.js)
 // assignment 12: the real App and its real navigators in Firebase mode against the fake, with the database
 // turning away anything without a token (like the new rules): what a signed-out person can reach, log out,
 // and the whole sign up, log out, log in, relaunch story for both kinds of users
@@ -67,8 +68,9 @@ function route() {
   return navigation_ref.getCurrentRoute().name;
 }
 
+// every request that isn't one of the signed-out /auth routes
 function databaseCalls(firebase) {
-  return firebase.fetch.calls.filter((call) => call.url.includes('firebaseio.com'));
+  return firebase.fetch.calls.filter((call) => !call.path.startsWith('/auth/'));
 }
 
 async function logOutFromDrawer() {
@@ -91,7 +93,7 @@ let firebase;
 beforeEach(async () => {
   await AsyncStorage.clear();
   setActiveScheme('light');
-  firebase = seededFirebase(undefined, { require_auth: true });
+  firebase = seededApi();
   // every alert taps its last button (Log Out)
   jest.spyOn(Alert, 'alert').mockImplementation((title, message, buttons) => {
     const list = buttons || [];
@@ -104,7 +106,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   Alert.alert.mockRestore();
-  uninstallFakeFirebase();
+  uninstallFakeApi();
 });
 
 describe('signed out', () => {
@@ -148,8 +150,8 @@ describe('a new landlord', () => {
     type('Your name', 'Robin Hale');
     type('Email', 'robin@example.com');
     type('Confirm email', 'robin@example.com');
-    type('Password', 'long-enough-1');
-    type('Confirm password', 'long-enough-1');
+    type('Password', 'long-enough-11');
+    type('Confirm password', 'long-enough-11');
     await press('Create Account');
     await settle(10);
     expect(route()).toBe('Dashboard');
@@ -158,7 +160,9 @@ describe('a new landlord', () => {
     await go('WorkOrders');
     expect(screen.getByText('No work orders yet')).toBeTruthy();
     // every request so far went out with the token
-    databaseCalls(firebase).forEach((call) => expect(call.url).toContain('auth=fake-id-'));
+    databaseCalls(firebase).forEach((call) =>
+      expect(call.headers.Authorization).toMatch(/^Bearer access-/),
+    );
 
     // log out from the drawer: Login, nothing to go back to, nothing saved
     await logOutFromDrawer();
@@ -173,7 +177,7 @@ describe('a new landlord', () => {
     expect(route()).toBe('Login');
 
     // the right one opens the dashboard
-    await logIn('robin@example.com', 'long-enough-1');
+    await logIn('robin@example.com', 'long-enough-11');
     await settle(10);
     expect(route()).toBe('Dashboard');
 
@@ -208,8 +212,8 @@ describe('a new tenant', () => {
     type('Invite code', 'K7M2-QX9P');
     type('Email', 'casey@example.com');
     type('Confirm email', 'casey@example.com');
-    type('Password', 'long-enough-1');
-    type('Confirm password', 'long-enough-1');
+    type('Password', 'long-enough-11');
+    type('Confirm password', 'long-enough-11');
     await press('Join');
     await settle(10);
     expect(route()).toBe('TenantHome');
@@ -220,7 +224,7 @@ describe('a new tenant', () => {
 describe('the token', () => {
   test('an expired token at launch refreshes quietly and the app opens on the home', async () => {
     await signInAs(firebase, 'owner-taylor');
-    firebase.auth.expireTokens();
+    firebase.expireAccessTokens();
     const saved = JSON.parse(await AsyncStorage.getItem(test_session_key));
     await AsyncStorage.setItem(
       test_session_key,
@@ -228,7 +232,7 @@ describe('the token', () => {
     );
     await launch();
     expect(route()).toBe('Dashboard');
-    expect(firebase.auth.counts.token).toBe(1);
+    expect(firebase.counts.refresh).toBe(1);
     expect(screen.getByText('3 open, 1 in progress')).toBeTruthy();
     expect(screen.queryByText('Try Again')).toBeNull();
   });

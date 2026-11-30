@@ -1,11 +1,8 @@
 import { screen } from '@testing-library/react-native';
 import { settle, openDemo, openAs, go, search, press } from './emptyStatesHarness';
-import {
-  installFakeFirebase,
-  seededFirebase,
-  uninstallFakeFirebase,
-} from '../scripts/testing/fakeFirebase';
-import { buildSeedData } from '../scripts/seedData';
+import { seededApi, uninstallFakeApi } from '../scripts/testing/fakeApi';
+import { seed_trips } from '../data/expenseExtras';
+import { sample_checklists } from '../features/checklist/data/sampleChecklists';
 
 // the list empty states on the real App: nothing saved at all says "yet" with the add action, a search or
 // filter with no hits says "match" with Clear Filters, and Clear Filters brings the whole list back
@@ -31,7 +28,7 @@ jest.setTimeout(40000);
 const expense_search = 'Search notes, vendor, category, or property';
 const order_search = 'Search by issue, tenant, or property';
 
-afterEach(() => uninstallFakeFirebase());
+afterEach(() => uninstallFakeApi());
 
 describe('Firebase: a brand-new landlord sees the "yet" messages', () => {
   test.each([
@@ -40,7 +37,7 @@ describe('Firebase: a brand-new landlord sees the "yet" messages', () => {
     ['Mileage', 'No trips yet', 'Add Trip'],
     ['Checklist', 'No checklists yet', 'New Checklist'],
   ])('%s', async (route_name, title, action) => {
-    const firebase = seededFirebase();
+    const firebase = seededApi();
     await openAs(firebase, 'owner-jamie');
     await go(route_name);
     expect(screen.getByText(title)).toBeTruthy();
@@ -51,7 +48,7 @@ describe('Firebase: a brand-new landlord sees the "yet" messages', () => {
 
 describe('Firebase: a filter with no hits says "match", and Clear Filters restores the list', () => {
   test('Expenses', async () => {
-    const firebase = seededFirebase();
+    const firebase = seededApi();
     await openAs(firebase, 'owner-taylor');
     await go('Expenses');
     search(expense_search, 'nothing like this');
@@ -62,7 +59,7 @@ describe('Firebase: a filter with no hits says "match", and Clear Filters restor
   });
 
   test('Work Orders', async () => {
-    const firebase = seededFirebase();
+    const firebase = seededApi();
     await openAs(firebase, 'owner-taylor');
     await go('WorkOrders');
     search(order_search, 'nothing like this');
@@ -71,13 +68,13 @@ describe('Firebase: a filter with no hits says "match", and Clear Filters restor
     expect(screen.getByText('Water heater not working')).toBeTruthy();
   });
 
+  // the Express API move: trips and checklists live on the phone, so these put them there before opening
   test('Mileage (every trip is from an older year, this year has none)', async () => {
-    const tree = buildSeedData(new Date());
-    Object.values(tree.mileage).forEach((trip) => {
-      trip.date = '2024' + trip.date.slice(4);
+    const firebase = seededApi();
+    const trips = seed_trips.map((trip) => ({ ...trip, date: '2024' + trip.date.slice(4) }));
+    await openAs(firebase, 'owner-taylor', {
+      'rent_well_extras_owner-taylor': JSON.stringify({ trips: trips, mileage_rate: 0.7 }),
     });
-    const firebase = installFakeFirebase(tree);
-    await openAs(firebase, 'owner-taylor');
     await go('Mileage');
     expect(screen.getByText('No trips match')).toBeTruthy();
     await press(screen.getByText('Clear Filters'));
@@ -85,12 +82,11 @@ describe('Firebase: a filter with no hits says "match", and Clear Filters restor
   });
 
   test('Checklists (no signed checklist, then the Complete filter)', async () => {
-    const tree = buildSeedData(new Date());
-    Object.keys(tree.checklists)
-      .filter((id) => tree.checklists[id].completed)
-      .forEach((id) => delete tree.checklists[id]);
-    const firebase = installFakeFirebase(tree);
-    await openAs(firebase, 'owner-taylor');
+    const firebase = seededApi();
+    const open_only = sample_checklists.filter((checklist) => !checklist.completed);
+    await openAs(firebase, 'owner-taylor', {
+      'rent_well_checklists_owner-taylor': JSON.stringify(open_only),
+    });
     await go('Checklist');
     await press(screen.getByText('Complete'));
     expect(screen.getByText('No checklists match')).toBeTruthy();

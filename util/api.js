@@ -137,7 +137,7 @@ async function tokenForRequest() {
   try {
     return await freshAuthToken();
   } catch (error) {
-    throw error instanceof ApiError
+    throw error && error.code
       ? error
       : new ApiError(401, 'UNAUTHORIZED', apiMessage('UNAUTHORIZED'));
   }
@@ -159,7 +159,8 @@ export async function apiRequest(method, path, options) {
       fresh = await forceRefresh();
     } catch (error) {
       // turned down for good (AuthContext signed out and went to Login), or no network for the refresh
-      throw error instanceof ApiError
+      // (an AuthError from the refresh keeps its own code, like REFRESH_TOKEN_INVALID)
+      throw error && error.code
         ? error
         : new ApiError(401, 'UNAUTHORIZED', apiMessage('UNAUTHORIZED'));
     }

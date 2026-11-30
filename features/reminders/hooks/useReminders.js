@@ -2,13 +2,8 @@ import { useLocalWorkOrders } from '../../../store/WorkOrdersContext';
 import { useTenants } from '../../../store/TenantsContext';
 import { useLedger } from '../../../store/LedgerContext';
 import { useMessages } from '../../../store/MessagesContext';
-import {
-  getReminderLog,
-  saveReminder,
-  sendMessage as sendMessageRequest,
-  sessionUser,
-} from '../../../util/http';
-import { demoPreview, demoSend } from '../utils/reminderHelpers';
+import { getReminderPreview, sendReminder } from '../../../util/data/reminders';
+import { demoPreview, demoSend, fromApiPreview } from '../utils/reminderHelpers';
 
 // rent reminders for the landlord, the same two calls in both modes:
 // preview (the suggested text, the amount, and whether one can go now) and send (posts it in the chat)
@@ -44,16 +39,8 @@ export function useReminders() {
         ledger_store.today,
       );
     }
-    // Firebase: the same rules on the saved log, there's no server to ask anymore
-    const inputs = demoInputs(tenancy_id);
-    return demoPreview(
-      inputs.ledger,
-      await getReminderLog(tenancy_id),
-      kind,
-      inputs.instructions,
-      new Date(),
-      ledger_store.today,
-    );
+    // the Express API move: the server works out the amount, the text, and the 24 hour window
+    return fromApiPreview(await getReminderPreview(tenancy_id, kind));
   }
 
   // message is the landlord's edited text, gives back when it went out
@@ -87,34 +74,12 @@ export function useReminders() {
       }
       return { sent_at: result.entry.sent_at };
     }
-    // Firebase: check it with the same rules, post it in the tenant's conversation, then save it in the log
-    const inputs = demoInputs(tenancy_id);
-    const result = demoSend(
-      inputs.ledger,
-      await getReminderLog(tenancy_id),
-      kind,
-      message,
-      inputs.instructions,
-      new Date(),
-      ledger_store.today,
-    );
-    const found = tenants.findTenancy(tenancy_id);
-    const me = sessionUser();
-    if (found && found.tenant.conversation_id && me) {
-      const sent = await sendMessageRequest(
-        found.tenant.conversation_id,
-        me.id,
-        result.message_text,
-        {
-          type: 'rent_reminder',
-          tenancyId: tenancy_id,
-          chargeId: result.entry.charge_id,
-        },
-      );
-      messages.addReminderMessage(found.tenant.conversation_id, null, null, sent);
+    // the server checks the window, posts the message in the thread, pushes the tenant, and logs it
+    const result = await sendReminder(tenancy_id, kind, message);
+    if (result.message) {
+      messages.addReminderMessage(result.message.conversationId, null, null, result.message);
     }
-    await saveReminder(me ? me.id : null, tenancy_id, result.entry, result.message_text);
-    return { sent_at: result.entry.sent_at };
+    return { sent_at: result.reminder ? result.reminder.sentAt : new Date().toISOString() };
   }
 
   return { preview, send };

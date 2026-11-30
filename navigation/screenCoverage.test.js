@@ -4,10 +4,12 @@ import App, { forgetNavigationState } from '../App';
 import { navigation_ref } from '../util/navigationRef';
 import { navigation_map } from './navigationMap';
 import { screen_coverage } from './screenCoverage';
-import { seededFirebase, uninstallFakeFirebase, signInAs } from '../scripts/testing/fakeFirebase';
+import { seededApi, uninstallFakeApi, signInAs } from '../scripts/testing/fakeApi';
 
 // one test per data screen in the coverage matrix, on the real App in Firebase mode:
 // loading (the database never answers), error (no connection), and empty (an account with nothing yet)
+// the Express API move: the same three against the fake API, and a phone-only screen (phone: true)
+// instead has to open with no connection and never show Try Again
 // each one has to show something: a spinner or skeleton, the error with Try Again, or its empty screen
 
 jest.mock('expo-splash-screen', () => ({
@@ -37,7 +39,7 @@ async function settle(rounds) {
 
 // signs in (or not), sets how the database answers, opens the App, then the screen
 async function openScreen(route_name, account, params, answer) {
-  const firebase = seededFirebase();
+  const firebase = seededApi();
   if (account) {
     await signInAs(firebase, account);
   }
@@ -63,7 +65,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
-  uninstallFakeFirebase();
+  uninstallFakeApi();
 });
 
 test('every screen in the navigation map is in the coverage matrix, and back', () => {
@@ -75,15 +77,24 @@ describe.each(data_screens)('%s in Firebase mode', (route_name) => {
   const account = entry.test.account;
   const params = entry.test.params;
 
-  test('shows a loading state while the database is answering', async () => {
-    await openScreen(route_name, account, params, 'loading');
-    expect(screen.queryAllByRole('progressbar').length).toBeGreaterThan(0);
-  });
+  if (entry.phone) {
+    if (!entry.test.skip_open) {
+      test('opens from the phone with no connection, with no Try Again', async () => {
+        await openScreen(route_name, account, params, 'error');
+        expect(screen.queryAllByText('Try Again')).toHaveLength(0);
+      });
+    }
+  } else {
+    test('shows a loading state while the database is answering', async () => {
+      await openScreen(route_name, account, params, 'loading');
+      expect(screen.queryAllByRole('progressbar').length).toBeGreaterThan(0);
+    });
 
-  test('shows the error with Try Again when it can not reach the database', async () => {
-    await openScreen(route_name, account, params, 'error');
-    expect(screen.queryAllByText('Try Again').length).toBeGreaterThan(0);
-  });
+    test('shows the error with Try Again when it can not reach the database', async () => {
+      await openScreen(route_name, account, params, 'error');
+      expect(screen.queryAllByText('Try Again').length).toBeGreaterThan(0);
+    });
+  }
 
   if (entry.test.empty_account) {
     test('shows its empty screen for an account with nothing yet', async () => {

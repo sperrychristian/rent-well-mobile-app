@@ -3,17 +3,37 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from './AuthContext';
 import { useWorkOrders } from './WorkOrdersContext';
 import {
-  getLedgers,
-  saveLedgerChange,
-  catchUpLedgers,
-  savePaymentInstructions,
-} from '../util/http';
+  getTenancyLedger,
+  getMyLedgers,
+  getLedgerSummary,
+  setRentSchedule as setRentScheduleRequest,
+  addCharge as addChargeRequest,
+  voidCharge as voidChargeRequest,
+  createPayment,
+  claimPayment as claimPaymentRequest,
+  getPayment,
+  confirmPayment as confirmPaymentRequest,
+  rejectPayment as rejectPaymentRequest,
+  voidPayment as voidPaymentRequest,
+} from '../util/data/ledger';
+import { getTenants, updateProperty as updatePropertyRequest } from '../util/data/tenants';
 import { ApiError } from '../util/apiHelpers';
-import { generatePushId } from '../util/data/pushId';
+import { onSocketEvent } from '../util/socket';
 import { storageKey } from '../util/storageKeys';
 import { todayString } from '../util/formatDate';
-import { findPayment as findPaymentIn } from '../features/payments/utils/ledgerApi';
-import { monthSummary, syncLedger } from '../features/payments/utils/ledgerMath';
+import {
+  fromApiLedger,
+  fromApiPayment,
+  fromApiEvent,
+  fromApiSummary,
+  toApiSchedule,
+  toApiCharge,
+  toApiPayment,
+  toApiClaim,
+  replaceLedger,
+  findPayment as findPaymentIn,
+} from '../features/payments/utils/ledgerApi';
+import { monthSummary, monthOf } from '../features/payments/utils/ledgerMath';
 import {
   demoCreatePayment,
   demoConfirmPayment,
@@ -35,13 +55,16 @@ import { demo_tenant } from '../features/tenants/data/sampleTenants';
 // and real mode shows the server's own statuses and balances instead of working them out here
 // milestone 2: real mode reads Firebase now, and the demo's ledger math and rule functions work out
 // every balance and make every change
+// the Express API move: real mode is rent-well-api again, every balance comes from the server and the phone
+// never recomputes one, the demo keeps the ledger math
 const LedgerContext = createContext(null);
 
 // the last ledgers from the server, so the screen isn't empty when the server can't be reached
 const cache_key = 'rent_well_ledger_cache';
 // version 2 is the real API's shape, an older saved copy is skipped
 // (version 3 is the Firebase shape, the same shape the demo's ledgers use)
-const cache_version = 3;
+// version 4 is the API's shape again after the Express API move, so a Firebase copy is never read as one
+const cache_version = 4;
 
 // what useLedger() hands back while signed out, so a screen that renders anyway doesn't crash
 function offValue() {
@@ -236,7 +259,7 @@ function DemoLedgerStore(props) {
   return <LedgerContext.Provider value={value}>{props.children}</LedgerContext.Provider>;
 }
 
-// ----- real mode (Firebase) -----
+// ----- real mode (rent-well-api) -----
 
 function RemoteLedgerStore(props) {
   const user = props.user;
@@ -245,30 +268,60 @@ function RemoteLedgerStore(props) {
   // loading, ready, or error for the first load
   const [status, setStatus] = useState('loading');
   const [error_message, setErrorMessage] = useState('');
-  // true while what's on screen is the saved copy because the database couldn't be reached
+  // true while what's on screen is the saved copy because the server couldn't be reached
   const [from_cache, setFromCache] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  // instructions saved this session show right away, before the ledgers reload with them
+  const [saved_instructions, setSavedInstructions] = useState({});
+  // this month's GET /ledger/summary for the owner, so the dashboard shows the server's collected number
+  const [current_summary, setCurrentSummary] = useState(null);
+  // the timeline and receipt number for payments that have been opened (GET /payments/:id), by id
+  const [details, setDetails] = useState({});
   const ledgers_ref = useRef(ledgers);
-  // only save the cache once the database has answered, so an old cache never overwrites itself with less
+  // only save the cache once the server has answered, so an old cache never overwrites itself with less
   const synced = useRef(false);
-  const today = todayString();
+  // "today" is the property's own date on the server, so the screens use the date the ledgers came back with
+  const today = ledgers.length > 0 && ledgers[0].today ? ledgers[0].today : todayString();
 
-  function keep(next) {
-    ledgers_ref.current = next;
-    setLedgers(next);
+  useEffect(() => {
+    ledgers_ref.current = ledgers;
+  }, [ledgers]);
+
+  function upsert(api_ledger) {
+    const ledger = fromApiLedger(api_ledger);
+    ledgers_ref.current = replaceLedger(ledgers_ref.current, ledger);
+    setLedgers(ledgers_ref.current);
+    return ledger;
   }
 
-  // step 1: read the ledgers, step 2: the landlord's phone bills any rent and late fees that came due
-  // (the old server's nightly job), each one only if no phone made it already, so a repeat never double charges
-  // a tenant's phone works the same charges out on screen without writing them, the landlord's run saves them
+  // the owner has one ledger per tenancy (current and past), the tenant gets all of theirs in one call
   async function fetchAll() {
     if (role === 'tenant') {
-      const mine = await getLedgers({ tenant_user_id: user.id });
-      return mine.map((ledger) => syncLedger(ledger, todayString()));
+      return (await getMyLedgers()).map(fromApiLedger);
     }
-    const loaded = await getLedgers({ owner_id: user.id });
-    const caught_up = await catchUpLedgers(loaded, todayString());
-    return caught_up.ledgers;
+    const tenants = await getTenants();
+    const tenancy_ids = [];
+    tenants.forEach((tenant) => {
+      [...(tenant.activeTenancies || []), ...(tenant.endedTenancies || [])].forEach((tenancy) => {
+        if (!tenancy_ids.includes(tenancy.id)) {
+          tenancy_ids.push(tenancy.id);
+        }
+      });
+    });
+    const api_ledgers = await Promise.all(tenancy_ids.map((id) => getTenancyLedger(id)));
+    return api_ledgers.map(fromApiLedger);
+  }
+
+  // the owner's month from the server, quietly, a failure just leaves the last one
+  async function loadCurrentSummary() {
+    if (role !== 'owner') {
+      return;
+    }
+    try {
+      setCurrentSummary(await getLedgerSummary(monthOf(todayString())));
+    } catch (error) {
+      console.log('Could not load the rent summary', error.message);
+    }
   }
 
   // a full reload, quiet ones keep the list on screen if they fail
@@ -276,10 +329,12 @@ function RemoteLedgerStore(props) {
     try {
       const next = await fetchAll();
       synced.current = true;
-      keep(next);
+      ledgers_ref.current = next;
+      setLedgers(next);
       setStatus('ready');
       setFromCache(false);
       setErrorMessage('');
+      loadCurrentSummary();
     } catch (error) {
       console.log('Could not load the rent ledger', error.message);
       setErrorMessage(error.message);
@@ -292,14 +347,42 @@ function RemoteLedgerStore(props) {
     }
   }
 
-  // the saved copy shows first, then the database's replaces it
+  // after a change (or a ledger:updated) only the one tenancy is fetched again
+  async function reloadTenancy(tenancy_id) {
+    if (role === 'tenant') {
+      const next = (await getMyLedgers()).map(fromApiLedger);
+      ledgers_ref.current = next;
+      setLedgers(next);
+      return next.find((ledger) => ledger.tenancy_id === tenancy_id) || null;
+    }
+    const ledger = upsert(await getTenancyLedger(tenancy_id));
+    loadCurrentSummary();
+    return ledger;
+  }
+
+  // GET /payments/:id: the payment, its timeline, and the receipt number once it's confirmed
+  async function loadDetail(payment_id) {
+    const data = await getPayment(payment_id);
+    const payment = fromApiPayment(data.payment);
+    setDetails((current) => ({
+      ...current,
+      [payment_id]: {
+        events: (data.events || []).map(fromApiEvent),
+        receipt_number: data.receipt ? data.receipt.receiptNumber : null,
+      },
+    }));
+    return payment;
+  }
+
+  // the saved copy shows first, then the server's replaces it
   useEffect(() => {
     let active = true;
     AsyncStorage.getItem(storageKey(cache_key, user.id))
       .then((text) => {
         const saved = text ? JSON.parse(text) : null;
         if (active && saved && saved.version === cache_version && !synced.current) {
-          keep(saved.ledgers);
+          ledgers_ref.current = saved.ledgers;
+          setLedgers(saved.ledgers);
           setFromCache(true);
           setStatus('ready');
         }
@@ -326,33 +409,81 @@ function RemoteLedgerStore(props) {
     ).catch((error) => console.log('Could not save the rent ledger', error));
   }, [ledgers, user.id]);
 
-  // runs one of the demo's rule functions on the newest ledgers, shows the result right away,
-  // writes only what changed for that tenancy, and puts the old ledgers back if the write fails
-  async function run(change) {
-    const before_list = ledgers_ref.current;
-    const result = change(before_list);
-    const changed = result.ledger;
-    const before = before_list.find((item) => item.tenancy_id === changed.tenancy_id);
-    keep(result.ledgers);
-    try {
-      await saveLedgerChange(before, changed);
-    } catch (error) {
-      keep(before_list);
-      throw error;
-    }
-    // another phone may have changed this ledger too, so the saved copy comes back quietly
-    loadLedgers(true);
-    return result;
+  // ledger:updated says which tenancy changed (and may carry the whole ledger), a reconnect reloads quietly
+  // (a tapped push is handled in one place now, util/notificationRoutes.js, Phase 5)
+  // (the real server only says what changed, { tenancyId, reason, paymentId, chargeId }, so I refetch that
+  // tenancy and any payment that's open on screen)
+  const latest = useRef({ reloadTenancy, loadLedgers, loadDetail, details });
+  useEffect(() => {
+    latest.current = { reloadTenancy, loadLedgers, loadDetail, details };
+  });
+  useEffect(() => {
+    const stop_updated = onSocketEvent('ledger:updated', (payload) => {
+      if (!payload || !payload.tenancyId) {
+        return;
+      }
+      latest.current
+        .reloadTenancy(payload.tenancyId)
+        .catch((error) => console.log('Could not reload a ledger', error.message));
+      if (payload.paymentId && latest.current.details[payload.paymentId]) {
+        latest.current
+          .loadDetail(payload.paymentId)
+          .catch((error) => console.log('Could not reload a payment', error.message));
+      }
+    });
+    const stop_connect = onSocketEvent('connect', () => latest.current.loadLedgers(true));
+    return () => {
+      stop_updated();
+      stop_connect();
+    };
+  }, []);
+
+  // uploads the receipt photo first when there is one, the payment just carries its key
+  // the Express API move: receipt photos go up with the uploads in Phase 2, until then none is sent
+  async function sendPayment(tenancy_id, fields, receipt, is_claim) {
+    const receipt_key = null;
+    const value = { ...fields, receipt_key: receipt_key };
+    const api_payment = is_claim
+      ? await claimPaymentRequest(toApiClaim(tenancy_id, value))
+      : await createPayment(tenancy_id, toApiPayment(value));
+    await reloadTenancy(tenancy_id);
+    return fromApiPayment(api_payment);
   }
 
-  function createIn(tenancy_id, fields, as_role) {
-    const now = new Date().toISOString();
-    return run((current) =>
-      demoCreatePayment(current, tenancy_id, fields, as_role, now, todayString(), generatePushId),
-    ).then((result) => result.payment);
+  // confirm, reject, and void answer with the payment, then its tenancy gets refetched for the new balances
+  async function changePayment(request) {
+    const payment = fromApiPayment(await request);
+    if (payment.tenancy_id) {
+      await reloadTenancy(payment.tenancy_id);
+    }
+    if (details[payment.id]) {
+      loadDetail(payment.id).catch(() => {});
+    }
+    return payment;
   }
 
   const split = splitTenantLedgers(ledgers);
+
+  function instructionsFor(property_id) {
+    if (saved_instructions[property_id] !== undefined) {
+      return saved_instructions[property_id];
+    }
+    const ledger = ledgers.find((item) => item.property_id === property_id);
+    // undefined means no ledger here has said, so the screen can fall back to the property's own copy
+    return ledger ? ledger.payment_instructions : undefined;
+  }
+
+  // a payment with its timeline filled in once it's been opened
+  function withDetail(found) {
+    if (!found || !details[found.payment.id]) {
+      return found;
+    }
+    const detail = details[found.payment.id];
+    return {
+      ...found,
+      payment: { ...found.payment, events: detail.events, receipt_number: detail.receipt_number },
+    };
+  }
 
   const value = {
     mode: 'real',
@@ -363,7 +494,6 @@ function RemoteLedgerStore(props) {
     error_message: error_message,
     from_cache: from_cache,
     refreshing: refreshing,
-    // pull to refresh on Payments runs the catch-up again too
     refresh: async () => {
       setRefreshing(true);
       await loadLedgers(false);
@@ -371,84 +501,60 @@ function RemoteLedgerStore(props) {
     },
     // a reload with no spinner, for when a screen comes back into view
     reloadQuietly: () => loadLedgers(true),
-    ledgers: ledgers,
+    ledgers: ledgers.map((ledger) =>
+      saved_instructions[ledger.property_id] !== undefined
+        ? { ...ledger, payment_instructions: saved_instructions[ledger.property_id] }
+        : ledger,
+    ),
     current_ledger: role === 'tenant' ? split.current_ledger : null,
     past_ledgers: role === 'tenant' ? split.past_ledgers : [],
-    // a tenant with no active tenancy only gets history, and only once the database has said so
+    // a tenant with no active tenancy only gets history, and only once the server has said so
     is_read_only: role === 'tenant' && status === 'ready' && !split.current_ledger,
     getLedger: (tenancy_id) => ledgers.find((ledger) => ledger.tenancy_id === tenancy_id) || null,
-    findPayment: (payment_id) => findPaymentIn(ledgers, payment_id),
-    instructionsFor: (property_id) => {
-      const ledger = ledgers.find((item) => item.property_id === property_id);
-      // undefined means no ledger here has said, so the screen can fall back to the property's own copy
-      return ledger ? ledger.payment_instructions : undefined;
+    findPayment: (payment_id) => withDetail(findPaymentIn(ledgers, payment_id)),
+    instructionsFor: instructionsFor,
+    current_summary: current_summary ? fromApiSummary(current_summary, []) : null,
+    // the owner's month from the server, pending claims come from the ledgers already on hand
+    getMonthSummary: async (month, property_id) => {
+      const pending = [];
+      ledgers_ref.current
+        .filter((ledger) => !property_id || ledger.property_id === property_id)
+        .forEach((ledger) =>
+          ledger.payments
+            .filter((payment) => payment.status === 'pending_confirmation')
+            .forEach((payment) => pending.push({ payment, ledger })),
+        );
+      return fromApiSummary(await getLedgerSummary(month), pending, property_id);
     },
-    // worked out here from the ledgers, the same way the demo does it
-    current_summary: null,
-    getMonthSummary: async (month, property_id) =>
-      monthSummary(
-        ledgers_ref.current.filter((ledger) => !property_id || ledger.property_id === property_id),
-        month,
-        todayString(),
-      ),
+    // a push tap can open a payment that isn't loaded yet, and an open payment wants its timeline
     ensurePayment: async (payment_id) => {
-      if (!findPaymentIn(ledgers_ref.current, payment_id)) {
-        await loadLedgers(true);
+      const payment = await loadDetail(payment_id);
+      if (!findPaymentIn(ledgers_ref.current, payment_id) && payment.tenancy_id) {
+        await reloadTenancy(payment.tenancy_id);
       }
       return findPaymentIn(ledgers_ref.current, payment_id);
     },
-    // receipt photos wait for Firebase Storage, so the receipt argument is left out of the saved payment
-    recordPayment: (tenancy_id, fields) => createIn(tenancy_id, fields, 'owner'),
-    claimPayment: (tenancy_id, fields) => createIn(tenancy_id, fields, 'tenant'),
-    confirmPayment: async (payment_id) =>
-      (
-        await run((current) =>
-          demoConfirmPayment(current, payment_id, new Date().toISOString(), todayString()),
-        )
-      ).payment,
-    rejectPayment: async (payment_id, reason) =>
-      (
-        await run((current) =>
-          demoRejectPayment(current, payment_id, reason, new Date().toISOString(), todayString()),
-        )
-      ).payment,
-    voidPayment: async (payment_id, reason) =>
-      (
-        await run((current) =>
-          demoVoidPayment(current, payment_id, reason, new Date().toISOString(), todayString()),
-        )
-      ).payment,
-    addCharge: async (tenancy_id, fields) =>
-      (
-        await run((current) =>
-          demoAddCharge(
-            current,
-            tenancy_id,
-            fields,
-            new Date().toISOString(),
-            todayString(),
-            generatePushId,
-          ),
-        )
-      ).ledger,
-    voidCharge: async (charge_id, reason) =>
-      (
-        await run((current) =>
-          demoVoidCharge(current, charge_id, reason, new Date().toISOString(), todayString()),
-        )
-      ).ledger,
-    // a new schedule bills any rent it says is already due right away (through createIfAbsent)
-    setRentSchedule: async (tenancy_id, fields) =>
-      (await run((current) => demoSetSchedule(current, tenancy_id, fields, todayString()))).ledger,
+    recordPayment: (tenancy_id, fields, receipt) => sendPayment(tenancy_id, fields, receipt, false),
+    claimPayment: (tenancy_id, fields, receipt) => sendPayment(tenancy_id, fields, receipt, true),
+    confirmPayment: (payment_id) => changePayment(confirmPaymentRequest(payment_id)),
+    rejectPayment: (payment_id, reason) => changePayment(rejectPaymentRequest(payment_id, reason)),
+    voidPayment: (payment_id, reason) => changePayment(voidPaymentRequest(payment_id, reason)),
+    addCharge: async (tenancy_id, fields) => {
+      await addChargeRequest(tenancy_id, toApiCharge(fields));
+      return reloadTenancy(tenancy_id);
+    },
+    voidCharge: async (charge_id, reason) => {
+      const charge = await voidChargeRequest(charge_id, reason);
+      return reloadTenancy(charge.tenancyId);
+    },
+    // the server bills the new rent on its next ledger job run, so the charges show up a bit later
+    setRentSchedule: async (tenancy_id, fields) => {
+      await setRentScheduleRequest(tenancy_id, toApiSchedule(fields));
+      return reloadTenancy(tenancy_id);
+    },
     setPaymentInstructions: async (property_id, text) => {
-      await savePaymentInstructions(property_id, text.trim());
-      keep(
-        ledgers_ref.current.map((ledger) =>
-          ledger.property_id === property_id
-            ? { ...ledger, payment_instructions: text.trim() }
-            : ledger,
-        ),
-      );
+      await updatePropertyRequest(property_id, { paymentInstructions: text.trim() });
+      setSavedInstructions((current) => ({ ...current, [property_id]: text.trim() }));
     },
   };
 

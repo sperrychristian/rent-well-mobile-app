@@ -6,11 +6,7 @@ import { buildYearEndCsv, buildExpensesCsv } from './exportExpenses';
 import { buildYearEndData } from './expenseStats';
 import { seed_expenses } from '../../../data/expenses';
 import { seed_trips } from '../../../data/expenseExtras';
-import {
-  seededFirebase,
-  uninstallFakeFirebase,
-  signInAs,
-} from '../../../scripts/testing/fakeFirebase';
+import { seededApi, uninstallFakeApi, signInAs } from '../../../scripts/testing/fakeApi';
 
 // receipt photos are off for a Firebase landlord until Storage, so the Year-End Report, its CSV, and the
 // expenses CSV leave out every receipt line for them, the demo keeps them, and the money is the same in both
@@ -90,7 +86,7 @@ describe('the Year-End Report screen', () => {
     forgetNavigationState();
   });
 
-  afterEach(() => uninstallFakeFirebase());
+  afterEach(() => uninstallFakeApi());
 
   test('the demo shows the Receipts card and the No receipt tags', async () => {
     render(<App />);
@@ -110,7 +106,7 @@ describe('the Year-End Report screen', () => {
   });
 
   test('a Firebase landlord sees no receipt wording, and the totals match the demo', async () => {
-    const firebase = seededFirebase();
+    const firebase = seededApi();
     await signInAs(firebase, 'owner-taylor');
     render(<App />);
     await settle(10);

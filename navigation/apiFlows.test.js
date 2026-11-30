@@ -6,17 +6,18 @@ import { navigation_ref } from '../util/navigationRef';
 import { setActiveScheme } from '../constants/theme';
 import { appearance_key } from '../store/ThemeContext';
 import {
-  seededFirebase,
-  uninstallFakeFirebase,
+  seededApi,
+  uninstallFakeApi,
   signInAs,
   test_password,
   test_session_key,
-} from '../scripts/testing/fakeFirebase';
+} from '../scripts/testing/fakeApi';
 import { formatCents } from '../util/formatCurrency';
 
 // milestone 2 flows on the real App with the real navigators, signed in to a test account, against the
 // seeded fake Firebase database: every change goes through the screens, then the database and the other
 // screens are checked
+// the Express API move: the same flows against the fake rent-well-api, and its state is what gets checked
 
 jest.mock('expo-splash-screen', () => ({
   preventAutoHideAsync: jest.fn(() => Promise.resolve()),
@@ -77,11 +78,16 @@ async function startAs(user_id, firebase) {
 
 let firebase;
 
+// one tenancy's ledger on the fake server, in the demo's shape it keeps them in
+function ledgerOf(tenancy_id) {
+  return firebase.state.ledgers['owner-taylor'].find((ledger) => ledger.tenancy_id === tenancy_id);
+}
+
 beforeEach(async () => {
   await AsyncStorage.clear();
   forgetNavigationState();
   setActiveScheme('light');
-  firebase = seededFirebase();
+  firebase = seededApi();
   // every alert taps its last button (Delete, End Tenancy, Resolve)
   jest.spyOn(Alert, 'alert').mockImplementation((title, message, buttons) => {
     const list = buttons || [];
@@ -94,7 +100,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   Alert.alert.mockRestore();
-  uninstallFakeFirebase();
+  uninstallFakeApi();
 });
 
 afterAll(() => setActiveScheme('light'));
@@ -117,7 +123,8 @@ describe('signing in with email and password', () => {
 });
 
 describe('work orders', () => {
-  test('a landlord adds, edits, and deletes a work order, and the list, Home count, and badge follow', async () => {
+  // the Express API move: the API can't change a title or delete an order, so the edit is the priority
+  test('a landlord adds and edits a work order, and the list, Home count, and badge follow', async () => {
     await startAs('owner-taylor', firebase);
     expect(focusedRoute()).toBe('Dashboard');
     expect(screen.getByText('3 open, 1 in progress')).toBeTruthy();
@@ -133,26 +140,23 @@ describe('work orders', () => {
     expect(focusedRoute()).toBe('Dashboard');
     expect(screen.getByText('4 open, 1 in progress')).toBeTruthy();
     expect(badge('WorkOrders')).not.toBe(badge_before);
-    const saved = Object.values(firebase.database.dump().workOrders).find(
-      (order) => order.title === 'Gutter clog',
-    );
-    expect(saved).toMatchObject({ propertyId: 'prop-cedar', status: 'Open' });
+    const saved = firebase.state.orders.find((order) => order.title === 'Gutter clog');
+    expect(saved).toMatchObject({ status: 'Open' });
+    expect(saved.property.id).toBe('prop-cedar');
 
     await go('WorkOrders');
     expect(screen.getByLabelText('Gutter clog, Open, Normal priority')).toBeTruthy();
     await go('WorkOrderDetail', { workOrderId: saved.id });
+    // no delete route on the API, so there's no Delete button
+    expect(screen.queryByText('Delete Work Order')).toBeNull();
     await press(screen.getByLabelText('Edit work order'));
-    type('Title', 'Gutter clog, back side');
+    expect(screen.getByLabelText('Title').props.editable).toBe(false);
+    fireEvent.press(screen.getByLabelText('Emergency priority'));
     await press(screen.getByText('Update'));
     await settle();
-    expect(firebase.database.dump().workOrders[saved.id].title).toBe('Gutter clog, back side');
-    expect(screen.getByText('Gutter clog, back side')).toBeTruthy();
-
-    await press(screen.getByText('Delete Work Order'));
-    await settle();
-    expect(firebase.database.dump().workOrders[saved.id]).toBeUndefined();
-    await go('Dashboard');
-    expect(screen.getByText('3 open, 1 in progress')).toBeTruthy();
+    expect(firebase.state.orders.find((order) => order.id === saved.id).priority).toBe('Emergency');
+    await go('WorkOrders');
+    expect(screen.getByLabelText('Gutter clog, Open, Emergency priority')).toBeTruthy();
   });
 
   test('a tenant reports an issue and the landlord sees it after a refresh', async () => {
@@ -187,8 +191,8 @@ describe('rent', () => {
     await press(screen.getByText('Save'));
     await settle();
     expect(screen.getByText('Payment of ' + formatCents(10000) + ' recorded')).toBeTruthy();
-    const saved = Object.values(firebase.database.dump().payments).filter(
-      (payment) => payment.tenancyId === 'tenancy-jordan' && payment.amountCents === 10000,
+    const saved = ledgerOf('tenancy-jordan').payments.filter(
+      (payment) => payment.amount_cents === 10000,
     );
     expect(saved).toHaveLength(1);
     await go('Dashboard');
@@ -203,9 +207,7 @@ describe('rent', () => {
     type('Amount, dollars', '25');
     await press(screen.getByText('Send'));
     await settle();
-    const claim = Object.values(firebase.database.dump().payments).find(
-      (payment) => payment.tenancyId === 'tenancy-sam' && payment.amountCents === 2500,
-    );
+    const claim = ledgerOf('tenancy-sam').payments.find((payment) => payment.amount_cents === 2500);
     expect(claim.status).toBe('pending_confirmation');
     tenant.unmount();
 
@@ -213,7 +215,9 @@ describe('rent', () => {
     await go('Payments');
     await press(screen.getByLabelText(/^Confirm \$25\.00 from Sam Rivera/));
     await settle();
-    expect(firebase.database.dump().payments[claim.id].status).toBe('succeeded');
+    expect(ledgerOf('tenancy-sam').payments.find((payment) => payment.id === claim.id).status).toBe(
+      'succeeded',
+    );
   });
 });
 
@@ -224,7 +228,10 @@ describe('tenants', () => {
     await press(screen.getAllByText('End Tenancy')[0]);
     await press(screen.getAllByText('End Tenancy').at(-1));
     await settle();
-    expect(firebase.database.dump().tenancies['tenancy-alex'].status).toBe('ended');
+    expect(
+      firebase.state.bundles['owner-taylor'].tenancies.find((item) => item.id === 'tenancy-alex')
+        .status,
+    ).toBe('ended');
     landlord.unmount();
 
     await startAs('tenant-alex', firebase);
@@ -244,9 +251,7 @@ describe('expenses and profit', () => {
     fireEvent.press(screen.getAllByText('48 Cedar Ave').at(-1));
     await press(screen.getByText('Save'));
     await settle();
-    const saved = Object.values(firebase.database.dump().expenses).find(
-      (expense) => expense.amountCents === 30000,
-    );
+    const saved = firebase.state.expenses.find((expense) => expense.amountCents === 30000);
     expect(saved).toBeTruthy();
     await go('Profit');
     const profit_after = screen.getAllByText(/\$/).map((node) => String(node.props.children));
@@ -264,7 +269,7 @@ describe('messages', () => {
     await press(screen.getByLabelText('Send message'));
     await settle();
     expect(
-      Object.values(firebase.database.dump().messages['convo-sam']).some(
+      firebase.state.messages['convo-sam'].some(
         (message) => message.body === 'The plumber is booked for Thursday.',
       ),
     ).toBe(true);

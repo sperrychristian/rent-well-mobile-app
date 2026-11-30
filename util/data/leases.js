@@ -1,31 +1,28 @@
-// leases/{tenancyId} and leaseEvents/{tenancyId}/{eventId}: one lease per tenancy and its timeline
-// the app keeps the lease on its tenancy in snake_case (deriveLease works out its status when it's read),
-// the database keeps the stored fields only, in camelCase
-// set, edit, and renew run the demo's lease rules on the tenant bundle and save through util/data/tenants.js
+// leases on rent-well-api (API.md, Leases), owner only
+// the server works out the lease status and keeps the timeline, features/leases/utils/leaseHelpers.js maps them
+import { api } from '../api';
 
-export function leaseFromDb(record) {
-  if (!record || !record.leaseTerm) {
-    return null;
-  }
-  return {
-    lease_start_on: record.leaseStartOn || null,
-    lease_end_on: record.leaseEndOn || null,
-    lease_term: record.leaseTerm,
-    renewal_notice_days:
-      typeof record.renewalNoticeDays === 'number' ? record.renewalNoticeDays : 60,
-    lease_notes: record.leaseNotes || '',
-  };
+const lease_path = (tenancy_id) => '/tenancies/' + encodeURIComponent(tenancy_id) + '/lease';
+
+// the lease block plus its timeline, oldest event first
+export async function getLease(tenancy_id) {
+  const data = await api.get(lease_path(tenancy_id));
+  return { lease: data.lease, events: data.events || [] };
 }
 
-export function leaseToDb(lease, tenancy_id, owner_id) {
-  return {
-    tenancyId: tenancy_id,
-    ownerId: owner_id,
-    leaseStartOn: lease.lease_start_on || undefined,
-    leaseEndOn: lease.lease_end_on || undefined,
-    leaseTerm: lease.lease_term,
-    renewalNoticeDays:
-      typeof lease.renewal_notice_days === 'number' ? lease.renewal_notice_days : 60,
-    leaseNotes: lease.lease_notes || '',
-  };
+// a PUT replaces the whole lease, so the body always has every field (toApiLease builds it)
+export async function putLease(tenancy_id, body) {
+  const data = await api.put(lease_path(tenancy_id), body);
+  return data.lease;
+}
+
+// body is { newEndOn, newRentCents (left out to keep the rent) }, gives back the server's whole answer
+export function renewLease(tenancy_id, body) {
+  return api.post(lease_path(tenancy_id) + '/renew', body);
+}
+
+// every lease ending within the window, soonest first
+export async function getExpiringLeases(within_days) {
+  const data = await api.get('/leases/expiring', { query: { withinDays: within_days || 90 } });
+  return data.leases || [];
 }

@@ -27,13 +27,14 @@ describe('authValidation', () => {
   });
 
   // assignment 12: new passwords need 8 characters now (this used to check 10)
-  test('passwords: login only needs something, new ones need 8 characters and at most 72 bytes', () => {
+  // the Express API move: back to 10, the API's own rule
+  test('passwords: login only needs something, new ones need 10 characters and at most 72 bytes', () => {
     expect(checkLoginPassword('')).toMatch(/password/);
     expect(checkLoginPassword('x')).toBeNull();
     expect(checkNewPassword('')).toBe('Enter a password.');
-    expect(checkNewPassword('short')).toBe('Use at least 8 characters.');
-    expect(checkNewPassword('1234567')).toMatch(/8/);
-    expect(checkNewPassword('12345678')).toBeNull();
+    expect(checkNewPassword('short')).toBe('Use at least 10 characters.');
+    expect(checkNewPassword('123456789')).toMatch(/10/);
+    expect(checkNewPassword('1234567890')).toBeNull();
     expect(checkNewPassword('long enough')).toBeNull();
     expect(checkNewPassword('a'.repeat(72))).toBeNull();
     expect(checkNewPassword('😀'.repeat(19))).toMatch(/too long/);

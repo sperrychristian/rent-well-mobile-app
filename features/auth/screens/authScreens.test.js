@@ -5,15 +5,16 @@ import { navigation_ref } from '../../../util/navigationRef';
 import { setActiveScheme } from '../../../constants/theme';
 import { appearance_key } from '../../../store/ThemeContext';
 import {
-  seededFirebase,
-  uninstallFakeFirebase,
+  seededApi,
+  uninstallFakeApi,
   signInAs,
   test_password,
-} from '../../../scripts/testing/fakeFirebase';
+} from '../../../scripts/testing/fakeApi';
 
 // assignment 12: Log In, Landlord Sign Up, and Tenant Sign Up on the real App, signed out in Firebase mode,
 // against the fake Auth: every message under its box, the server errors, the loading overlay, no double
 // submit, the setup message, and a smoke render of each in light and dark
+// the Express API move: the same screens against the fake rent-well-api (scripts/testing/fakeApi.js)
 
 jest.mock('expo-splash-screen', () => ({
   preventAutoHideAsync: jest.fn(() => Promise.resolve()),
@@ -77,11 +78,11 @@ function hangAuth() {
 beforeEach(async () => {
   await AsyncStorage.clear();
   setActiveScheme('light');
-  firebase = seededFirebase(undefined, { require_auth: true });
+  firebase = seededApi();
 });
 
 afterEach(() => {
-  uninstallFakeFirebase();
+  uninstallFakeApi();
 });
 
 afterAll(() => setActiveScheme('light'));
@@ -92,7 +93,7 @@ describe('Log In', () => {
     await press('Log In');
     shows('Enter your email.');
     shows('Enter your password.');
-    expect(firebase.auth.counts.signInWithPassword).toBe(0);
+    expect(firebase.counts.login).toBe(0);
   });
 
   test('typing in a box clears its message, the other boxes keep theirs', async () => {
@@ -109,10 +110,10 @@ describe('Log In', () => {
     type('Password', 'whatever1');
     await press('Log In');
     shows('Enter a valid email, like name@example.com.');
-    expect(firebase.auth.counts.signInWithPassword).toBe(0);
+    expect(firebase.counts.login).toBe(0);
   });
 
-  test('a wrong password shows the one generic message, never the Firebase code', async () => {
+  test('a wrong password shows the one generic message, never the API code', async () => {
     const { email } = await signInAs(firebase, 'owner-taylor');
     await AsyncStorage.clear();
     await open('Login');
@@ -120,24 +121,24 @@ describe('Log In', () => {
     type('Password', 'not-the-password');
     await press('Log In');
     shows("That email or password isn't right.");
-    expect(screen.queryByText(/INVALID_LOGIN_CREDENTIALS/)).toBeNull();
+    expect(screen.queryByText(/INVALID_CREDENTIALS/)).toBeNull();
     expect(navigation_ref.getCurrentRoute().name).toBe('Login');
   });
 
   test('no network says so', async () => {
     await open('Login');
-    firebase.fetch.auth_offline = true;
+    firebase.fetch.offline = true;
     type('Email', 'taylor@example.com');
     type('Password', test_password);
     await press('Log In');
     shows("Can't reach the sign in server. Check your connection and try again.");
   });
 
-  test('too many tries and a turned off account get their own words', async () => {
+  test('too many tries gets its own words', async () => {
     await open('Login');
     type('Email', 'taylor@example.com');
     type('Password', test_password);
-    firebase.auth.failNext('TOO_MANY_ATTEMPTS_TRY_LATER');
+    firebase.fetch.failNext(/\/auth\/login/, 429, 'RATE_LIMITED');
     await press('Log In');
     shows('Too many tries. Wait a few minutes and try again.');
   });
@@ -171,16 +172,16 @@ describe('Log In', () => {
     expect(navigation_ref.getCurrentRoute().name).toBe('Dashboard');
   });
 
-  test('with no API key in .env it shows the setup message and sends nothing', async () => {
-    delete process.env.EXPO_PUBLIC_FIREBASE_API_KEY;
+  test('with no API address in .env it shows the setup message and sends nothing', async () => {
+    delete process.env.EXPO_PUBLIC_API_BASE_URL;
     await open('Login');
     shows(
-      'The Firebase API key is missing. Add EXPO_PUBLIC_FIREBASE_API_KEY to .env, then restart Expo with npx expo start -c.',
+      'The server address is missing. Add EXPO_PUBLIC_API_BASE_URL to .env, then restart Expo with npx expo start -c.',
     );
     type('Email', 'taylor@example.com');
     type('Password', test_password);
     await press('Log In');
-    expect(firebase.auth.counts.signInWithPassword).toBe(0);
+    expect(firebase.counts.login).toBe(0);
   });
 
   test('the links switch to the sign up screens', async () => {
@@ -203,10 +204,10 @@ describe('Landlord Sign Up', () => {
     shows('Enter your name.');
     shows('Enter your email.');
     shows('Enter a password.');
-    expect(firebase.auth.counts.signUp).toBe(0);
+    expect(firebase.callsTo('POST', /^\/auth\/register/).length).toBe(0);
   });
 
-  test('the confirm boxes have to match, and the password needs 8 characters', async () => {
+  test('the confirm boxes have to match, and the password needs 10 characters', async () => {
     await open('RegisterOwner');
     type('Your name', 'Robin Hale');
     type('Email', 'robin@example.com');
@@ -214,12 +215,12 @@ describe('Landlord Sign Up', () => {
     type('Password', 'short');
     await press('Create Account');
     shows("The emails don't match.");
-    shows('Use at least 8 characters.');
-    type('Password', 'long-enough-1');
-    type('Confirm password', 'long-enough-2');
+    shows('Use at least 10 characters.');
+    type('Password', 'long-enough-11');
+    type('Confirm password', 'long-enough-22');
     await press('Create Account');
     shows("The passwords don't match.");
-    expect(firebase.auth.counts.signUp).toBe(0);
+    expect(firebase.callsTo('POST', /^\/auth\/register/).length).toBe(0);
   });
 
   test('an email that already has an account says so under the box and at the top', async () => {
@@ -229,8 +230,8 @@ describe('Landlord Sign Up', () => {
     type('Your name', 'Copy Cat');
     type('Email', email);
     type('Confirm email', email);
-    type('Password', 'different-pass');
-    type('Confirm password', 'different-pass');
+    type('Password', 'different-pass-1');
+    type('Confirm password', 'different-pass-1');
     await press('Create Account');
     expect(
       screen.getAllByText('An account with that email already exists. Log in instead.').length,
@@ -243,8 +244,8 @@ describe('Landlord Sign Up', () => {
     type('Your name', 'Robin Hale');
     type('Email', 'robin@example.com');
     type('Confirm email', 'robin@example.com');
-    type('Password', 'long-enough-1');
-    type('Confirm password', 'long-enough-1');
+    type('Password', 'long-enough-11');
+    type('Confirm password', 'long-enough-11');
     fireEvent.press(screen.getByLabelText('Create Account'));
     await settle();
     expect(screen.getAllByLabelText('Creating user...').length).toBeGreaterThan(0);
@@ -255,8 +256,8 @@ describe('Landlord Sign Up', () => {
     type('Your name', 'Robin Hale');
     type('Email', 'robin@example.com');
     type('Confirm email', 'robin@example.com');
-    type('Password', 'long-enough-1');
-    type('Confirm password', 'long-enough-1');
+    type('Password', 'long-enough-11');
+    type('Confirm password', 'long-enough-11');
     await press('Create Account');
     await settle(10);
     expect(navigation_ref.getCurrentRoute().name).toBe('Dashboard');
@@ -280,8 +281,8 @@ describe('Tenant Sign Up', () => {
     type('Invite code', 'WXYZ-2345');
     type('Email', 'casey@example.com');
     type('Confirm email', 'casey@example.com');
-    type('Password', 'long-enough-1');
-    type('Confirm password', 'long-enough-1');
+    type('Password', 'long-enough-11');
+    type('Confirm password', 'long-enough-11');
     await press('Join');
     expect(screen.getAllByText(/That invite code doesn't work/).length).toBe(2);
     expect(navigation_ref.getCurrentRoute().name).toBe('RegisterTenant');
@@ -292,8 +293,8 @@ describe('Tenant Sign Up', () => {
     type('Invite code', 'k7m2-qx9p');
     type('Email', 'casey@example.com');
     type('Confirm email', 'casey@example.com');
-    type('Password', 'long-enough-1');
-    type('Confirm password', 'long-enough-1');
+    type('Password', 'long-enough-11');
+    type('Confirm password', 'long-enough-11');
     await press('Join');
     await settle(10);
     expect(navigation_ref.getCurrentRoute().name).toBe('TenantHome');

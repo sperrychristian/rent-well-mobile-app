@@ -84,6 +84,7 @@ function NewWorkOrderScreen(props) {
   const is_owner = app_role !== 'tenant';
   const edit_rule = editRuleFor(selectedWorkOrder, {
     role: is_owner ? 'owner' : 'tenant',
+    is_remote: is_remote,
     is_own: tenant_demo && selectedWorkOrder ? selectedWorkOrder.tenant === demo_tenant.name : true,
   });
 
@@ -284,8 +285,10 @@ function NewWorkOrderScreen(props) {
       variant={variant}
       showLandlordFields={is_owner}
       // the preferred date is saved on the Firebase record too now, so it shows in both modes
-      showDate={true}
-      readOnlyText={false}
+      // the Express API move: the server has no date field, so it's back to the demo only
+      showDate={!is_remote}
+      // the server can't change a title or description after it's made, so a real edit shows them read only
+      readOnlyText={is_remote && isEditing}
       // photos wait for Firebase Storage, so only the demo shows the photo picker
       showPhotos={!is_remote}
       multiplePhotos={false}

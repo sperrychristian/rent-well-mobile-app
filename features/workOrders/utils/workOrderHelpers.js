@@ -179,6 +179,13 @@ export function editRuleFor(order, options) {
         reason: 'Work has started, so this request is locked. Message your landlord with changes.',
       };
     }
+    // the Express API move: the server only takes photos from a tenant after a request is sent
+    if (settings.is_remote) {
+      return {
+        canEdit: false,
+        reason: "A sent request can't be changed, but you can still add photos below.",
+      };
+    }
     return { canEdit: true, reason: '' };
   }
   if (order.status === 'Resolved') {

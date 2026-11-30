@@ -1,5 +1,5 @@
 // lets the node scripts import the app's own pure modules, which leave off the .js like Metro allows
-// node --import ./scripts/appModules.mjs scripts/seedFirebase.mjs
+// node --import ./scripts/appModules.mjs scripts/<script>.mjs
 import { register } from 'node:module';
 
 register(

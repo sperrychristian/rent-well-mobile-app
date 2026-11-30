@@ -55,7 +55,14 @@ export async function readSession() {
   try {
     const session = JSON.parse(text);
     // a saved session needs both tokens and the account id, anything less can't sign anyone in
-    if (!session || !session.idToken || !session.refreshToken || !session.localId) {
+    // (the Express API move: an old Firebase session has idToken instead, so it's dropped and they log in again)
+    if (
+      !session ||
+      !session.accessToken ||
+      !session.refreshToken ||
+      !session.user ||
+      !session.user.id
+    ) {
       return null;
     }
     return session;

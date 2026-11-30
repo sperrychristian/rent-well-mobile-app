@@ -1,10 +1,30 @@
 import { createContext, useContext, useState, useEffect, useRef, useMemo } from 'react';
 import { useAuth } from './AuthContext';
 import { useWorkOrders } from './WorkOrdersContext';
-import { getTenantData, saveTenantDataChanges } from '../util/http';
+import {
+  getTenantData,
+  getTenant,
+  createProperty,
+  updateProperty as updatePropertyRequest,
+  deleteProperty as deletePropertyRequest,
+  createInvite as createInviteRequest,
+  revokeInvite as revokeInviteRequest,
+  resendInvite as resendInviteRequest,
+  assignTenancy,
+  moveTenancy as moveTenancyRequest,
+  endTenancy as endTenancyRequest,
+} from '../util/data/tenants';
+import { getLease, putLease, renewLease as renewLeaseRequest } from '../util/data/leases';
+import { getMe } from '../util/auth';
+import { onApiEvent } from '../util/api';
+import { onSocketEvent } from '../util/socket';
 import { todayString } from '../util/formatDate';
 import { ordersForTenantRecord } from '../features/workOrders/utils/workOrderHelpers';
-import { generatePushId } from '../util/data/pushId';
+import {
+  fromApiTenant,
+  fromApiTenancy,
+  fromApiProperty,
+} from '../features/tenants/utils/tenantHelpers';
 import {
   buildDemoView,
   demoAddProperty,
@@ -19,7 +39,7 @@ import {
   makeInviteCode,
 } from '../features/tenants/utils/demoTenants';
 import { demo_tenant } from '../features/tenants/data/sampleTenants';
-import { fromApiLeaseEvent } from '../features/leases/utils/leaseHelpers';
+import { fromApiLease, fromApiLeaseEvent, toApiLease } from '../features/leases/utils/leaseHelpers';
 import { demoSetLease, demoRenewLease, demoLeaseEvents } from '../features/leases/utils/demoLeases';
 
 const TenantsContext = createContext(null);
@@ -29,18 +49,23 @@ function makeId() {
   return 'demo-' + Date.now().toString() + '-' + Math.random().toString(36).slice(2, 7);
 }
 
-// Firebase records get push ids instead, so they sort by when they were made
-function firebaseId() {
-  return generatePushId();
-}
+// the owner's lists from the server, tagged with whose they are so a different login never sees the last one's
+const empty_owner_data = {
+  key: null,
+  tenants: [],
+  properties: [],
+  invites: [],
+  status: 'loading',
+  error: '',
+};
 
-// the landlord's bundle from Firebase (properties, tenants, tenancies, invites, leases), in the demo's shape
-const empty_remote = { key: null, data: null, status: 'loading', error: '' };
+// the signed-in tenant's own rentals, from GET /me
+const empty_me = { key: null, active: [], ended: [], status: 'loading', error: '' };
 
 // one interface for tenants, properties, and invites in both modes
 // demo runs every action on the local data with the server's rules, real mode calls the api
-// milestone 2: real mode runs those same rules on the Firebase records and writes what changed
 // it also knows whether a signed-in tenant still has an active rental, for the read-only mode
+// the Express API move: real mode is rent-well-api again (the server runs every rule), the screens see the same shapes
 export function TenantsProvider(props) {
   const { user } = useAuth();
   const local = useWorkOrders();
@@ -50,69 +75,128 @@ export function TenantsProvider(props) {
   const is_demo_tenant = mode === 'demo' && role === 'tenant';
   // whose data this is, the server data is tagged with it so a different login never sees the last one's
   const session_key = mode + ':' + (user ? user.id : '');
+  const is_real_owner = mode === 'real' && role === 'owner';
   const is_real_tenant = mode === 'real' && role === 'tenant';
-  // the id maker the rule functions get, demo ids in the demo and push ids for Firebase
-  const makeIdFor = () => (mode === 'demo' ? makeId : firebaseId);
 
-  const [remote, setRemote] = useState(empty_remote);
+  const [owner_data, setOwnerData] = useState(empty_owner_data);
+  const [me, setMe] = useState(empty_me);
   const [refreshing, setRefreshing] = useState(false);
-  // the newest bundle, so a change always starts from what was saved last
-  const remote_ref = useRef(remote);
-  // a tenant reads their landlord's bundle and the screens pick out their own rentals
-  const owner_id = user ? (user.role === 'tenant' ? user.ownerId : user.id) : null;
 
-  // ----- loading from Firebase -----
+  // ----- loading from the server -----
 
   // quiet reloads (after a change or when a screen comes back into view) keep what's on screen if they fail
-  async function loadRemote(key, quiet) {
+  async function loadOwnerData(key, quiet) {
     try {
-      const data = await getTenantData(owner_id);
-      remote_ref.current = { key: key, data: data, status: 'ready', error: '' };
-      setRemote(remote_ref.current);
+      const data = await getTenantData();
+      setOwnerData({
+        key: key,
+        tenants: data.tenants.map(fromApiTenant),
+        properties: data.properties.map(fromApiProperty),
+        invites: data.invites,
+        status: 'ready',
+        error: '',
+      });
     } catch (error) {
-      console.log('Could not load tenants', error.message);
-      const current = remote_ref.current;
-      const has_data = current.key === key && current.status === 'ready';
-      if (has_data) {
-        remote_ref.current = { ...current, error: error.message };
-      } else if (!(quiet && current.key === key)) {
-        remote_ref.current = { ...empty_remote, key: key, status: 'error', error: error.message };
-      }
-      setRemote(remote_ref.current);
+      console.log('Could not load tenants', error.code);
+      setOwnerData((current) => {
+        const has_data = current.key === key && current.status === 'ready';
+        if (has_data) {
+          return { ...current, error: error.message };
+        }
+        return quiet && current.key === key
+          ? current
+          : { ...empty_owner_data, key: key, status: 'error', error: error.message };
+      });
+    }
+  }
+
+  async function loadMe(key, quiet) {
+    try {
+      const api_me = await getMe();
+      setMe({
+        key: key,
+        active: (api_me.activeTenancies || []).map(fromApiTenancy),
+        ended: (api_me.endedTenancies || []).map(fromApiTenancy),
+        status: 'ready',
+        error: '',
+      });
+    } catch (error) {
+      console.log('Could not load your rental', error.code);
+      setMe((current) => {
+        if (current.key === key && current.status === 'ready') {
+          return { ...current, error: error.message };
+        }
+        return quiet && current.key === key
+          ? current
+          : { ...empty_me, key: key, status: 'error', error: error.message };
+      });
     }
   }
 
   function reloadForSession(quiet) {
-    if (mode === 'real' && owner_id) {
-      return loadRemote(session_key, quiet);
+    if (is_real_owner) {
+      return loadOwnerData(session_key, quiet);
+    }
+    if (is_real_tenant) {
+      return loadMe(session_key, quiet);
     }
     return Promise.resolve();
   }
 
+  // the newest reload for the listeners below, so they never call an old one
+  const latest = useRef({ reloadForSession });
+  useEffect(() => {
+    latest.current = { reloadForSession };
+  });
+
   // loads whenever a different account signs in or the mode changes
   useEffect(() => {
-    reloadForSession(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    latest.current.reloadForSession(false);
   }, [session_key]);
+
+  // a tenancy change from the server (socket), a reconnect, or a former tenant's turned-away write reloads quietly
+  useEffect(() => {
+    if (mode !== 'real') {
+      return undefined;
+    }
+    const reload = () => latest.current.reloadForSession(true);
+    const stop_updated = onSocketEvent('tenancy:updated', reload);
+    const stop_connect = onSocketEvent('connect', reload);
+    const stop_read_only = onApiEvent((event_name) => {
+      if (event_name === 'read_only') {
+        reload();
+      }
+    });
+    return () => {
+      stop_updated();
+      stop_connect();
+      stop_read_only();
+    };
+  }, [mode, session_key]);
 
   // ----- what the screens see -----
 
-  const remote_ready = mode === 'real' && remote.key === session_key && remote.data;
-  const source_data = mode === 'demo' ? local.demo_tenant_data : remote_ready ? remote.data : null;
   const demo_view = useMemo(
-    () => (source_data ? buildDemoView(source_data, local.orders, new Date()) : null),
-    [source_data, local.orders],
+    () =>
+      mode === 'demo' && local.demo_tenant_data
+        ? buildDemoView(local.demo_tenant_data, local.orders, new Date())
+        : null,
+    [mode, local.demo_tenant_data, local.orders],
   );
 
   let view;
   if (demo_view) {
-    view = { ...demo_view, status: 'ready', error: mode === 'real' ? remote.error : '' };
-  } else if (mode === 'real' && remote.key === session_key && remote.status === 'error') {
-    view = { tenants: [], properties: [], invites: [], status: 'error', error: remote.error };
-  } else if (mode === 'real') {
-    view = { tenants: [], properties: [], invites: [], status: 'loading', error: '' };
+    view = { ...demo_view, status: 'ready', error: '' };
+  } else if (is_real_owner && owner_data.key === session_key) {
+    view = owner_data;
+  } else if (is_real_owner) {
+    view = { ...empty_owner_data, status: 'loading' };
+  } else if (is_real_tenant) {
+    // a tenant has no tenant list, the status is their own rental lookup
+    const mine = me.key === session_key ? me : empty_me;
+    view = { ...empty_owner_data, status: mine.status, error: mine.error };
   } else {
-    view = { tenants: [], properties: [], invites: [], status: 'ready', error: '' };
+    view = { ...empty_owner_data, status: 'ready' };
   }
 
   async function refresh() {
@@ -128,120 +212,171 @@ export function TenantsProvider(props) {
     return result;
   }
 
-  // Firebase runs the same rule functions on the saved bundle, shows the result right away,
-  // then writes only what changed in one multi-path PATCH, and puts the old bundle back if that fails
-  async function runRemote(change) {
-    const before = remote_ref.current;
-    const result = change(before.data);
-    const after = result.data || result;
-    remote_ref.current = { ...before, data: after };
-    setRemote(remote_ref.current);
-    try {
-      await saveTenantDataChanges(before.data, after, owner_id);
-    } catch (error) {
-      remote_ref.current = before;
-      setRemote(before);
-      throw error;
-    }
-    // other phones may have changed something too, so it reads the saved copy back quietly
-    loadRemote(session_key, true);
-    return result;
-  }
-
-  // one place that picks the demo or Firebase, every action below goes through it
-  async function run(change) {
-    if (mode === 'demo') {
-      return runDemo(change);
-    }
-    return runRemote(change);
-  }
-
   // ----- properties -----
 
   async function addProperty(name, address) {
-    return (await run((data) => demoAddProperty(data, { name, address }, makeIdFor()))).property;
+    if (mode === 'demo') {
+      return runDemo((data) => demoAddProperty(data, { name, address }, makeId)).property;
+    }
+    const property = fromApiProperty(await createProperty(name, address));
+    setOwnerData((current) => ({ ...current, properties: [...current.properties, property] }));
+    return property;
   }
 
   // fields is { name, address }
   async function updateProperty(property_id, fields) {
-    await run((data) => demoUpdateProperty(data, property_id, fields));
+    if (mode === 'demo') {
+      runDemo((data) => demoUpdateProperty(data, property_id, fields));
+      return;
+    }
+    const property = fromApiProperty(await updatePropertyRequest(property_id, fields));
+    setOwnerData((current) => ({
+      ...current,
+      properties: current.properties.map((item) => (item.id === property_id ? property : item)),
+    }));
+    loadOwnerData(session_key, true);
   }
 
   async function deleteProperty(property_id) {
-    await run((data) => demoDeleteProperty(data, property_id, local.orders, new Date()));
+    if (mode === 'demo') {
+      runDemo((data) => demoDeleteProperty(data, property_id, local.orders, new Date()));
+      return;
+    }
+    await deletePropertyRequest(property_id);
+    setOwnerData((current) => ({
+      ...current,
+      properties: current.properties.filter((item) => item.id !== property_id),
+    }));
+    loadOwnerData(session_key, true);
   }
 
   // ----- invites -----
 
   // fields: property_id, tenant_name, unit_label, gives back the invite in the server's shape
   async function createInvite(fields) {
-    return (
-      await run((data) => demoCreateInvite(data, fields, new Date(), makeIdFor(), makeInviteCode))
-    ).invite;
+    if (mode === 'demo') {
+      return runDemo((data) => demoCreateInvite(data, fields, new Date(), makeId, makeInviteCode))
+        .invite;
+    }
+    const invite = await createInviteRequest(fields);
+    setOwnerData((current) => ({ ...current, invites: [invite, ...current.invites] }));
+    return invite;
   }
 
   async function revokeInvite(invite_id) {
-    return (await run((data) => demoRevokeInvite(data, invite_id, new Date()))).invite;
+    if (mode === 'demo') {
+      return runDemo((data) => demoRevokeInvite(data, invite_id, new Date())).invite;
+    }
+    const invite = await revokeInviteRequest(invite_id);
+    setOwnerData((current) => ({
+      ...current,
+      invites: current.invites.map((item) => (item.id === invite_id ? invite : item)),
+    }));
+    return invite;
   }
 
   // gives back the new invite, the old one is now revoked
   async function resendInvite(invite_id) {
-    return (
-      await run((data) =>
-        demoResendInvite(data, invite_id, new Date(), makeIdFor(), makeInviteCode),
-      )
-    ).invite;
+    if (mode === 'demo') {
+      return runDemo((data) =>
+        demoResendInvite(data, invite_id, new Date(), makeId, makeInviteCode),
+      ).invite;
+    }
+    const result = await resendInviteRequest(invite_id);
+    setOwnerData((current) => ({
+      ...current,
+      invites: [
+        result.invite,
+        ...current.invites.map((item) => (item.id === invite_id ? result.revoked_invite : item)),
+      ],
+    }));
+    return result.invite;
   }
 
   // ----- tenancies -----
 
   async function assignTenant(tenant_id, property_id, unit_label) {
-    await run((data) =>
-      demoAssign(data, { tenant_id, property_id, unit_label }, new Date(), makeIdFor()),
-    );
+    if (mode === 'demo') {
+      runDemo((data) =>
+        demoAssign(data, { tenant_id, property_id, unit_label }, new Date(), makeId),
+      );
+      return;
+    }
+    await assignTenancy(tenant_id, property_id, unit_label);
+    await loadOwnerData(session_key, true);
   }
 
   // fields: property_id, unit_label, ended_at, move_out_note
   async function moveTenancy(tenancy_id, fields) {
-    await run((data) => demoMove(data, tenancy_id, fields, todayString(), new Date(), makeIdFor()));
+    if (mode === 'demo') {
+      runDemo((data) => demoMove(data, tenancy_id, fields, todayString(), new Date(), makeId));
+      return;
+    }
+    await moveTenancyRequest(tenancy_id, fields);
+    await loadOwnerData(session_key, true);
   }
 
   // fields: ended_at, move_out_note
   async function endTenancy(tenancy_id, fields) {
-    await run((data) => demoEnd(data, tenancy_id, fields, todayString()));
+    if (mode === 'demo') {
+      runDemo((data) => demoEnd(data, tenancy_id, fields, todayString()));
+      return;
+    }
+    await endTenancyRequest(tenancy_id, fields);
+    await loadOwnerData(session_key, true);
   }
 
   // ----- leases (owner only) -----
 
-  // the lease and its timeline, oldest event first, both modes read it from the tenant data
+  // the lease and its timeline, oldest event first
   async function fetchLease(tenancy_id) {
-    const data = mode === 'demo' ? local.demo_tenant_data : remote_ref.current.data;
-    return {
-      events: demoLeaseEvents(data || { lease_events: {} }, tenancy_id).map(fromApiLeaseEvent),
-    };
+    if (mode === 'demo') {
+      return {
+        events: demoLeaseEvents(local.demo_tenant_data, tenancy_id).map(fromApiLeaseEvent),
+      };
+    }
+    const result = await getLease(tenancy_id);
+    return { lease: fromApiLease(result.lease), events: result.events.map(fromApiLeaseEvent) };
   }
 
   // value: { lease_start_on, lease_end_on, lease_term, renewal_notice_days, lease_notes }
   async function setLease(tenancy_id, value) {
-    await run((data) =>
-      demoSetLease(data, tenancy_id, value, todayString(), new Date(), makeIdFor()),
-    );
+    if (mode === 'demo') {
+      runDemo((data) => demoSetLease(data, tenancy_id, value, todayString(), new Date(), makeId));
+      return;
+    }
+    await putLease(tenancy_id, toApiLease(value));
+    await loadOwnerData(session_key, true);
   }
 
-  // value: { new_end_on, new_rent_cents (or null) }, has_schedule says whether the tenancy has a rent schedule,
-  // since the schedule lives in the ledger store (the renew hook changes it there)
+  // value: { new_end_on, new_rent_cents (or null) }, has_schedule is only used by the demo,
+  // since its rent schedule lives in the ledger store (the renew hook changes it there)
   async function renewLease(tenancy_id, value, has_schedule) {
-    await run((data) =>
-      demoRenewLease(data, tenancy_id, value, todayString(), new Date(), makeIdFor(), has_schedule),
-    );
+    if (mode === 'demo') {
+      runDemo((data) =>
+        demoRenewLease(data, tenancy_id, value, todayString(), new Date(), makeId, has_schedule),
+      );
+      return;
+    }
+    const body = { newEndOn: value.new_end_on };
+    if (value.new_rent_cents !== null && value.new_rent_cents !== undefined) {
+      body.newRentCents = value.new_rent_cents;
+    }
+    await renewLeaseRequest(tenancy_id, body);
+    await loadOwnerData(session_key, true);
   }
 
   // the detail screen gets the tenant plus their recent work orders, from the shared orders already loaded
+  // (real mode asks the server for the tenant fresh, the orders stay the shared ones so every screen agrees)
   async function fetchTenantDetail(tenant_id) {
+    let tenant = view.tenants.find((item) => item.id === tenant_id) || null;
     if (mode === 'real') {
-      await loadRemote(session_key, true);
+      tenant = fromApiTenant(await getTenant(tenant_id));
+      setOwnerData((current) => ({
+        ...current,
+        tenants: current.tenants.map((item) => (item.id === tenant_id ? tenant : item)),
+      }));
     }
-    const tenant = view.tenants.find((item) => item.id === tenant_id);
     if (!tenant) {
       return null;
     }
@@ -259,19 +394,17 @@ export function TenantsProvider(props) {
   }
 
   // a tenant with no active rental only gets to read, but only once that's confirmed, so the home doesn't flash
+  const me_ready = is_real_tenant && me.key === session_key && me.status === 'ready';
+  const is_read_only = me_ready && me.active.length === 0;
   // the demo tenant is Sam, so ending or moving Sam on the landlord side shows up here after switching
-  const me_id = is_demo_tenant ? demo_tenant.id : is_real_tenant ? user.id : null;
-  const me = me_id && demo_view ? view.tenants.find((tenant) => tenant.id === me_id) || null : null;
-  const me_ready = is_demo_tenant || (is_real_tenant && !!remote_ready);
+  const demo_me = is_demo_tenant
+    ? view.tenants.find((tenant) => tenant.id === demo_tenant.id) || null
+    : null;
 
   const value = {
     mode,
     role,
     is_demo: mode === 'demo',
-    // the owner whose records these are, the ledger and reminders scope by it
-    owner_id: mode === 'real' ? owner_id : null,
-    // the bundle itself, the reminders hook reads its log and the demo's from here
-    tenant_data: source_data,
     status: view.status,
     error_message: view.error,
     refreshing,
@@ -308,10 +441,10 @@ export function TenantsProvider(props) {
       return null;
     },
     // the tenant side
-    is_read_only: me_ready && (!me || me.active_tenancies.length === 0),
-    my_active_tenancies: me ? me.active_tenancies : [],
-    my_ended_tenancies: me ? me.ended_tenancies : [],
-    reloadMe: () => (is_real_tenant ? loadRemote(session_key, true) : Promise.resolve()),
+    is_read_only: demo_me ? demo_me.active_tenancies.length === 0 : is_read_only,
+    my_active_tenancies: demo_me ? demo_me.active_tenancies : me_ready ? me.active : [],
+    my_ended_tenancies: demo_me ? demo_me.ended_tenancies : me_ready ? me.ended : [],
+    reloadMe: () => (is_real_tenant ? loadMe(session_key, true) : Promise.resolve()),
   };
 
   return <TenantsContext.Provider value={value}>{props.children}</TenantsContext.Provider>;

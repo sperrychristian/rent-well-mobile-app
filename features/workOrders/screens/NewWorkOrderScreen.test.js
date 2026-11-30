@@ -126,7 +126,8 @@ describe('a real landlord adds a work order', () => {
     mock_store.addWorkOrder.mockRejectedValue(new Error("Can't reach the server."));
     await openForm();
     // the real owner picks a property, and the preferred date is there now (Firebase keeps it on the record)
-    expect(screen.getByLabelText('Preferred date (optional)')).toBeTruthy();
+    // the Express API move: the API has no date field, so the date is back to the demo only
+    expect(screen.queryByLabelText('Preferred date (optional)')).toBeNull();
     // photos wait for Firebase Storage, so the form has no photo picker
     expect(screen.queryByText('Camera')).toBeNull();
     fireEvent.press(screen.getByLabelText('Maple Court'));
@@ -185,12 +186,13 @@ describe('a real landlord adds a work order', () => {
 });
 
 describe('a real landlord edits a work order', () => {
-  test('every field can change, and a failed save keeps the form with the message', async () => {
+  // the Express API move: the API can't change a title or description, so those are read only on an edit
+  test('priority, contractor, and estimate change, and a failed save keeps the form with the message', async () => {
     mock_store.getOrder.mockReturnValue(saved_order);
     mock_store.updateWorkOrder.mockRejectedValueOnce(new Error('Server error'));
     await openForm({ workOrderId: 'wo-1' });
-    expect(screen.getByLabelText('Title').props.editable).not.toBe(false);
-    type('Title', 'Clean gutters and downspouts');
+    expect(screen.getByLabelText('Title').props.editable).toBe(false);
+    expect(screen.getByLabelText('Description').props.editable).toBe(false);
     expect(screen.getByText('Maple Court, 2B')).toBeTruthy();
     fireEvent.press(screen.getByLabelText('Emergency priority'));
     type('Contractor (optional)', 'Gutter Pros');
@@ -198,7 +200,7 @@ describe('a real landlord edits a work order', () => {
     fireEvent.press(screen.getByText('Update'));
     await settle();
     expect(mock_store.updateWorkOrder).toHaveBeenCalledWith('wo-1', {
-      title: 'Clean gutters and downspouts',
+      title: 'Clean gutters before winter',
       description: 'Leaves everywhere along the back.',
       priority: 'Emergency',
       preferred_date: '',
@@ -225,20 +227,16 @@ describe('a real landlord edits a work order', () => {
 });
 
 describe('a real tenant reports an issue', () => {
-  test('a tenant can edit their own request while it is Open', async () => {
+  // the Express API move: the server only takes photos from a tenant once a request is sent
+  test('a sent request shows why it cannot be edited instead of a form', async () => {
     mock_store.role = 'tenant';
     mock_store.getOrder.mockReturnValue(saved_order);
-    mock_store.updateWorkOrder.mockResolvedValue({});
     await openForm({ workOrderId: 'wo-1' });
-    type('Description', 'Leaves and a bird nest along the back.');
-    fireEvent.press(screen.getByText('Update'));
-    await settle();
-    expect(mock_store.updateWorkOrder).toHaveBeenCalledWith('wo-1', {
-      title: 'Clean gutters before winter',
-      description: 'Leaves and a bird nest along the back.',
-      priority: 'Low',
-      preferred_date: '',
-    });
+    expect(
+      screen.getByText("A sent request can't be changed, but you can still add photos below."),
+    ).toBeTruthy();
+    expect(screen.queryByText('Update')).toBeNull();
+    expect(mock_store.updateWorkOrder).not.toHaveBeenCalled();
   });
 
   test('the rental comes from the tenants store and a sent request opens My Requests', async () => {

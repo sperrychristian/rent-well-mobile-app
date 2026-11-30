@@ -8,11 +8,10 @@ const SecureStore = jest.requireMock('expo-secure-store');
 
 // made-up values only
 const session = {
-  idToken: 'fake-id-abc',
+  accessToken: 'fake-access-abc',
   refreshToken: 'fake-refresh-abc',
-  localId: 'uid-1',
   expiresAt: 1700000000000,
-  user: { id: 'uid-1', role: 'owner', name: 'Robin', email: 'robin@example.com', ownerId: null },
+  user: { id: 'uid-1', role: 'owner', name: 'Robin', email: 'robin@example.com' },
 };
 
 const original_os = Platform.OS;
@@ -62,6 +61,6 @@ test('the web render never asks SecureStore', async () => {
 test('a broken or half saved session reads as nothing', async () => {
   await AsyncStorage.setItem(auth_session_key, '{not json');
   expect(await readSession()).toBeNull();
-  await AsyncStorage.setItem(auth_session_key, JSON.stringify({ idToken: 'x' }));
+  await AsyncStorage.setItem(auth_session_key, JSON.stringify({ accessToken: 'x' }));
   expect(await readSession()).toBeNull();
 });
