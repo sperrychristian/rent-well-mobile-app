@@ -77,3 +77,8 @@ jest.mock('expo-image-manipulator', () => ({
     })),
   },
 }));
+
+// Phase 2: the offline banner reads the network state, the tests use the package's own stand-in
+jest.mock('@react-native-community/netinfo', () =>
+  require('@react-native-community/netinfo/jest/netinfo-mock.js'),
+);

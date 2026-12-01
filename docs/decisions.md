@@ -65,3 +65,32 @@ have done instead. Newest at the bottom.
   next two incomplete phases (2 and 3), the prompt's own example.
 - **Why:** it's the default the prompt suggested, and it ends on a clean phase boundary.
 - **Alternative:** run one phase, or everything left.
+
+## 10. Release builds don't log at all
+
+- **Decision:** App.js replaces `console.log` with a no-op when `__DEV__` is false.
+- **Why:** it's the one change that guarantees nothing personal (names, emails, message text) ends up in a
+  device log, without auditing every log line. Tokens were already never logged.
+- **Alternative:** a logger with levels and scrubbing. More code for the same result right now.
+
+## 11. The offline line is a frame around the navigator
+
+- **Decision:** `ConnectionBanner` wraps the navigator, takes the status bar inset itself while it shows,
+  and hands the screens a top inset of 0. Signed-in accounts only, never the demo.
+- **Why:** a banner over the header would hide titles, and one above it would leave a double gap.
+- **Alternative:** a floating toast. Easy to miss, and it would cover content.
+
+## 12. Expense receipts stay on the phone for now
+
+- **Decision:** work order photos, message photos, and payment receipts upload to the API. Expense
+  receipts don't yet (the expense form still hides the receipt picker for a real landlord).
+- **Why:** the spec asked for work orders and messages, and payment receipts reuse the same form bits.
+  The expense receipt flow touches the import and the CSV exports, so it's its own step.
+- **Alternative:** do it now and risk the import's per-row receipt handling.
+
+## 13. Socket failure means polling, not an error
+
+- **Decision:** after 3 failed connects in a row the socket reports `failed` and the open thread goes back
+  to the 8 second check, while socket.io keeps retrying with backoff (1 to 30 seconds) in the background.
+- **Why:** messages keep working on networks that block websockets.
+- **Alternative:** a long-polling transport fallback in socket.io. It needs sticky sessions on AWS.

@@ -84,6 +84,26 @@ after (the Firebase-only suites went, `util/api.test.js`, `util/auth.test.js`, `
 - Baseline before new work: 74 suites, 894 tests, lint 0 errors and the 5 known warnings, Prettier clean.
 - This session runs Phases 2 and 3 (decision 9).
 
-## Phase 2: real-mode extras and hardening
+## Phase 2: real-mode extras and hardening (done)
 
-In progress.
+Tests: 74 suites and 894 tests before, 77 suites and 913 tests after.
+
+- `util/socket.js`: Socket.IO with the token on the handshake, backoff from 1 to 30 seconds, one refresh on
+  `UNAUTHORIZED`, rejoin after a reconnect, `failed` after 3 tries. MessagesContext gets `message:new` and
+  `message:read` live and only polls the open thread when the socket isn't connected. Work orders listen
+  for `workorder:new` and `workorder:updated`, tenants for `tenancy:updated`. AuthContext hands a refreshed
+  token to the socket. Tests: `util/socket.test.js`, the live messages test in `store/apiProviders.test.js`.
+- `util/uploads.js`: shrink to 1600 px JPEG, 10 MB check, sign, PUT with progress through
+  XMLHttpRequest, one retry with a fresh signature, cached 5 minute download urls. Used by work orders
+  (new orders and tenant photos on Request), message photos, and payment receipts. `RemoteImage` and
+  message attachments resolve keys through it. Photo and camera strings are in `app.json`.
+  Tests: `util/uploads.test.js`.
+- Hardening: `components/ErrorBoundary.js` around the app, `components/ConnectionBanner.js` (offline from
+  NetInfo, maintenance from a 503), release builds don't log. Tests: `components/hardening.test.js`.
+
+To check on a phone (not verified here): socket messages between two phones, the polling fallback with
+the API's socket blocked, a photo upload on cellular, the offline line in airplane mode.
+
+## Phase 3: social sign in and account deletion
+
+Not started.

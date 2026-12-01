@@ -76,6 +76,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import * as SplashScreen from 'expo-splash-screen';
 import { assertApiConfig } from './constants/config';
+import ErrorBoundary from './components/ErrorBoundary';
+import ConnectionBanner from './components/ConnectionBanner';
 import { useFonts, Fraunces_400Regular, Fraunces_500Medium } from '@expo-google-fonts/fraunces';
 import {
   DMSans_400Regular,
@@ -90,6 +92,11 @@ const Drawer = createDrawerNavigator();
 const Tab = createBottomTabNavigator();
 
 // the splash stays up until the fonts are ready, so the first screen never flashes in the wrong font
+// Phase 2: a release build never logs, so nothing personal can end up in a device log
+if (!__DEV__) {
+  console.log = () => {};
+}
+
 // the Express API move: a release build with no https API address stops here with the reason,
 // instead of opening and failing on every request (a dev build can use http on my own wifi)
 assertApiConfig(__DEV__);
@@ -372,131 +379,134 @@ function AppNavigator() {
   const has_account_screens = !!user || demo_mode;
 
   return (
-    <NavigationContainer
-      key={navigator_key + ':' + theme.scheme}
-      ref={navigation_ref}
-      theme={navigationThemeFor(theme)}
-      initialState={keptNavigationState(navigator_key, theme.scheme)}
-      onStateChange={(state) => keepNavigationState(navigator_key, theme.scheme, state)}
-    >
-      {/* I'm hiding the default header since my screens have their own title */}
-      {/* that changed for the navigation assignment: every screen gets a header with one shared style now, */}
-      {/* the titles come from navigation/navigationMap.js, and the ScreenTitle card stays as the big title */}
-      {/* later the card came off every screen but the two homes, since it only repeated the header */}
-      {/* the tabs and drawer pass: the root stack holds the signed-out screens, Main (the drawer with the tabs */}
-      {/* inside it), and every detail screen, so a detail pushes over the tab bar and back returns to the tab */}
-      {/* hubRouter lets a detail screen or a push tap still say navigate('Payments') and land in the right tab */}
-      <Stack.Navigator
-        initialRouteName={root_first_route}
-        screenOptions={shared_screen_options}
-        UNSTABLE_router={hubRouter}
+    // Phase 2: a signed-in account (never the demo) gets the offline and maintenance line on top
+    <ConnectionBanner active={!!user && !demo_mode}>
+      <NavigationContainer
+        key={navigator_key + ':' + theme.scheme}
+        ref={navigation_ref}
+        theme={navigationThemeFor(theme)}
+        initialState={keptNavigationState(navigator_key, theme.scheme)}
+        onStateChange={(state) => keepNavigationState(navigator_key, theme.scheme, state)}
       >
-        {/* first screen listed is the one that shows on launch */}
-        {/* (initialRouteName above picks the real first screen from the saved session and the mode) */}
-        <Stack.Screen name="Welcome" component={WelcomeScreen} options={optionsFor('Welcome')} />
-        <Stack.Screen name="Login" component={LoginScreen} options={optionsFor('Login')} />
-        <Stack.Screen
-          name="RegisterOwner"
-          component={RegisterOwnerScreen}
-          options={optionsFor('RegisterOwner')}
-        />
-        <Stack.Screen
-          name="RegisterTenant"
-          component={RegisterTenantScreen}
-          options={optionsFor('RegisterTenant')}
-        />
-        <Stack.Screen
-          name="DemoChooser"
-          component={DemoChooserScreen}
-          options={optionsFor('DemoChooser')}
-        />
+        {/* I'm hiding the default header since my screens have their own title */}
+        {/* that changed for the navigation assignment: every screen gets a header with one shared style now, */}
+        {/* the titles come from navigation/navigationMap.js, and the ScreenTitle card stays as the big title */}
+        {/* later the card came off every screen but the two homes, since it only repeated the header */}
+        {/* the tabs and drawer pass: the root stack holds the signed-out screens, Main (the drawer with the tabs */}
+        {/* inside it), and every detail screen, so a detail pushes over the tab bar and back returns to the tab */}
+        {/* hubRouter lets a detail screen or a push tap still say navigate('Payments') and land in the right tab */}
+        <Stack.Navigator
+          initialRouteName={root_first_route}
+          screenOptions={shared_screen_options}
+          UNSTABLE_router={hubRouter}
+        >
+          {/* first screen listed is the one that shows on launch */}
+          {/* (initialRouteName above picks the real first screen from the saved session and the mode) */}
+          <Stack.Screen name="Welcome" component={WelcomeScreen} options={optionsFor('Welcome')} />
+          <Stack.Screen name="Login" component={LoginScreen} options={optionsFor('Login')} />
+          <Stack.Screen
+            name="RegisterOwner"
+            component={RegisterOwnerScreen}
+            options={optionsFor('RegisterOwner')}
+          />
+          <Stack.Screen
+            name="RegisterTenant"
+            component={RegisterTenantScreen}
+            options={optionsFor('RegisterTenant')}
+          />
+          <Stack.Screen
+            name="DemoChooser"
+            component={DemoChooserScreen}
+            options={optionsFor('DemoChooser')}
+          />
 
-        {/* everything past this point needs an account (or the demo) */}
-        {has_account_screens && (
-          <Stack.Group>
-            {/* the drawer and the tabs, they draw their own headers so the stack's is off (one header per screen) */}
-            <Stack.Screen name="Main" component={MainDrawer} options={{ headerShown: false }} />
+          {/* everything past this point needs an account (or the demo) */}
+          {has_account_screens && (
+            <Stack.Group>
+              {/* the drawer and the tabs, they draw their own headers so the stack's is off (one header per screen) */}
+              <Stack.Screen name="Main" component={MainDrawer} options={{ headerShown: false }} />
 
-            {/* owner screens, left out in the tenant demo */}
-            {/* (the owner's tabs and drawer sections moved into MainTabs and MainDrawer, these are the details) */}
-            {shows_owner && (
-              <Stack.Group>
-                <Stack.Screen
-                  name="WorkOrderDetail"
-                  component={WorkOrderDetailScreen}
-                  options={optionsFor('WorkOrderDetail')}
-                />
-                <Stack.Screen
-                  name="TenantDetail"
-                  component={TenantDetailScreen}
-                  options={optionsFor('TenantDetail')}
-                />
-                <Stack.Screen
-                  name="TenantLease"
-                  component={TenantLeaseScreen}
-                  options={optionsFor('TenantLease')}
-                />
-                <Stack.Screen
-                  name="PropertyDetail"
-                  component={PropertyDetailScreen}
-                  options={optionsFor('PropertyDetail')}
-                />
-                {/* one tenancy's rent ledger, the header's add button is set by the screen since the form lives there */}
-                <Stack.Screen
-                  name="TenantLedger"
-                  component={TenantLedgerScreen}
-                  options={optionsFor('TenantLedger')}
-                />
-                <Stack.Screen
-                  name="InviteTenant"
-                  component={InviteTenantScreen}
-                  options={optionsFor('InviteTenant')}
-                />
-                <Stack.Screen
-                  name="ChecklistDetail"
-                  component={ChecklistDetailScreen}
-                  options={optionsFor('ChecklistDetail')}
-                />
-                <Stack.Screen
-                  name="YearEndReport"
-                  component={YearEndReportScreen}
-                  options={optionsFor('YearEndReport')}
-                />
-              </Stack.Group>
-            )}
+              {/* owner screens, left out in the tenant demo */}
+              {/* (the owner's tabs and drawer sections moved into MainTabs and MainDrawer, these are the details) */}
+              {shows_owner && (
+                <Stack.Group>
+                  <Stack.Screen
+                    name="WorkOrderDetail"
+                    component={WorkOrderDetailScreen}
+                    options={optionsFor('WorkOrderDetail')}
+                  />
+                  <Stack.Screen
+                    name="TenantDetail"
+                    component={TenantDetailScreen}
+                    options={optionsFor('TenantDetail')}
+                  />
+                  <Stack.Screen
+                    name="TenantLease"
+                    component={TenantLeaseScreen}
+                    options={optionsFor('TenantLease')}
+                  />
+                  <Stack.Screen
+                    name="PropertyDetail"
+                    component={PropertyDetailScreen}
+                    options={optionsFor('PropertyDetail')}
+                  />
+                  {/* one tenancy's rent ledger, the header's add button is set by the screen since the form lives there */}
+                  <Stack.Screen
+                    name="TenantLedger"
+                    component={TenantLedgerScreen}
+                    options={optionsFor('TenantLedger')}
+                  />
+                  <Stack.Screen
+                    name="InviteTenant"
+                    component={InviteTenantScreen}
+                    options={optionsFor('InviteTenant')}
+                  />
+                  <Stack.Screen
+                    name="ChecklistDetail"
+                    component={ChecklistDetailScreen}
+                    options={optionsFor('ChecklistDetail')}
+                  />
+                  <Stack.Screen
+                    name="YearEndReport"
+                    component={YearEndReportScreen}
+                    options={optionsFor('YearEndReport')}
+                  />
+                </Stack.Group>
+              )}
 
-            {/* tenant screens, left out in the landlord demo */}
-            {shows_tenant && (
-              <Stack.Group>
-                <Stack.Screen
-                  name="RequestDetail"
-                  component={RequestDetailScreen}
-                  options={optionsFor('RequestDetail')}
-                />
-              </Stack.Group>
-            )}
+              {/* tenant screens, left out in the landlord demo */}
+              {shows_tenant && (
+                <Stack.Group>
+                  <Stack.Screen
+                    name="RequestDetail"
+                    component={RequestDetailScreen}
+                    options={optionsFor('RequestDetail')}
+                  />
+                </Stack.Group>
+              )}
 
-            <Stack.Screen
-              name="NewWorkOrder"
-              component={NewWorkOrderScreen}
-              options={optionsFor('NewWorkOrder')}
-            />
-            <Stack.Screen
-              name="MessageThread"
-              component={MessageThreadScreen}
-              options={optionsFor('MessageThread')}
-            />
-            <Stack.Screen
-              name="PaymentDetail"
-              component={PaymentDetailScreen}
-              options={optionsFor('PaymentDetail')}
-            />
-            {/* one search over everything already loaded, opened from the magnifying glass on both homes */}
-            <Stack.Screen name="Search" component={SearchScreen} options={optionsFor('Search')} />
-          </Stack.Group>
-        )}
-      </Stack.Navigator>
-    </NavigationContainer>
+              <Stack.Screen
+                name="NewWorkOrder"
+                component={NewWorkOrderScreen}
+                options={optionsFor('NewWorkOrder')}
+              />
+              <Stack.Screen
+                name="MessageThread"
+                component={MessageThreadScreen}
+                options={optionsFor('MessageThread')}
+              />
+              <Stack.Screen
+                name="PaymentDetail"
+                component={PaymentDetailScreen}
+                options={optionsFor('PaymentDetail')}
+              />
+              {/* one search over everything already loaded, opened from the magnifying glass on both homes */}
+              <Stack.Screen name="Search" component={SearchScreen} options={optionsFor('Search')} />
+            </Stack.Group>
+          )}
+        </Stack.Navigator>
+      </NavigationContainer>
+    </ConnectionBanner>
   );
 }
 
@@ -541,21 +551,24 @@ function AppContent() {
   return (
     // the drawer's swipe needs the gesture handler's root around everything
     <GestureHandlerRootView style={[styles.root, { backgroundColor: theme.colors.background }]}>
-      <AuthProvider>
-        {/* light clock and battery icons, the app is navy */}
-        {/* the fintech pass made the app light again, so the clock and battery are dark now */}
-        {/* and in dark mode they're light again */}
-        <StatusBar style={theme.is_dark ? 'light' : 'dark'} />
-        <AccountData>
-          {/* toasts sit above every screen so one still shows after its form closes */}
-          <ToastProvider>
-            {/* the Face ID lock covers the app for a signed-in account that turned it on, never the demo */}
-            <AppLockProvider>
-              <AppNavigator />
-            </AppLockProvider>
-          </ToastProvider>
-        </AccountData>
-      </AuthProvider>
+      {/* Phase 2: anything that throws while drawing shows a friendly screen with Try Again */}
+      <ErrorBoundary>
+        <AuthProvider>
+          {/* light clock and battery icons, the app is navy */}
+          {/* the fintech pass made the app light again, so the clock and battery are dark now */}
+          {/* and in dark mode they're light again */}
+          <StatusBar style={theme.is_dark ? 'light' : 'dark'} />
+          <AccountData>
+            {/* toasts sit above every screen so one still shows after its form closes */}
+            <ToastProvider>
+              {/* the Face ID lock covers the app for a signed-in account that turned it on, never the demo */}
+              <AppLockProvider>
+                <AppNavigator />
+              </AppLockProvider>
+            </ToastProvider>
+          </AccountData>
+        </AuthProvider>
+      </ErrorBoundary>
     </GestureHandlerRootView>
   );
 }
