@@ -11,6 +11,7 @@ import { ExpensesProvider, useExpenses } from './ExpensesContext';
 import { seededApi, uninstallFakeApi, signInAs } from '../scripts/testing/fakeApi';
 import { openCount } from '../features/workOrders/utils/workOrderHelpers';
 import { deriveLedger } from '../features/payments/utils/ledgerMath';
+import { setSocketFactory, failed_after_tries } from '../util/socket';
 
 // every real-mode provider through the real provider tree (the same order App.js uses), against the fake
 // rent-well-api: first load, a change that shows right away, a failed request that rolls back, the error
@@ -422,6 +423,66 @@ describe('messages', () => {
       jest.advanceTimersByTime(thread_poll_ms * 3);
     });
     expect(server.callsTo('GET', '/conversations').length).toBe(after_close);
+  });
+});
+
+describe('live messages over the socket', () => {
+  test('a connected socket joins the thread and stops polling, a failed one falls back to the 8 second check', async () => {
+    const handlers = {};
+    let any = null;
+    const socket = {
+      auth: null,
+      emitted: [],
+      on: (name, handler) => (handlers[name] = handler),
+      onAny: (handler) => (any = handler),
+      emit: (name, payload) => socket.emitted.push(name + ':' + payload.conversationId),
+      connect: () => {},
+      disconnect: () => {},
+      removeAllListeners: () => {},
+    };
+    setSocketFactory(() => socket);
+    const { server } = await renderAs('owner-taylor');
+    await act(async () => handlers.connect());
+    jest.useFakeTimers();
+    act(() => peek.messages.openThread('convo-sam'));
+    expect(socket.emitted).toContain('conversation:join:convo-sam');
+    const before = server.callsTo('GET', '/conversations').length;
+    await act(async () => {
+      jest.advanceTimersByTime(thread_poll_ms * 2);
+    });
+    expect(server.callsTo('GET', '/conversations').length).toBe(before);
+
+    // a message that comes in live shows up without a reload
+    await act(async () => {
+      any('message:new', {
+        message: {
+          id: 'live-1',
+          conversationId: 'convo-sam',
+          senderId: 'tenant-sam',
+          body: 'Thanks!',
+          createdAt: new Date().toISOString(),
+        },
+      });
+    });
+    expect(
+      peek.messages.conversations.find((item) => item.id === 'convo-sam').lastMessage.body,
+    ).toBe('Thanks!');
+
+    // the socket drops for good, so the open thread polls again
+    for (let index = 0; index < failed_after_tries; index++) {
+      await act(async () => handlers.connect_error(new Error('xhr poll error')));
+    }
+    await act(async () => {
+      jest.advanceTimersByTime(thread_poll_ms + 10);
+    });
+    expect(server.callsTo('GET', '/conversations').length).toBeGreaterThan(before);
+    act(() => peek.messages.closeThread('convo-sam'));
+    const after_close = server.callsTo('GET', '/conversations').length;
+    await act(async () => {
+      jest.advanceTimersByTime(thread_poll_ms * 3);
+    });
+    expect(server.callsTo('GET', '/conversations').length).toBe(after_close);
+    setSocketFactory(null);
   });
 });
 

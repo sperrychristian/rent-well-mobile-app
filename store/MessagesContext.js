@@ -5,6 +5,14 @@ import {
   sendMessage as sendMessageRequest,
   markConversationRead,
 } from '../util/data/messages';
+import {
+  connectSocket,
+  disconnectSocket,
+  onSocketEvent,
+  isSocketConnected,
+  joinConversation,
+  leaveConversation,
+} from '../util/socket';
 import { useAuth } from './AuthContext';
 import { useWorkOrders } from './WorkOrdersContext';
 import {
@@ -207,6 +215,51 @@ function MessagesStore(props) {
     };
   }, [mode, my_user_id]);
 
+  // Phase 2: real mode opens the socket, new messages and read receipts arrive live, a reconnect reloads
+  // the inbox and tells an open thread to fetch its newest messages. when the socket can't connect,
+  // the open thread falls back to the 8 second check (startPolling below)
+  useEffect(() => {
+    if (mode !== 'real') {
+      return undefined;
+    }
+    const stops = [
+      onSocketEvent('message:new', (payload) => {
+        if (payload && payload.message) {
+          handlers.current.handleNewMessage(payload.message);
+        }
+      }),
+      onSocketEvent('message:read', (payload) => {
+        if (payload) {
+          handlers.current.handleRead(payload);
+        }
+      }),
+      onSocketEvent('connect', () => {
+        handlers.current.loadConversations(true);
+        emit({ type: 'resync' });
+      }),
+      onSocketEvent('status', (next) => {
+        if (!open_conversation.current) {
+          return;
+        }
+        if (next === 'connected') {
+          stopPolling();
+        } else if (next === 'failed' || next === 'disconnected') {
+          startPolling();
+        }
+      }),
+    ];
+    try {
+      connectSocket();
+    } catch (error) {
+      console.log('Could not start live messages', error && error.message);
+    }
+    return () => {
+      stops.forEach((stop) => stop());
+      disconnectSocket();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, my_user_id]);
+
   // the demo's fake replies get cancelled when the demo ends
   useEffect(() => {
     const timers = demo_timers.current;
@@ -352,27 +405,43 @@ function MessagesStore(props) {
   // step 1: opening a thread starts the 8 second check in real mode, step 2: each check reloads the inbox
   // quietly and tells the thread screen to fetch its newest messages (the 'resync' event)
   // the thread screen closes it when it loses focus or the app goes to the background, so it never runs hidden
+  function startPolling() {
+    if (poll_timer.current) {
+      clearInterval(poll_timer.current);
+    }
+    poll_timer.current = setInterval(() => {
+      handlers.current.loadConversations(true);
+      emit({ type: 'resync' });
+    }, thread_poll_ms);
+  }
+
+  function stopPolling() {
+    if (poll_timer.current) {
+      clearInterval(poll_timer.current);
+      poll_timer.current = null;
+    }
+  }
+
+  // Phase 2: with the socket connected the thread is joined (so the server skips its pushes) and
+  // nothing polls, without it the 8 second check runs like before
   function openThread(conversation_id) {
     open_conversation.current = conversation_id;
     if (mode !== 'real') {
       return;
     }
-    if (poll_timer.current) {
-      clearInterval(poll_timer.current);
+    joinConversation(conversation_id);
+    if (isSocketConnected()) {
+      stopPolling();
+    } else {
+      startPolling();
     }
-    poll_timer.current = setInterval(() => {
-      loadConversations(true);
-      emit({ type: 'resync' });
-    }, thread_poll_ms);
   }
 
   function closeThread(conversation_id) {
     if (open_conversation.current === conversation_id) {
       open_conversation.current = null;
-      if (poll_timer.current) {
-        clearInterval(poll_timer.current);
-        poll_timer.current = null;
-      }
+      leaveConversation(conversation_id);
+      stopPolling();
     }
   }
 

@@ -21,6 +21,7 @@ import {
 } from '../util/authToken';
 import { resetTo } from '../util/navigationRef';
 import { runLogoutTasks } from '../util/logoutTasks';
+import { updateSocketToken } from '../util/socket';
 
 const AuthContext = createContext(null);
 
@@ -93,6 +94,8 @@ export function AuthProvider(props) {
       const next = { ...saved, ...fresh, user: { ...saved.user, ...fresh.user } };
       session_ref.current = next;
       setAuthToken(next.accessToken, next.expiresAt);
+      // an open socket reconnects with the new token next time (Phase 2)
+      updateSocketToken(next.accessToken);
       setSession(next);
       await saveSession(next).catch(() => console.log('Could not save the refreshed session'));
       return next.accessToken;

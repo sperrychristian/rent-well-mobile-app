@@ -14,6 +14,7 @@ import {
   updateWorkOrderContractor,
   updateWorkOrderFields,
 } from '../util/data/workOrders';
+import { onSocketEvent } from '../util/socket';
 import { storageKey } from '../util/storageKeys';
 import { todayString } from '../util/formatDate';
 import {
@@ -131,6 +132,32 @@ function RemoteStore(props) {
       JSON.stringify({ version: cache_version, orders: orders }),
     ).catch((error) => console.log('Could not save the work orders', error));
   }, [orders, user.id]);
+
+  // the socket sends the whole order on every change, so I just put it in place by id
+  // after a reconnect I reload quietly in case something changed while I was offline
+  // (restored from the Express-era provider, a tapped push is handled in one place in Phase 5)
+  const latest = useRef({ upsert, loadOrders });
+  useEffect(() => {
+    latest.current = { upsert, loadOrders };
+  });
+  useEffect(() => {
+    const stop_new = onSocketEvent('workorder:new', (payload) => {
+      if (payload && payload.workOrder) {
+        latest.current.upsert(payload.workOrder);
+      }
+    });
+    const stop_updated = onSocketEvent('workorder:updated', (payload) => {
+      if (payload && payload.workOrder) {
+        latest.current.upsert(payload.workOrder);
+      }
+    });
+    const stop_connect = onSocketEvent('connect', () => latest.current.loadOrders(true));
+    return () => {
+      stop_new();
+      stop_updated();
+      stop_connect();
+    };
+  }, []);
 
   // ----- actions, they all give back a promise and throw an ApiError the screen can show -----
 

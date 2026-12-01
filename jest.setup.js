@@ -50,3 +50,17 @@ jest.mock('expo-secure-store', () => {
 // the Express API move: a GET that can't reach the server tries twice more after a pause, the tests have no time
 // to wait, so the pauses are zero here (util/api.test.js sets its own)
 require('./util/api').api_settings.retry_delays_ms = [0, 0];
+
+// Phase 2: the tests never open a real socket. this pretend one never connects, so the open thread uses the
+// 8 second check, util/socket.test.js hands in its own with setSocketFactory
+jest.mock('socket.io-client', () => ({
+  io: jest.fn(() => ({
+    on: jest.fn(),
+    onAny: jest.fn(),
+    emit: jest.fn(),
+    connect: jest.fn(),
+    disconnect: jest.fn(),
+    removeAllListeners: jest.fn(),
+    auth: {},
+  })),
+}));
