@@ -104,6 +104,31 @@ Tests: 74 suites and 894 tests before, 77 suites and 913 tests after.
 To check on a phone (not verified here): socket messages between two phones, the polling fallback with
 the API's socket blocked, a photo upload on cellular, the offline line in airplane mode.
 
-## Phase 3: social sign in and account deletion
+## Phase 3: social sign in and account deletion (done)
 
-Not started.
+Tests: 77 suites and 913 tests before, 79 suites and 941 tests after.
+
+- Packages: `@react-native-google-signin/google-signin`, `expo-apple-authentication`, `expo-crypto`.
+  `app.config.js` adds the Google plugin with the reversed iOS client id when it's set, `app.json` has the
+  Apple plugin and `ios.usesAppleSignIn`.
+- `util/googleAuth.js` (lazy native module, hidden in the demo, Expo Go, and without ids, quiet cancel,
+  sign out) and `util/appleAuth.js` (iOS only, SHA256 nonce, first-time name and email, quiet cancel,
+  revoked check, "Hidden by Apple" label).
+- `util/auth.js`: `googleSignIn`, `appleSignIn`, `completeSocialSignUp`. `util/data/identities.js`:
+  identities, link, unlink, `deleteAccount`.
+- AuthContext: `signInWithGoogle`, `signInWithApple`, `completeSocialSignUp`, `pending_social` (memory only),
+  `auth_notice`, Google sign out and the Apple id as logout tasks, the revoked Apple check after launch,
+  `forgetAccount` clears every key for the account.
+- UI: `components/Auth/SocialSignIn.js` and `GoogleButton.js` under the form on Log In and both sign ups
+  (one new `belowForm` slot in AuthContent), `FinishSetupScreen` (signed-out, in the map, coverage, and
+  diagram), Settings `SignInMethodsCard` and `DeleteAccountCard`, the profile email label.
+- Fake API: Google, Apple, social complete, identities, and `DELETE /me`.
+- Tests: `util/socialAuth.test.js`, `features/auth/screens/socialSignIn.test.js`.
+
+To check on a phone (not verified here): the Apple and Google sheets, Hide My Email, cancel on both,
+stopping Sign in with Apple in iOS Settings and relaunching, the Apple button in dark mode.
+
+## Next session
+
+Phase 4 (Stripe Connect and ACH) is next, then 5 (push), 6 (EAS), and 7 (docs and audit). The spec is in
+`docs/BUILD_PROMPT.md`. Start by running the resume checklist again.

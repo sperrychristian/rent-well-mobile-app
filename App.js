@@ -24,6 +24,7 @@ import TenantHomeScreen from './features/home/screens/TenantHomeScreen';
 import LoginScreen from './features/auth/screens/LoginScreen';
 import RegisterOwnerScreen from './features/auth/screens/RegisterOwnerScreen';
 import RegisterTenantScreen from './features/auth/screens/RegisterTenantScreen';
+import FinishSetupScreen from './features/auth/screens/FinishSetupScreen';
 import MessageThreadScreen from './features/messages/screens/MessageThreadScreen';
 import InviteTenantScreen from './features/invites/screens/InviteTenantScreen';
 import { AuthProvider, useAuth, homeRouteFor } from './store/AuthContext';
@@ -413,6 +414,12 @@ function AppNavigator() {
             name="RegisterTenant"
             component={RegisterTenantScreen}
             options={optionsFor('RegisterTenant')}
+          />
+          {/* Phase 3: a Google or Apple sign in with no Rent Well account yet finishes here */}
+          <Stack.Screen
+            name="FinishSetup"
+            component={FinishSetupScreen}
+            options={optionsFor('FinishSetup')}
           />
           <Stack.Screen
             name="DemoChooser"

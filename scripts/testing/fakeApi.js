@@ -1825,6 +1825,176 @@ export function createFakeApi(seed, options) {
     ];
   });
 
+  // ----- Phase 3: Google and Apple sign in, sign-in methods, account deletion (the contract summary) -----
+  // a pretend Google ID token is 'google:<email>:<name>', a pretend Apple one is 'apple:<sub>:<email>'
+  // (the real API checks the signatures with Google and Apple, the fake just reads the parts)
+  state.identities = state.identities || {};
+  state.signup_tokens = state.signup_tokens || {};
+
+  function parseGoogle(id_token) {
+    const parts = String(id_token || '').split(':');
+    if (parts[0] !== 'google' || !parts[1]) {
+      fail(401, 'INVALID_ID_TOKEN', 'Invalid ID token');
+    }
+    return { provider: 'google', sub: 'g-' + parts[1], email: parts[1], name: parts[2] || '' };
+  }
+
+  function parseApple(body) {
+    const parts = String(body.identityToken || '').split(':');
+    if (parts[0] !== 'apple' || !parts[1] || !body.rawNonce) {
+      fail(401, 'INVALID_ID_TOKEN', 'Invalid ID token');
+    }
+    const full = body.fullName || {};
+    const name = [full.givenName, full.familyName].filter(Boolean).join(' ');
+    return { provider: 'apple', sub: parts[1], email: body.email || parts[2] || '', name: name };
+  }
+
+  function identityOwner(found) {
+    for (const user_id of Object.keys(state.identities)) {
+      if (
+        state.identities[user_id].some(
+          (item) => item.provider === found.provider && item.sub === found.sub,
+        )
+      ) {
+        return state.users[user_id];
+      }
+    }
+    return null;
+  }
+
+  function socialSignIn(found) {
+    const owner = identityOwner(found);
+    if (owner && !owner.deleted) {
+      return [200, issueSession(owner)];
+    }
+    const email = found.email.toLowerCase();
+    if (email && Object.values(state.users).some((item) => !item.deleted && item.email === email)) {
+      fail(409, 'ACCOUNT_EXISTS', 'An account with this email exists');
+    }
+    const token = 'signup-' + makeId('s');
+    state.signup_tokens[token] = { ...found, expires: Date.now() + 10 * 60000 };
+    return [
+      200,
+      {
+        status: 'needs_profile',
+        provider: found.provider,
+        signupToken: token,
+        email: found.email,
+        name: found.name,
+      },
+    ];
+  }
+
+  function addIdentity(user_id, found) {
+    state.identities[user_id] = [
+      ...(state.identities[user_id] || []).filter((item) => item.provider !== found.provider),
+      {
+        provider: found.provider,
+        sub: found.sub,
+        email: found.email,
+        isPrivateEmail: /privaterelay\.appleid\.com$/.test(found.email),
+        createdAt: nowIso(),
+      },
+    ];
+  }
+
+  route('POST', '/auth/google', ({ body }) => socialSignIn(parseGoogle(body.idToken)));
+  route('POST', '/auth/apple', ({ body }) => socialSignIn(parseApple(body)));
+
+  route('POST', '/auth/social/complete', ({ body }) => {
+    const pending = state.signup_tokens[body.signupToken];
+    if (!pending || pending.expires < Date.now()) {
+      fail(401, 'SIGNUP_TOKEN_INVALID', 'Signup token invalid');
+    }
+    let found_invite = null;
+    if (body.role === 'tenant') {
+      found_invite = findInvite(body.inviteCode);
+      if (!found_invite) {
+        fail(400, 'INVITE_INVALID', 'Invite invalid');
+      }
+    }
+    delete state.signup_tokens[body.signupToken];
+    const user = createUser({
+      role: body.role === 'tenant' ? 'tenant' : 'owner',
+      name: body.name || pending.name || (found_invite ? found_invite.invite.tenantName : ''),
+      email: pending.email.toLowerCase(),
+      password: null,
+      ownerId: found_invite ? found_invite.owner_id : undefined,
+    });
+    addIdentity(user.id, pending);
+    if (found_invite) {
+      joinFromInvite(user, found_invite);
+    } else {
+      bundleOf(user.id);
+    }
+    return [201, issueSession(user)];
+  });
+
+  route('GET', '/me/identities', ({ user }) => [
+    200,
+    {
+      hasPassword: !!user.password,
+      identities: (state.identities[user.id] || []).map((item) => ({
+        provider: item.provider,
+        email: item.email,
+        isPrivateEmail: item.isPrivateEmail,
+        createdAt: item.createdAt,
+      })),
+    },
+  ]);
+
+  function checkCurrentPassword(user, body) {
+    if (user.password && body.currentPassword !== user.password) {
+      fail(401, 'CURRENT_PASSWORD_INVALID', 'Current password is wrong');
+    }
+  }
+
+  function linkIdentity(user, found) {
+    const owner = identityOwner(found);
+    if (owner && owner.id !== user.id) {
+      fail(409, 'IDENTITY_IN_USE', 'Linked to another account');
+    }
+    addIdentity(user.id, found);
+    return [201, { ok: true }];
+  }
+
+  route('POST', '/me/identities/google', ({ user, body }) => {
+    checkCurrentPassword(user, body);
+    return linkIdentity(user, parseGoogle(body.idToken));
+  });
+
+  route('POST', '/me/identities/apple', ({ user, body }) => {
+    checkCurrentPassword(user, body);
+    return linkIdentity(user, parseApple(body));
+  });
+
+  route('DELETE', '/me/identities/:provider', ({ user, params }) => {
+    const mine = state.identities[user.id] || [];
+    if ((user.password ? 1 : 0) + mine.length <= 1) {
+      fail(409, 'LAST_LOGIN_METHOD', 'Last login method');
+    }
+    state.identities[user.id] = mine.filter((item) => item.provider !== params.provider);
+    return [204];
+  });
+
+  route('DELETE', '/me', ({ user }) => {
+    if (user.role === 'owner') {
+      const active = bundleOf(user.id).tenancies.some((tenancy) => tenancy.status === 'active');
+      if (active) {
+        fail(409, 'OWNER_HAS_ACTIVE_TENANCIES', 'Owner has active tenancies');
+      }
+      const unsettled = (state.ledgers[user.id] || []).some((ledger) =>
+        ledger.payments.some((payment) => ['pending', 'processing'].includes(payment.status)),
+      );
+      if (unsettled) {
+        fail(409, 'UNSETTLED_PAYMENTS', 'Unsettled payments');
+      }
+    }
+    user.deleted = true;
+    delete state.identities[user.id];
+    return [204];
+  });
+
   // push tokens
   route('POST', '/push-tokens', ({ user, body }) => {
     state.push_tokens = state.push_tokens.filter((item) => item.token !== body.token);

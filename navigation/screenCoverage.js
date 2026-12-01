@@ -19,6 +19,15 @@ export const screen_coverage = {
     empty: '',
     note: 'Static: the way in (Log In, Sign Up, or the demo).',
   },
+  FinishSetup: {
+    reads: ['auth'],
+    writes: 'a new account (POST /auth/social/complete)',
+    loading: 'the loading overlay while the API answers',
+    error:
+      'a message under each field and a form error line, back to Login with a note when the sign up expired',
+    empty: '',
+    full: true,
+  },
   DemoChooser: {
     reads: [],
     writes: '',

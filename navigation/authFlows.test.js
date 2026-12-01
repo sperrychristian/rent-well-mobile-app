@@ -110,11 +110,13 @@ afterEach(() => {
 });
 
 describe('signed out', () => {
-  test('only the five signed-out screens are registered, and a private name goes nowhere', async () => {
+  // Phase 3: Finish Setup (a new Google or Apple account) is the sixth
+  test('only the six signed-out screens are registered, and a private name goes nowhere', async () => {
     await launch();
     expect(route()).toBe('Welcome');
     expect(signed_out_screens).toEqual([
       'DemoChooser',
+      'FinishSetup',
       'Login',
       'RegisterOwner',
       'RegisterTenant',

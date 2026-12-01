@@ -35,6 +35,7 @@ const auth_messages = {
     'You already have a Rent Well account with that email. Log in with your password, then link this sign in from Settings.',
   INVALID_ID_TOKEN: "That sign in couldn't be checked. Try again.",
   SIGNUP_TOKEN_INVALID: 'That sign up took too long and expired. Start again from Log In.',
+  SIGNUP_TOKEN_EXPIRED: 'That sign up took too long and expired. Start again from Log In.',
   SOCIAL_NOT_CONFIGURED: "That sign in option isn't set up on the server yet. Use email for now.",
   UNKNOWN: 'Something went wrong signing in. Try again in a moment.',
 };
@@ -175,4 +176,54 @@ export async function revokeSession(refresh_token) {
 export async function getMe() {
   const data = await api.get('/me');
   return data.user;
+}
+
+// ----- Phase 3: Sign in with Google and Apple -----
+
+// the API answers a social sign in with a whole session (an existing account), or
+// { status: 'needs_profile', provider, signupToken, email, name } when this person has no Rent Well account yet
+// gives back { session } or { needs_profile: { provider, signup_token, email, name } }
+function socialResult(data) {
+  if (data && data.status === 'needs_profile') {
+    return {
+      needs_profile: {
+        provider: data.provider,
+        signup_token: data.signupToken,
+        email: data.email || '',
+        name: data.name || '',
+      },
+    };
+  }
+  return { session: sessionFrom(data) };
+}
+
+export async function googleSignIn(id_token) {
+  return socialResult(await authenticate('google', { idToken: id_token }));
+}
+
+// credential is what util/appleAuth.js gives back, the name and email only come the first time
+export async function appleSignIn(credential) {
+  const body = { identityToken: credential.identityToken, rawNonce: credential.rawNonce };
+  if (credential.authorizationCode) {
+    body.authorizationCode = credential.authorizationCode;
+  }
+  if (credential.fullName) {
+    body.fullName = credential.fullName;
+  }
+  if (credential.email) {
+    body.email = credential.email;
+  }
+  return socialResult(await authenticate('apple', body));
+}
+
+// Finish setup: fields are { signup_token, role, name, invite_code }, the token only ever lives in memory
+export async function completeSocialSignUp(fields) {
+  const body = { signupToken: fields.signup_token, role: fields.role };
+  if (fields.name) {
+    body.name = fields.name;
+  }
+  if (fields.role === 'tenant' && fields.invite_code) {
+    body.inviteCode = fields.invite_code;
+  }
+  return sessionFrom(await authenticate('social/complete', body));
 }

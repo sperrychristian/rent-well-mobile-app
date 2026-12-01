@@ -14,7 +14,8 @@
         "NSCalendarsUsageDescription": "Rent Well adds rent due dates, lease ends, and repair dates to your calendar, only when you tap Add to my calendar.",
         "NSCalendarsFullAccessUsageDescription": "Rent Well adds rent due dates, lease ends, and repair dates to your calendar, only when you tap Add to my calendar.",
         "NSFaceIDUsageDescription": "Rent Well uses Face ID to unlock the app, only after you turn on Unlock with Face ID in Settings."
-      }
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "adaptiveIcon": {
@@ -70,7 +71,8 @@
           "photosPermission": "Rent Well opens your photo library only when you pick a photo for a repair request, a message, or a receipt.",
           "cameraPermission": "Rent Well uses the camera only when you take a photo for a repair request, a message, or a receipt."
         }
-      ]
+      ],
+      "expo-apple-authentication"
     ],
     "backgroundColor": "#F7F3EC"
   }

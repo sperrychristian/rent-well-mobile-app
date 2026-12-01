@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import AuthContent from '../../../components/Auth/AuthContent';
+import SocialSignIn from '../../../components/Auth/SocialSignIn';
 import { useAuth } from '../../../store/AuthContext';
 import { describeAuthFailure } from '../utils/authErrors';
 
@@ -8,6 +9,8 @@ import { describeAuthFailure } from '../utils/authErrors';
 function RegisterOwnerScreen(props) {
   const { registerOwner } = useAuth();
   const [isAuthenticating, setIsAuthenticating] = useState(false);
+  // Phase 3: the words on the overlay while a Google or Apple sign in runs, '' when none is
+  const [social_busy, setSocialBusy] = useState('');
   const [server_error, setServerError] = useState('');
   const [server_fields, setServerFields] = useState({});
 
@@ -35,11 +38,21 @@ function RegisterOwnerScreen(props) {
       mode="owner"
       subtitle="Create a landlord account for your properties."
       submitTitle="Create Account"
-      loadingMessage="Creating user..."
-      isAuthenticating={isAuthenticating}
+      loadingMessage={social_busy || 'Creating user...'}
+      isAuthenticating={isAuthenticating || !!social_busy}
       onAuthenticate={signupHandler}
       serverError={server_error}
       serverFieldErrors={server_fields}
+      belowForm={
+        <SocialSignIn
+          disabled={isAuthenticating}
+          onBusy={setSocialBusy}
+          onError={(failure) => {
+            setServerError(failure.message);
+            setServerFields(failure.field_errors);
+          }}
+        />
+      }
       links={[
         { label: 'Renting? Sign up with your invite code', to: 'RegisterTenant' },
         { label: 'Already have an account? Log in', to: 'Login' },

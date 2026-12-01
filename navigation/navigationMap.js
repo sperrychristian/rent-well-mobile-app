@@ -83,6 +83,23 @@ export const navigation_map = {
       { to: 'TenantHome', param: null, via: 'reset', label: 'Log In (tenant)' },
       { to: 'RegisterOwner', param: null, via: 'link', label: 'New landlord?' },
       { to: 'RegisterTenant', param: null, via: 'link', label: 'I have an invite code' },
+      { to: 'FinishSetup', param: null, via: 'button', label: 'Google or Apple, new account' },
+    ],
+    place: 'auth',
+  },
+  // Phase 3: a Google or Apple sign in with no Rent Well account yet, the signup token stays in memory
+  FinishSetup: {
+    title: 'Finish Your Account',
+    role: 'auth',
+    reachable_in: ['signed_out'],
+    feature: 'auth',
+    file: 'features/auth/screens/FinishSetupScreen.js',
+    status: 'built',
+    params: [],
+    edges: [
+      { to: 'Dashboard', param: null, via: 'reset', label: 'Finish (landlord)' },
+      { to: 'TenantHome', param: null, via: 'reset', label: 'Finish (tenant)' },
+      { to: 'Login', param: null, via: 'link', label: 'Cancel or expired' },
     ],
     place: 'auth',
   },

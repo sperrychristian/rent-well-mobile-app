@@ -10,7 +10,22 @@ import {
   sessionUserFrom,
   AuthError,
   isRejectedRefresh,
+  googleSignIn,
+  appleSignIn,
+  completeSocialSignUp as completeSocialRequest,
 } from '../util/auth';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  signInWithGoogle as googleSheet,
+  signOutOfGoogle,
+  isGoogleCancel,
+} from '../util/googleAuth';
+import {
+  signInWithApple as appleSheet,
+  isAppleCancel,
+  isAppleCredentialRevoked,
+  apple_user_key,
+} from '../util/appleAuth';
 import { saveSession, readSession, clearSession } from '../util/sessionStorage';
 import {
   setAuthToken,
@@ -20,7 +35,7 @@ import {
   forceRefresh,
 } from '../util/authToken';
 import { resetTo } from '../util/navigationRef';
-import { runLogoutTasks } from '../util/logoutTasks';
+import { runLogoutTasks, addLogoutTask } from '../util/logoutTasks';
 import { updateSocketToken } from '../util/socket';
 
 const AuthContext = createContext(null);
@@ -46,6 +61,11 @@ export function AuthProvider(props) {
   const [opens_on_login, setOpensOnLogin] = useState(false);
   // the newest session for the refresh, which can run from util/api.js at any moment
   const session_ref = useRef(null);
+  // Phase 3: a Google or Apple sign in with no Rent Well account yet waits here for Finish setup
+  // { provider, signup_token, email, name }, only ever in memory, never saved on the phone
+  const [pending_social, setPendingSocial] = useState(null);
+  // a one-time line Login shows (like "that sign up expired"), cleared once it's been read
+  const [auth_notice, setAuthNotice] = useState('');
 
   // step 1: the data modules read who's signed in from here, so it changes together with the state
   // the token goes to util/api.js and the user to the data modules before the state changes,
@@ -118,7 +138,31 @@ export function AuthProvider(props) {
     return () => setTokenRefresher(null);
   }, []);
 
+  // Phase 3: log out also signs out of Google (so the account picker shows next time) and forgets the
+  // Apple id the launch check uses
   useEffect(() => {
+    const stop_google = addLogoutTask('google', signOutOfGoogle);
+    const stop_apple = addLogoutTask('apple', () => AsyncStorage.removeItem(apple_user_key));
+    return () => {
+      stop_google();
+      stop_apple();
+    };
+  }, []);
+
+  useEffect(() => {
+    async function checkAppleCredential() {
+      try {
+        const apple_user = await AsyncStorage.getItem(apple_user_key);
+        if (apple_user && (await isAppleCredentialRevoked(apple_user)) && session_ref.current) {
+          await runLogoutTasks();
+          await signOutLocal(true);
+          resetTo('Login');
+        }
+      } catch {
+        console.log('Could not check the Apple sign in');
+      }
+    }
+
     // I sign in with the saved user right away so the app opens even offline, then check the session in the background
     async function restoreSession() {
       const saved = await readSession();
@@ -137,6 +181,9 @@ export function AuthProvider(props) {
           }
         }
       }
+      // Phase 3: someone who signed in with Apple and then stopped using it in iOS Settings is signed out,
+      // best effort, it never holds up the launch (it runs after the app already opened signed in)
+      checkAppleCredential();
       try {
         const fresh = await getMe();
         if (session_ref.current === null) {
@@ -197,9 +244,93 @@ export function AuthProvider(props) {
     return applySession(fresh);
   }
 
+  // Phase 3: what a social sign in gives the screen back: { user } when it signed in, { needs_profile }
+  // when Finish setup has to come next, or { cancelled } when the person closed the sheet (no message)
+  function socialOutcome(result, provider) {
+    if (result.needs_profile) {
+      setPendingSocial({
+        ...result.needs_profile,
+        provider: result.needs_profile.provider || provider,
+      });
+      return { needs_profile: true };
+    }
+    return { user: applySession(result.session) };
+  }
+
+  async function signInWithGoogle() {
+    let google;
+    try {
+      google = await googleSheet();
+    } catch (error) {
+      if (isGoogleCancel(error)) {
+        return { cancelled: true };
+      }
+      throw error;
+    }
+    return socialOutcome(await googleSignIn(google.idToken), 'google');
+  }
+
+  async function signInWithApple() {
+    let credential;
+    try {
+      credential = await appleSheet();
+    } catch (error) {
+      if (isAppleCancel(error)) {
+        return { cancelled: true };
+      }
+      throw error;
+    }
+    const outcome = socialOutcome(await appleSignIn(credential), 'apple');
+    if (credential.user) {
+      AsyncStorage.setItem(apple_user_key, credential.user).catch(() => {});
+    }
+    return outcome;
+  }
+
+  // Finish setup: fields are { role, name, invite_code }, the signup token comes from memory
+  // an expired token clears it and sends the person back to Login with a line saying so
+  async function completeSocialSignUp(fields) {
+    if (!pending_social) {
+      throw new AuthError('SIGNUP_TOKEN_EXPIRED', 401);
+    }
+    try {
+      const fresh = await completeSocialRequest({
+        ...fields,
+        signup_token: pending_social.signup_token,
+      });
+      setPendingSocial(null);
+      return applySession(fresh);
+    } catch (error) {
+      if (['SIGNUP_TOKEN_INVALID', 'SIGNUP_TOKEN_EXPIRED'].includes(error.code)) {
+        setPendingSocial(null);
+        setAuthNotice(error.message);
+      }
+      throw error;
+    }
+  }
+
+  function cancelSocialSignUp() {
+    setPendingSocial(null);
+  }
+
   // the account was deleted on the server, so everything local goes and the app opens on Welcome
+  // (the logout tasks sign out of Google, forget the Apple id, and unregister push, then every key saved
+  // for this account on the phone is removed)
   async function forgetAccount() {
+    const user_id =
+      session_ref.current && session_ref.current.user ? session_ref.current.user.id : null;
     await runLogoutTasks();
+    if (user_id) {
+      try {
+        const keys = await AsyncStorage.getAllKeys();
+        const mine = keys.filter((key) => key.endsWith('_' + user_id));
+        if (mine.length > 0) {
+          await AsyncStorage.multiRemove(mine);
+        }
+      } catch {
+        console.log('Could not clear everything saved for the account');
+      }
+    }
     await signOutLocal(false);
   }
 
@@ -219,6 +350,13 @@ export function AuthProvider(props) {
     logout,
     signInWithSession,
     forgetAccount,
+    signInWithGoogle,
+    signInWithApple,
+    completeSocialSignUp,
+    cancelSocialSignUp,
+    pending_social,
+    auth_notice,
+    clearAuthNotice: () => setAuthNotice(''),
   };
 
   return <AuthContext.Provider value={value}>{props.children}</AuthContext.Provider>;

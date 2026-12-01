@@ -3,6 +3,7 @@ flowchart LR
     Welcome["Welcome to Rent Well"]
     DemoChooser["Pick a Demo Role"]
     Login["Log In to Rent Well"]
+    FinishSetup["Finish Your Account"]
     RegisterOwner["Landlord Sign Up"]
     RegisterTenant["Tenant Sign Up"]
   end
@@ -55,6 +56,10 @@ flowchart LR
   Login -.-> TenantHome
   Login --> RegisterOwner
   Login --> RegisterTenant
+  Login --> FinishSetup
+  FinishSetup -.-> Dashboard
+  FinishSetup -.-> TenantHome
+  FinishSetup --> Login
   RegisterOwner -.-> Dashboard
   RegisterOwner --> RegisterTenant
   RegisterOwner --> Login

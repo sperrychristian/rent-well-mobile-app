@@ -18,6 +18,9 @@ import SegmentedControl from '../../../components/ui/SegmentedControl';
 import { useTheme } from '../../../store/ThemeContext';
 import SecurityCard from '../../security/components/SecurityCard';
 import InlineError from '../../../components/ui/InlineError';
+import SignInMethodsCard from '../components/SignInMethodsCard';
+import DeleteAccountCard from '../components/DeleteAccountCard';
+import { displayEmail } from '../../../util/appleAuth';
 
 const appearance_choices = [
   { value: 'system', label: 'System' },
@@ -68,7 +71,8 @@ function SettingsScreen(props) {
         {user ? (
           <>
             <Text style={styles.body}>{user.name}</Text>
-            <Text style={styles.detail}>{user.email}</Text>
+            {/* Phase 3: an Apple Hide My Email address reads Hidden by Apple */}
+            <Text style={styles.detail}>{displayEmail(user.email)}</Text>
             <Text style={styles.detail}>{user.role === 'tenant' ? 'Tenant' : 'Landlord'}</Text>
           </>
         ) : (
@@ -101,6 +105,9 @@ function SettingsScreen(props) {
 
       {/* Face ID or Touch ID, only for a signed-in account (the demo and signed out are never locked) */}
       {user && !demo_mode ? <SecurityCard /> : null}
+
+      {/* Phase 3: Email, Google, and Apple sign in, real accounts only */}
+      {user && !demo_mode ? <SignInMethodsCard /> : null}
 
       {shows_mileage && (
         <Card>
@@ -137,6 +144,9 @@ function SettingsScreen(props) {
 
       {/* only shows for a signed-in account */}
       <LogoutButton style={styles.logout_button} />
+
+      {/* Phase 3: in-app account deletion, real accounts only, after Log Out so it's never tapped by mistake */}
+      {user && !demo_mode ? <DeleteAccountCard /> : null}
       <DemoTourSheet
         visible={tour.visible}
         role={role === 'tenant' ? 'tenant' : 'owner'}

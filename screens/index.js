@@ -25,6 +25,7 @@ export { default as PropertiesScreen } from '../features/tenants/screens/Propert
 export { default as PropertyDetailScreen } from '../features/tenants/screens/PropertyDetailScreen';
 export { default as RegisterOwnerScreen } from '../features/auth/screens/RegisterOwnerScreen';
 export { default as RegisterTenantScreen } from '../features/auth/screens/RegisterTenantScreen';
+export { default as FinishSetupScreen } from '../features/auth/screens/FinishSetupScreen';
 export { default as RequestDetailScreen } from '../features/workOrders/screens/RequestDetailScreen';
 export { default as SearchScreen } from '../features/search/screens/SearchScreen';
 export { default as SettingsScreen } from '../features/settings/screens/SettingsScreen';

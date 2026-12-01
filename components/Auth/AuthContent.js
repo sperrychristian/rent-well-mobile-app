@@ -24,6 +24,7 @@ import { themedStyles } from '../../util/themedStyles';
 // props: mode ('login', 'owner', 'tenant'), onAuthenticate(values), isAuthenticating, loadingMessage,
 //   subtitle, submitTitle, serverError (the line at the top), serverFieldErrors (messages from the server
 //   that belong under a box), links ([{ label, to }] the screens this one links to)
+//   belowForm (Phase 3: anything that goes under the form, the Apple and Google buttons)
 function AuthContent(props) {
   const navigation = useNavigation();
   const [credentialsInvalid, setCredentialsInvalid] = useState({});
@@ -142,6 +143,7 @@ function AuthContent(props) {
           isAuthenticating={props.isAuthenticating}
           submitTitle={props.submitTitle}
         />
+        {props.belowForm || null}
       </AuthLayout>
       {props.isAuthenticating ? <LoadingOverlay message={props.loadingMessage} /> : null}
     </View>

@@ -94,3 +94,44 @@ have done instead. Newest at the bottom.
   to the 8 second check, while socket.io keeps retrying with backoff (1 to 30 seconds) in the background.
 - **Why:** messages keep working on networks that block websockets.
 - **Alternative:** a long-polling transport fallback in socket.io. It needs sticky sessions on AWS.
+
+## 14. Finish Your Account keeps the signup token in AuthContext memory
+
+- **Decision:** a `needs_profile` answer goes into `pending_social` in AuthContext, and `FinishSetup` takes
+  no route params. The token is never saved on the phone, and an expired one sends the person back to Log
+  In with a one-time notice.
+- **Why:** the navigation tests only allow id params, and the spec says the token lives in memory only.
+- **Alternative:** pass it as a param. It would end up in the saved navigation state.
+
+## 15. The Google plugin only goes in when the iOS client id is set
+
+- **Decision:** a small `app.config.js` adds `@react-native-google-signin/google-signin` with the reversed
+  iOS client id, and leaves it out when `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` is unset. `app.json` stays the
+  main config (Apple's plugin and `usesAppleSignIn` are there).
+- **Why:** the plugin throws at prebuild without `iosUrlScheme`, which would break every build that
+  doesn't use Google yet.
+- **Alternative:** convert all of app.json to app.config.js now. Phase 6 can do that if it needs to.
+
+## 16. Error codes for identities and deletion are my best guess
+
+- **Decision:** friendly words for `ACCOUNT_EXISTS`, `LAST_LOGIN_METHOD`, `CURRENT_PASSWORD_INVALID`,
+  `IDENTITY_IN_USE`, `OWNER_HAS_ACTIVE_TENANCIES`, `ACTIVE_TENANCIES`, `UNSETTLED_PAYMENTS`, and
+  `SIGNUP_TOKEN_INVALID` or `SIGNUP_TOKEN_EXPIRED`. Any other code shows the server's own message.
+- **Why:** the contract summary only says "a clear code", and the API repo doesn't have these routes yet.
+- **Alternative:** wait for the server. The fallback keeps it readable either way.
+
+## 17. The Apple id is kept on the phone for the launch check
+
+- **Decision:** after Sign in with Apple, the Apple user id (not a token) is saved in AsyncStorage so the
+  next launch can call `getCredentialStateAsync`. Only a clear REVOKED signs out, a failed check never does.
+  Log out and account deletion remove it.
+- **Why:** Apple only answers the credential state for a user id, and the check must not block startup.
+- **Alternative:** ask the API to track Apple revocations through Apple's server notifications.
+
+## 18. Delete My Account sits after Log Out in Settings
+
+- **Decision:** a destructive card at the very bottom, with a confirm that says what goes and what stays.
+  On success the logout tasks run (Google sign out, Apple id, push later) and every AsyncStorage key ending
+  in `_<user id>` is removed, then the app opens on Welcome.
+- **Why:** hard to tap by mistake, and the App Store asks for in-app deletion.
+- **Alternative:** a separate screen. More navigation for one button.
