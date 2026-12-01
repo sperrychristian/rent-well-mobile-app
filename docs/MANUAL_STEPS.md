@@ -67,3 +67,32 @@ app shows "That sign in option isn't set up on the server yet."
 
 Google and Apple sign in don't work in Expo Go. I test them on a development build (Phase 6 writes the
 steps in `docs/release.md`).
+
+## 8. Stripe: test mode first
+
+1. Make a Stripe account and stay in **test mode**.
+2. Turn on **Connect** with **Express** accounts (Connect settings), with the US and individuals allowed,
+   and turn on the **ACH Direct Debit** payment method (the "US bank account" method).
+3. In Connect branding, set the platform name (Rent Well) and icon, since owners see them during onboarding.
+4. Add two webhook endpoints that point at the API, and copy each signing secret into the API's env (never
+   into this repo):
+   - `https://<api host>/webhooks/stripe` (account events) into `STRIPE_WEBHOOK_SECRET`
+   - `https://<api host>/webhooks/stripe/connect` (connected account events) into
+     `STRIPE_CONNECT_WEBHOOK_SECRET`
+   The event lists are in rent-well-api's API.md (Webhooks).
+5. Put the test secret key in the API's env as `STRIPE_SECRET_KEY`.
+6. The return links the API sends Stripe have to match the app's `rentwell` scheme. These are the API's
+   defaults, so I only set them if I change the scheme:
+
+```
+STRIPE_RETURN_URL=rentwell://stripe/return
+STRIPE_REFRESH_URL=rentwell://stripe/refresh
+STRIPE_CHECKOUT_RETURN_URL=rentwell://payments/checkout
+```
+
+7. Test on a dev build (the `rentwell://` links don't come back into Expo Go): onboard a landlord with
+   Stripe's test data, then pay as a tenant with Stripe's test bank account. Stripe's docs list the test
+   account numbers that succeed, fail, and get returned.
+8. Live mode later: switch the API to the live key and live webhook secrets, and finish Stripe's platform
+   review. Rent payments don't use Apple's in-app purchase, since they pay for a real-world service
+   (Phase 6 notes this for App Review).

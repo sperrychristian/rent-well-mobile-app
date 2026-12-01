@@ -15,6 +15,7 @@ import { list_styles } from '../../../components/ui/listStyles';
 import { useToast } from '../../../components/ui/Toast';
 import { ChargeRow, PaymentRow } from './LedgerRows';
 import PaymentFormModal from './PaymentFormModal';
+import BankPaySheet from './BankPaySheet';
 import { useLedger } from '../../../store/LedgerContext';
 import { hapticSuccess } from '../../../util/haptics';
 import { formatCents } from '../../../util/formatCurrency';
@@ -64,6 +65,9 @@ function TenantPaymentsView(props) {
   );
   const [claim_key, setClaimKey] = useState(0);
   const [claiming, setClaiming] = useState(false);
+  // Phase 4: the bank payment sheet, a new key every open so it starts with a fresh idempotency key
+  const [paying_bank, setPayingBank] = useState(false);
+  const [bank_key, setBankKey] = useState(0);
   const [show_all, setShowAll] = useState(false);
   const [show_past, setShowPast] = useState(ledger_store.is_read_only);
 
@@ -159,6 +163,21 @@ function TenantPaymentsView(props) {
           onPress={() => {
             setClaimKey((key) => key + 1);
             setClaiming(true);
+          }}
+          style={styles.wide_button}
+        />
+
+        {/* Phase 4: pay rent by bank in the app through Stripe (a clearly fake one in the demo) */}
+        <Button
+          variant="secondary"
+          icon="card-outline"
+          title={
+            ledger_store.is_demo ? 'Pay with bank account (demo)' : 'Pay with bank account (ACH)'
+          }
+          accessibilityHint="Pay your rent from your bank account through Stripe"
+          onPress={() => {
+            setBankKey((key) => key + 1);
+            setPayingBank(true);
           }}
           style={styles.wide_button}
         />
@@ -357,6 +376,25 @@ function TenantPaymentsView(props) {
         ) : null}
         {body}
       </ScrollView>
+      {paying_bank && ledger && derived ? (
+        <BankPaySheet
+          key={'bank-' + bank_key}
+          visible
+          tenancy_id={ledger.tenancy_id}
+          suggested_cents={
+            derived.due_now_cents > 0
+              ? derived.due_now_cents
+              : upcomingRent(ledger, today)
+                ? upcomingRent(ledger, today).amount_cents
+                : 0
+          }
+          onClose={() => setPayingBank(false)}
+          onDone={(payment_id) => {
+            setPayingBank(false);
+            props.navigation.navigate('PaymentDetail', { paymentId: payment_id });
+          }}
+        />
+      ) : null}
       {claiming && ledger && derived ? (
         <PaymentFormModal
           key={'claim-' + claim_key}

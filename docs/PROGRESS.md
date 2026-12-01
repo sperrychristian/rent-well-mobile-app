@@ -128,7 +128,40 @@ Tests: 77 suites and 913 tests before, 79 suites and 941 tests after.
 To check on a phone (not verified here): the Apple and Google sheets, Hide My Email, cancel on both,
 stopping Sign in with Apple in iOS Settings and relaunching, the Apple button in dark mode.
 
+## Phase 3 reconciled with the API (done, `76f0238`)
+
+rent-well-api now documents the Phase 3 routes, so the guessed codes were replaced with the real ones
+(decision 19). A password log in for a Google or Apple only account shows the normal wrong email or
+password message (the API sends the generic 401).
+
+## Resume check (2026-12-01, later)
+
+Phase 4 was partial: the Stripe data module, browser helper, status helpers, the `rentwell` scheme, and
+`expo-web-browser` were uncommitted but coherent, so they were kept and finished. Baseline before: 79
+suites, 943 tests, lint 0 errors.
+
+## Phase 4: Stripe Connect and ACH payments (done)
+
+Tests: 79 suites and 943 tests before, 80 suites and 959 tests after.
+
+- `util/data/stripe.js` (account, onboarding link, fresh link, dashboard link, `startBankPayment`),
+  `util/stripeBrowser.js` (in-app browser with the `rentwell://` returns), `features/payments/utils/stripeHelpers.js`
+  (card per account state, bank payment words, polling limits). `app.json` has `scheme: rentwell`.
+- Owner: `useStripeAccount` and `GetPaidCard` on the Dashboard (until ready) and in Settings (Manage payouts
+  once ready). Never shown to tenants, in the demo, or when the server answers 501.
+- Tenant: "Pay with bank account (ACH)" under I Paid opens `BankPaySheet` (explanation, amount, one
+  idempotency key per sheet), then Stripe Checkout, then Payment Record. Payment Record shows the bank
+  payment's meaning and polls for a minute (`useBankPaymentPolling`). "Bank (ACH)" is the method label
+  everywhere, and a returned payment shows its reason.
+- Ledger store: `payByBank` (the API in real mode, a fake cleared payment after 1.5 seconds in the demo).
+  Balances still come only from the server.
+- Fake API: the Stripe routes, bank payments with idempotent replay, `setPaymentStatus` for webhook moves.
+- Tests: `features/payments/stripe.test.js`.
+
+To check on a phone (not verified here): Stripe onboarding and the return into the app, an ACH test payment,
+a failed and a returned test payment, the refresh link after waiting on the onboarding page.
+
 ## Next session
 
-Phase 4 (Stripe Connect and ACH) is next, then 5 (push), 6 (EAS), and 7 (docs and audit). The spec is in
-`docs/BUILD_PROMPT.md`. Start by running the resume checklist again.
+Phase 5 (push) is next, then 6 (EAS) and 7 (docs and audit). The spec is in `docs/BUILD_PROMPT.md`.
+Start with the resume checklist.

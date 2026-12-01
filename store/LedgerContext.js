@@ -20,6 +20,7 @@ import { getTenants, updateProperty as updatePropertyRequest } from '../util/dat
 import { ApiError } from '../util/apiHelpers';
 import { onSocketEvent } from '../util/socket';
 import { uploadPhoto } from '../util/uploads';
+import { startBankPayment } from '../util/data/stripe';
 import { storageKey } from '../util/storageKeys';
 import { todayString } from '../util/formatDate';
 import {
@@ -60,6 +61,9 @@ import { demo_tenant } from '../features/tenants/data/sampleTenants';
 // never recomputes one, the demo keeps the ledger math
 const LedgerContext = createContext(null);
 
+// Phase 4: how long the demo's fake bank payment takes before it shows as cleared
+export const demo_bank_delay_ms = 1500;
+
 // the last ledgers from the server, so the screen isn't empty when the server can't be reached
 const cache_key = 'rent_well_ledger_cache';
 // version 2 is the real API's shape, an older saved copy is skipped
@@ -92,6 +96,7 @@ function offValue() {
     ensurePayment: () => Promise.resolve(null),
     recordPayment: turnedAway,
     claimPayment: turnedAway,
+    payByBank: turnedAway,
     confirmPayment: turnedAway,
     rejectPayment: turnedAway,
     voidPayment: turnedAway,
@@ -223,6 +228,40 @@ function DemoLedgerStore(props) {
     ensurePayment: async (payment_id) => findPaymentIn(visible, payment_id),
     recordPayment: (tenancy_id, fields, receipt) => createIn(tenancy_id, fields, receipt, 'owner'),
     claimPayment: (tenancy_id, fields, receipt) => createIn(tenancy_id, fields, receipt, 'tenant'),
+    // Phase 4: the demo's clearly fake bank payment, no network: a short wait, then it's a cleared bank
+    // payment from Sam (made through the owner path so it counts, then marked as the tenant's)
+    payByBank: async (tenancy_id, fields) => {
+      await new Promise((resolve) => setTimeout(resolve, demo_bank_delay_ms));
+      const result = run((current) =>
+        demoCreatePayment(
+          current,
+          tenancy_id,
+          {
+            amount_cents: fields.amount_cents,
+            applies_to: fields.applies_to || 'rent',
+            method: 'stripe_ach',
+            paid_on: todayString(),
+            note: 'Demo bank payment',
+          },
+          'owner',
+          new Date().toISOString(),
+          todayString(),
+          makeDemoId,
+        ),
+      );
+      const marked = { ...result.payment, source: 'tenant', provider: 'stripe' };
+      const next = ledgers_ref.current.map((ledger) =>
+        ledger.tenancy_id === tenancy_id
+          ? {
+              ...ledger,
+              payments: ledger.payments.map((item) => (item.id === marked.id ? marked : item)),
+            }
+          : ledger,
+      );
+      ledgers_ref.current = next;
+      setLedgers(next);
+      return { payment: marked, checkout_url: null, is_demo: true };
+    },
     confirmPayment: async (payment_id) =>
       run((current) =>
         demoConfirmPayment(current, payment_id, new Date().toISOString(), todayString()),
@@ -538,6 +577,14 @@ function RemoteLedgerStore(props) {
     },
     recordPayment: (tenancy_id, fields, receipt) => sendPayment(tenancy_id, fields, receipt, false),
     claimPayment: (tenancy_id, fields, receipt) => sendPayment(tenancy_id, fields, receipt, true),
+    // Phase 4: a tenant's bank payment through Stripe. fields: { amount_cents, applies_to, idempotency_key }
+    // gives back { payment, checkout_url }, the sheet opens Checkout, and the balance only moves once the
+    // server says the payment succeeded (a pending one shows in history and doesn't lower anything)
+    payByBank: async (tenancy_id, fields) => {
+      const result = await startBankPayment({ ...fields, tenancy_id: tenancy_id });
+      await reloadTenancy(tenancy_id).catch(() => null);
+      return { payment: fromApiPayment(result.payment), checkout_url: result.checkout_url };
+    },
     confirmPayment: (payment_id) => changePayment(confirmPaymentRequest(payment_id)),
     rejectPayment: (payment_id, reason) => changePayment(rejectPaymentRequest(payment_id, reason)),
     voidPayment: (payment_id, reason) => changePayment(voidPaymentRequest(payment_id, reason)),

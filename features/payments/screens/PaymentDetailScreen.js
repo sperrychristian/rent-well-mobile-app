@@ -18,6 +18,8 @@ import { shareReceipt } from '../utils/shareReceipt';
 import { COLORS, SPACING, TYPE, RADIUS, BORDER, SIZES } from '../../../constants/theme';
 import { themedStyles } from '../../../util/themedStyles';
 import { useRefreshOnFocus } from '../../../navigation/useRefreshOnFocus';
+import { useBankPaymentPolling } from '../hooks/useBankPaymentPolling';
+import { bankPaymentNote } from '../utils/stripeHelpers';
 import { withDataScreen } from '../../../components/ui/DataScreen';
 
 const event_icons = {
@@ -69,6 +71,13 @@ function PaymentDetailScreen(props) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [payment_id]);
+
+  // Phase 4: a bank payment still moving is asked about every few seconds while this is open, up to a minute
+  const bank = useBankPaymentPolling(
+    found ? found.payment : null,
+    (id) => ledger_store.ensurePayment(id),
+    props.navigation,
+  );
 
   if (!found) {
     return (
@@ -141,6 +150,49 @@ function PaymentDetailScreen(props) {
         >
           <StatusLabel label={pill.label} tone={pill.tone} icon={pill.icon} />
         </SummaryBlock>
+
+        {/* Phase 4: what a bank payment's status means, plus whether it's still being checked */}
+        {bankPaymentNote(payment) ? (
+          <View
+            style={[
+              styles.banner,
+              bankPaymentNote(payment).tone === 'danger'
+                ? styles.banner_danger
+                : styles.banner_neutral,
+            ]}
+            accessibilityRole={bankPaymentNote(payment).tone === 'danger' ? 'alert' : undefined}
+          >
+            <Ionicons
+              name="card-outline"
+              size={SIZES.icon}
+              color={
+                bankPaymentNote(payment).tone === 'danger' ? COLORS.danger_text : COLORS.text_muted
+              }
+            />
+            <View style={styles.bank_text}>
+              <Text
+                style={[
+                  styles.banner_text,
+                  bankPaymentNote(payment).tone === 'danger'
+                    ? styles.danger_text
+                    : styles.muted_text,
+                ]}
+              >
+                {bankPaymentNote(payment).text}
+              </Text>
+              {bank.checking ? (
+                <Text style={[styles.banner_text, styles.muted_text]}>
+                  Checking with the bank...
+                </Text>
+              ) : null}
+              {bank.gave_up ? (
+                <Text style={[styles.banner_text, styles.muted_text]}>
+                  This can take a few days. It will update here on its own.
+                </Text>
+              ) : null}
+            </View>
+          </View>
+        ) : null}
 
         {/* why it was turned down or taken back, so both sides can see it */}
         {payment.status === 'rejected' && payment.reject_reason ? (
@@ -288,6 +340,10 @@ export default withDataScreen(PaymentDetailScreen, {
 });
 
 const styles = themedStyles((COLORS) => ({
+  bank_text: {
+    flex: 1,
+    gap: SPACING.xs,
+  },
   container: {
     flex: 1,
     backgroundColor: COLORS.background,

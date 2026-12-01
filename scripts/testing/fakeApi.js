@@ -1461,14 +1461,8 @@ export function createFakeApi(seed, options) {
       fail(403, 'FORBIDDEN');
     }
     const found = ledgerForUser(user, body.tenancyId);
-    if (settings.onTenantPayment) {
-      const handled = settings.onTenantPayment({ user, body, found, state, makeId, apiPayment });
-      if (handled) {
-        return handled;
-      }
-    }
     if (body.method === 'stripe_ach') {
-      fail(501, 'NOT_CONFIGURED', 'Stripe is not configured');
+      return startBankPayment(user, body, found);
     }
     const result = runLedger(found.owner_id, (current) =>
       demoCreatePayment(
@@ -1483,6 +1477,115 @@ export function createFakeApi(seed, options) {
     );
     return [201, { payment: apiPayment(result.payment, body.tenancyId) }];
   });
+
+  // ----- Phase 4: bank payments through Stripe (API.md, Bank payments (Stripe)) -----
+  state.stripe_accounts = state.stripe_accounts || {};
+  state.bank_keys = state.bank_keys || {};
+
+  function stripeAccountOf(owner_id) {
+    return state.stripe_accounts[owner_id] || { status: 'not_started' };
+  }
+
+  function apiStripeAccount(account) {
+    const ready = account.status === 'ready';
+    return {
+      status: account.status,
+      chargesEnabled: ready,
+      payoutsEnabled: ready,
+      requirementsDue: account.status === 'restricted' ? ['external_account'] : [],
+    };
+  }
+
+  route('GET', '/me/stripe/account', ({ user }) => {
+    ownerOnly(user);
+    return [200, apiStripeAccount(stripeAccountOf(user.id))];
+  });
+
+  route('POST', '/me/stripe/account', ({ user }) => {
+    ownerOnly(user);
+    if (!state.stripe_accounts[user.id]) {
+      state.stripe_accounts[user.id] = { status: 'in_progress' };
+    }
+    return [200, { url: 'https://connect.stripe.test/setup/' + makeId('link') }];
+  });
+
+  route('POST', '/me/stripe/account/link', ({ user }) => {
+    ownerOnly(user);
+    if (!state.stripe_accounts[user.id]) {
+      fail(409, 'STRIPE_ACCOUNT_NOT_STARTED');
+    }
+    return [200, { url: 'https://connect.stripe.test/setup/' + makeId('link') }];
+  });
+
+  route('GET', '/me/stripe/dashboard-link', ({ user }) => {
+    ownerOnly(user);
+    const account = stripeAccountOf(user.id);
+    if (account.status === 'not_started') {
+      fail(409, 'STRIPE_ACCOUNT_NOT_STARTED');
+    }
+    if (account.status !== 'ready') {
+      fail(409, 'STRIPE_ACCOUNT_NOT_READY');
+    }
+    return [200, { url: 'https://connect.stripe.test/express/' + makeId('login') }];
+  });
+
+  function checkoutFor(payment) {
+    return payment.status === 'pending' ? 'https://checkout.stripe.test/c/pay/' + payment.id : null;
+  }
+
+  // the tenant's bank payment: pending until Stripe reports back, one payment and Checkout page per key
+  function startBankPayment(user, body, found) {
+    if (stripeAccountOf(found.owner_id).status !== 'ready') {
+      fail(409, 'OWNER_NOT_ONBOARDED', "The owner's bank payments aren't ready");
+    }
+    if (body.paidOn || body.reference || body.receiptPhotoKey) {
+      fail(400, 'VALIDATION_ERROR', 'Request is invalid');
+    }
+    const replay_key = body.idempotencyKey ? user.id + ':' + body.idempotencyKey : null;
+    if (replay_key && state.bank_keys[replay_key]) {
+      const ledger = state.ledgers[found.owner_id].find(
+        (item) => item.tenancy_id === body.tenancyId,
+      );
+      const payment = ledger.payments.find((item) => item.id === state.bank_keys[replay_key]);
+      return [
+        200,
+        { payment: apiPayment(payment, body.tenancyId), checkoutUrl: checkoutFor(payment) },
+      ];
+    }
+    const result = runLedger(found.owner_id, (current) =>
+      demoCreatePayment(
+        current,
+        body.tenancyId,
+        {
+          amount_cents: body.amountCents,
+          method: 'stripe_ach',
+          paid_on: today(),
+          applies_to: body.appliesTo || 'rent',
+          note: body.note || '',
+        },
+        'owner',
+        nowIso(),
+        today(),
+        () => makeId('pay'),
+      ),
+    );
+    const payment = { ...result.payment, status: 'pending', source: 'tenant', provider: 'stripe' };
+    state.ledgers[found.owner_id] = state.ledgers[found.owner_id].map((ledger) =>
+      ledger.tenancy_id === body.tenancyId
+        ? {
+            ...ledger,
+            payments: ledger.payments.map((item) => (item.id === payment.id ? payment : item)),
+          }
+        : ledger,
+    );
+    if (replay_key) {
+      state.bank_keys[replay_key] = payment.id;
+    }
+    return [
+      201,
+      { payment: apiPayment(payment, body.tenancyId), checkoutUrl: checkoutFor(payment) },
+    ];
+  }
 
   function paymentOwner(user, payment_id) {
     const found = findLedgerOwner((ledger) =>
@@ -2167,9 +2270,25 @@ export function createFakeApi(seed, options) {
       method,
     });
 
+  // what Stripe's webhooks do on the real server: move a bank payment to processing, succeeded, failed, or
+  // returned (failure_reason on failed or returned)
+  function setPaymentStatus(payment_id, status, failure_reason) {
+    Object.keys(state.ledgers).forEach((owner_id) => {
+      state.ledgers[owner_id] = state.ledgers[owner_id].map((ledger) => ({
+        ...ledger,
+        payments: ledger.payments.map((payment) =>
+          payment.id === payment_id
+            ? { ...payment, status: status, failure_reason: failure_reason || '' }
+            : payment,
+        ),
+      }));
+    });
+  }
+
   return {
     state,
     counts,
+    setPaymentStatus,
     fetch: fakeFetch,
     issueSession: (user_id) => issueSession(state.users[user_id]),
     expireAccessTokens: () => access_tokens.forEach((entry) => (entry.expires = 0)),

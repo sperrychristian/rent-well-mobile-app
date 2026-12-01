@@ -153,3 +153,58 @@ have done instead. Newest at the bottom.
   kept without the name, a tenant's rentals end today, a landlord's properties removed).
 - **Why:** API.md wins over the summary.
 - **Alternative:** none, this is just following the contract.
+
+## 20. Phase 4 follows API.md, not the summary
+
+- **Decision:** the bank payment body is `{ method: 'stripe_ach', amountCents, appliesTo, tenancyId,
+  note, idempotencyKey }` with no charge ids, the return links are `rentwell://stripe/return`,
+  `rentwell://stripe/refresh`, and `rentwell://payments/checkout` (the app's scheme is `rentwell`), and
+  the error codes are `OWNER_NOT_ONBOARDED`, `STRIPE_ACCOUNT_NOT_STARTED`, `STRIPE_ACCOUNT_NOT_READY`,
+  and `NOT_CONFIGURED` (501, which hides the Get paid card).
+- **Why:** API.md wins over the contract summary.
+- **Alternative:** none.
+
+## 21. The app never trusts a Stripe redirect
+
+- **Decision:** after onboarding or Checkout closes (finished, canceled, or swiped away), the app asks the
+  server again (`GET /me/stripe/account`, or the ledger and `GET /payments/:id`). The only thing it reads
+  from a redirect is `rentwell://stripe/refresh`, which means "open a fresh link", and it does that once.
+- **Why:** the link's `result=success` only means the person finished the page, not that money moved.
+- **Alternative:** show success from the redirect. Wrong for ACH, which takes days.
+
+## 22. The ACH explanation shows on the sheet every time
+
+- **Decision:** the two-sentence note about clearing time and returns sits at the top of the bank payment
+  sheet on every open, instead of only the first time.
+- **Why:** it's short, it matters every time money moves, and there's no flag to keep in sync per account.
+- **Alternative:** a one-time explainer saved per account.
+
+## 23. One idempotency key per open sheet
+
+- **Decision:** the bank payment sheet makes its key when it opens and reuses it for every retry, so a
+  double tap or a retry after a dropped connection gets the same payment and the same Checkout page. The
+  button also stays busy while the request runs.
+- **Why:** the API replays a key with a 200 and the same payment.
+- **Alternative:** a key per tap. A retry could start a second payment.
+
+## 24. Payment Record checks a moving bank payment for one minute
+
+- **Decision:** while a bank payment is `pending` or `processing` and Payment Record is showing, it asks
+  the server every 4 seconds for up to 60 seconds, then says it will update on its own. The socket's
+  `ledger:updated` and (in Phase 5) pushes keep it current after that.
+- **Why:** ACH takes days, polling longer would only waste requests.
+- **Alternative:** poll as long as the screen is open.
+
+## 25. No owner refund button for Stripe payments yet
+
+- **Decision:** `POST /payments/:id/refund` (refunding a bank payment through Stripe) isn't in the app yet.
+  Owners refund from the Stripe dashboard (Manage payouts) for now. Hand-recorded refunds work as before.
+- **Why:** the spec didn't ask for it, and it needs its own confirm and partial amount UI.
+- **Alternative:** add it now.
+
+## 26. The demo's bank payment is fake and instant-ish
+
+- **Decision:** "Pay with bank account (demo)" waits 1.5 seconds and adds a cleared "Bank (ACH)" payment
+  to the demo ledger, with no network and no browser.
+- **Why:** the demo stays offline and shows what a cleared bank payment looks like.
+- **Alternative:** show pending, then flip it. More timers for the same lesson.

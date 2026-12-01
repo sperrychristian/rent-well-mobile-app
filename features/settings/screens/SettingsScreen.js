@@ -20,6 +20,8 @@ import SecurityCard from '../../security/components/SecurityCard';
 import InlineError from '../../../components/ui/InlineError';
 import SignInMethodsCard from '../components/SignInMethodsCard';
 import DeleteAccountCard from '../components/DeleteAccountCard';
+import GetPaidCard from '../../payments/components/GetPaidCard';
+import { useStripeAccount } from '../../payments/hooks/useStripeAccount';
 import { displayEmail } from '../../../util/appleAuth';
 
 const appearance_choices = [
@@ -43,6 +45,8 @@ function SettingsScreen(props) {
   const tour = useDemoTour(false);
   // Appearance is saved on this phone, so it stays the same before login, in the demo, and after logging out
   const theme = useTheme();
+  // Phase 4: bank payments through Stripe, real landlords only (tenants and the demo never see it)
+  const stripe = useStripeAccount(!!user && !demo_mode && user.role === 'owner');
 
   return (
     <ScrollView
@@ -105,6 +109,9 @@ function SettingsScreen(props) {
 
       {/* Face ID or Touch ID, only for a signed-in account (the demo and signed out are never locked) */}
       {user && !demo_mode ? <SecurityCard /> : null}
+
+      {/* Phase 4: Get paid by bank until it's ready, then the Manage payouts row */}
+      <GetPaidCard stripe={stripe} show_manage />
 
       {/* Phase 3: Email, Google, and Apple sign in, real accounts only */}
       {user && !demo_mode ? <SignInMethodsCard /> : null}

@@ -11,6 +11,8 @@ import LogoutButton from '../../auth/components/LogoutButton';
 import HomeTopBar from '../components/HomeTopBar';
 import HeroNote from '../components/HeroNote';
 import OnboardingCard from '../components/OnboardingCard';
+import GetPaidCard from '../../payments/components/GetPaidCard';
+import { useStripeAccount } from '../../payments/hooks/useStripeAccount';
 import DemoTourSheet from '../components/DemoTourSheet';
 import { useDemoTour } from '../hooks/useDemoTour';
 import { useMessages } from '../../../store/MessagesContext';
@@ -43,6 +45,8 @@ function DashboardScreen(props) {
   // open_count only exists in real mode, so the badge stays hidden in the demo
   const { orders, expenses, documents, checklists, demo_mode, is_remote } = useWorkOrders();
   const { user } = useAuth();
+  // Phase 4: a real landlord's bank payments setup, the card hides once it's ready (and for the demo)
+  const stripe = useStripeAccount(!!user && !demo_mode && user.role === 'owner');
   const { tenants } = useTenants();
   // the summary row counts from the lists already on hand, the same numbers the list screens show
   const open_orders = openCount(orders);
@@ -97,6 +101,8 @@ function DashboardScreen(props) {
         <HomeTopBar name={name} onProfile={() => props.navigation.navigate('Settings')} />
         {/* a new landlord's first-run checklist, it hides itself in the demo and once it's done */}
         <OnboardingCard navigation={props.navigation} />
+        {/* Phase 4: Get paid by bank, until Stripe says the account is ready */}
+        <GetPaidCard stripe={stripe} />
 
         {/* the hero: the big title, a hello, and the numbers worth a glance */}
         <FadeInView index={0}>

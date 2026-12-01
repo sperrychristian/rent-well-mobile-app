@@ -74,6 +74,7 @@
       ],
       "expo-apple-authentication"
     ],
-    "backgroundColor": "#F7F3EC"
+    "backgroundColor": "#F7F3EC",
+    "scheme": "rentwell"
   }
 }

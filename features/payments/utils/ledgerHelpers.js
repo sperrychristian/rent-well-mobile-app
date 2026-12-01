@@ -36,7 +36,13 @@ const kind_labels = {
   late_fee: 'Late fee',
 };
 
+// Phase 4: a bank payment through Stripe isn't one you pick by hand, so it's not in the list above
+const other_method_labels = { stripe_ach: 'Bank (ACH)' };
+
 export function methodLabel(method) {
+  if (other_method_labels[method]) {
+    return other_method_labels[method];
+  }
   const found = payment_methods.find((item) => item.value === method);
   return found ? found.label : 'Other';
 }
@@ -162,7 +168,9 @@ export function paymentStatusLine(payment) {
       };
     case 'returned':
       return {
-        text: 'Returned by the bank, was ' + when,
+        text:
+          'Returned by the bank' +
+          (payment.failure_reason ? ': ' + payment.failure_reason : ', was ' + when),
         tone: 'danger',
         icon: 'arrow-undo-outline',
       };
