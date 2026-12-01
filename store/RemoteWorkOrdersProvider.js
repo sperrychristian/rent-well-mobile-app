@@ -13,8 +13,10 @@ import {
   updateWorkOrderNotes,
   updateWorkOrderContractor,
   updateWorkOrderFields,
+  addWorkOrderPhotos,
 } from '../util/data/workOrders';
 import { onSocketEvent } from '../util/socket';
+import { uploadPhotos } from '../util/uploads';
 import { storageKey } from '../util/storageKeys';
 import { todayString } from '../util/formatDate';
 import {
@@ -249,10 +251,12 @@ function RemoteStore(props) {
     );
   }
 
-  // the tenant's Report an Issue, request is { title, description, priority, tenancy_id }
-  // the Express API move: photos come with uploads in Phase 2, the preferred date isn't a server field
+  // the tenant's Report an Issue, request is { title, description, priority, tenancy_id, photos }
+  // the Express API move: the preferred date isn't a server field
+  // Phase 2: photos are { uri, mime_type }, they go up first and only then does the request get created
   // an owner's request also has property_id, unit_label, and tenant_user_id, since there's no tenancy to read them from
-  async function addWorkOrder(request) {
+  async function addWorkOrder(request, onProgress) {
+    const photo_keys = await uploadPhotos(request.photos || [], onProgress);
     if (!is_tenant) {
       return upsert(
         await createOwnerWorkOrder({
@@ -264,6 +268,7 @@ function RemoteStore(props) {
           tenant_user_id: request.tenant_user_id,
           contractor: request.contractor,
           estimate: request.estimate,
+          photo_keys: photo_keys,
         }),
       );
     }
@@ -272,8 +277,15 @@ function RemoteStore(props) {
       description: request.description,
       priority: request.priority,
       tenancy_id: request.tenancy_id,
+      photo_keys: photo_keys,
     });
     return upsert(api_order);
+  }
+
+  // Phase 2: owner or tenant, the photos go up one at a time, then their keys get added to the order
+  async function addOrderPhotos(order_id, photos, onProgress) {
+    const photo_keys = await uploadPhotos(photos, onProgress);
+    return upsert(await addWorkOrderPhotos(order_id, photo_keys));
   }
 
   // expenses stay on the phone (saved per account), they link to the server's orders by work_order_id
@@ -323,6 +335,7 @@ function RemoteStore(props) {
     // a reload with no spinner, for when a screen comes back into view
     reloadQuietly: () => loadOrders(true),
     ensureOrder,
+    addOrderPhotos,
     open_count: openCount(orders),
     active_count: activeCount(orders),
   };

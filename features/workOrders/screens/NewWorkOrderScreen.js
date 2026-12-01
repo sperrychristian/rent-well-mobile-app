@@ -126,6 +126,13 @@ function NewWorkOrderScreen(props) {
     props.navigation.goBack();
   }
 
+  // the form's one photo as the list real mode uploads, empty when there's none
+  function photoList(workOrderData) {
+    return workOrderData.photo_uri
+      ? [{ uri: workOrderData.photo_uri, mime_type: 'image/jpeg' }]
+      : [];
+  }
+
   // the form's clean data turned into what each mode's addWorkOrder expects
   function buildRequest(workOrderData) {
     const estimate =
@@ -138,6 +145,8 @@ function NewWorkOrderScreen(props) {
         // only needed when there's more than one rental to pick from
         tenancy_id: tenancies.length > 1 ? workOrderData.tenancy_id : undefined,
         preferred_date: workOrderData.preferred_date,
+        // Phase 2: the photo uploads first (util/uploads.js), the request carries its key
+        photos: photoList(workOrderData),
       };
     }
     if (owner_remote) {
@@ -151,6 +160,7 @@ function NewWorkOrderScreen(props) {
         contractor: workOrderData.contractor,
         estimate: estimate,
         preferred_date: workOrderData.preferred_date,
+        photos: photoList(workOrderData),
       };
     }
     // the demo tenant's version: it goes in the demo's shared list, so the landlord side sees it as Open
@@ -232,7 +242,10 @@ function NewWorkOrderScreen(props) {
       if (isEditing) {
         await updateWorkOrder(editedWorkOrderId, buildChanges(workOrderData));
       } else {
-        await addWorkOrder(buildRequest(workOrderData));
+        // real mode uploads the photo first and says how it's going
+        await addWorkOrder(buildRequest(workOrderData), (number, total) =>
+          setProgressText('Uploading photo ' + number + ' of ' + total + '...'),
+        );
       }
     } catch (error) {
       console.log('Could not save the work order', error.message);
@@ -290,7 +303,8 @@ function NewWorkOrderScreen(props) {
       // the server can't change a title or description after it's made, so a real edit shows them read only
       readOnlyText={is_remote && isEditing}
       // photos wait for Firebase Storage, so only the demo shows the photo picker
-      showPhotos={!is_remote}
+      // Phase 2: real mode uploads to the API now, so a new one can have a photo (an edit can't add one)
+      showPhotos={!is_remote || !isEditing}
       multiplePhotos={false}
       properties={properties}
       ownerProperties={owner_properties}

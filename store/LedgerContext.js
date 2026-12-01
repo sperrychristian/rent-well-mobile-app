@@ -19,6 +19,7 @@ import {
 import { getTenants, updateProperty as updatePropertyRequest } from '../util/data/tenants';
 import { ApiError } from '../util/apiHelpers';
 import { onSocketEvent } from '../util/socket';
+import { uploadPhoto } from '../util/uploads';
 import { storageKey } from '../util/storageKeys';
 import { todayString } from '../util/formatDate';
 import {
@@ -440,8 +441,9 @@ function RemoteLedgerStore(props) {
 
   // uploads the receipt photo first when there is one, the payment just carries its key
   // the Express API move: receipt photos go up with the uploads in Phase 2, until then none is sent
+  // Phase 2: the receipt photo uploads first when there is one, the payment just carries its key
   async function sendPayment(tenancy_id, fields, receipt, is_claim) {
-    const receipt_key = null;
+    const receipt_key = receipt ? await uploadPhoto(receipt) : null;
     const value = { ...fields, receipt_key: receipt_key };
     const api_payment = is_claim
       ? await claimPaymentRequest(toApiClaim(tenancy_id, value))

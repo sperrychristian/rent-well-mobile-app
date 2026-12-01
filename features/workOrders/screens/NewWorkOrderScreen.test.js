@@ -129,7 +129,8 @@ describe('a real landlord adds a work order', () => {
     // the Express API move: the API has no date field, so the date is back to the demo only
     expect(screen.queryByLabelText('Preferred date (optional)')).toBeNull();
     // photos wait for Firebase Storage, so the form has no photo picker
-    expect(screen.queryByText('Camera')).toBeNull();
+    // Phase 2: real mode uploads to the API, so a new work order has the picker again
+    expect(screen.getByText('Camera')).toBeTruthy();
     fireEvent.press(screen.getByLabelText('Maple Court'));
     fireEvent.press(screen.getByLabelText('Tara Tenant, 2B'));
     expect(screen.getByLabelText('Unit (optional)').props.value).toBe('2B');
@@ -151,6 +152,7 @@ describe('a real landlord adds a work order', () => {
       contractor: '',
       estimate: 150,
       preferred_date: '',
+      photos: [],
     });
     expect(screen.getByText("Not sent: Can't reach the server.")).toBeTruthy();
     expect(screen.getByLabelText('Title').props.value).toBe('Clean gutters');
@@ -256,6 +258,7 @@ describe('a real tenant reports an issue', () => {
       priority: 'Emergency',
       tenancy_id: undefined,
       preferred_date: '',
+      photos: [],
     });
     expect(screen.getByText('My requests list')).toBeTruthy();
   });

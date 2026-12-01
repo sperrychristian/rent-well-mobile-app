@@ -1789,6 +1789,42 @@ export function createFakeApi(seed, options) {
     return [200, { reminders: state.reminders[params.id] || [] }];
   });
 
+  // uploads: a signed url for the pretend PUT, and download urls for keys that are attached somewhere
+  route('POST', '/uploads/sign', ({ user, body }) => {
+    const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'];
+    if (!allowed.includes(body.contentType) || !(body.sizeBytes > 0) || body.sizeBytes > 10485760) {
+      fail(400, 'VALIDATION_ERROR', 'Request is invalid', [
+        { location: 'body', path: 'sizeBytes', message: 'File must be at most 10485760 bytes' },
+      ]);
+    }
+    const key = 'attachments/' + user.id + '/' + makeId('file') + '.jpg';
+    state.uploads = state.uploads || {};
+    state.uploads[key] = { size: body.sizeBytes, contentType: body.contentType };
+    return [
+      201,
+      {
+        key: key,
+        uploadUrl: test_api_url + '/uploads/local?key=' + encodeURIComponent(key),
+        method: 'PUT',
+        headers: { 'Content-Type': body.contentType },
+        expiresAt: new Date(Date.now() + 5 * 60000).toISOString(),
+      },
+    ];
+  });
+
+  route('GET', '/uploads/url', ({ query }) => {
+    if (!state.uploads || !state.uploads[query.key]) {
+      fail(404, 'NOT_FOUND');
+    }
+    return [
+      200,
+      {
+        url: 'https://files.rent-well.test/' + query.key,
+        expiresAt: new Date(Date.now() + 5 * 60000).toISOString(),
+      },
+    ];
+  });
+
   // push tokens
   route('POST', '/push-tokens', ({ user, body }) => {
     state.push_tokens = state.push_tokens.filter((item) => item.token !== body.token);

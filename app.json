@@ -63,6 +63,13 @@
           "configureAndroidBackup": true,
           "faceIDPermission": "Rent Well uses Face ID to unlock the app, only after you turn on Unlock with Face ID in Settings."
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Rent Well opens your photo library only when you pick a photo for a repair request, a message, or a receipt.",
+          "cameraPermission": "Rent Well uses the camera only when you take a photo for a repair request, a message, or a receipt."
+        }
       ]
     ],
     "backgroundColor": "#F7F3EC"

@@ -64,3 +64,16 @@ jest.mock('socket.io-client', () => ({
     auth: {},
   })),
 }));
+
+// Phase 2: the photo shrinking needs the native module, the tests get a copy that hands back the same photo
+jest.mock('expo-image-manipulator', () => ({
+  SaveFormat: { JPEG: 'jpeg', PNG: 'png' },
+  ImageManipulator: {
+    manipulate: jest.fn((uri) => ({
+      resize: jest.fn(),
+      renderAsync: jest.fn(async () => ({
+        saveAsync: jest.fn(async () => ({ uri: uri + '#small', width: 1600, height: 1200 })),
+      })),
+    })),
+  },
+}));

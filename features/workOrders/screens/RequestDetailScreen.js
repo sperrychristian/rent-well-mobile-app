@@ -195,7 +195,8 @@ function RequestDetailScreen(props) {
         </Card>
 
         {/* milestone 2: photos wait for Firebase Storage, so the Photos card is only in the demo */}
-        {!is_remote && (
+        {/* Phase 2: real mode has uploads on the API again, so the card shows in both modes */}
+        {
           <Card>
             <Text style={styles.heading}>Photos ({photo_total})</Text>
             {local_photo ? (
@@ -254,7 +255,7 @@ function RequestDetailScreen(props) {
               </Text>
             )}
           </Card>
-        )}
+        }
       </ScrollView>
       <ImageViewerModal url={viewer_url} onClose={() => setViewerUrl(null)} />
     </View>

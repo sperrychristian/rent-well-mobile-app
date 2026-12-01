@@ -155,7 +155,8 @@ function PaymentFormModal(props) {
       </Field>
 
       {/* receipt photos wait for Firebase Storage, so only the demo offers one */}
-      {ledger_store.is_demo ? (
+      {/* Phase 2: real mode uploads receipts to the API, so both modes offer one */}
+      {ledger_store.is_demo || ledger_store.mode === 'real' ? (
         <Field label="Receipt photo (optional)">
           <ReceiptPicker value={receipt} onChange={setReceipt} />
         </Field>

@@ -13,6 +13,7 @@ import {
   joinConversation,
   leaveConversation,
 } from '../util/socket';
+import { uploadPhoto, getAttachmentUrl, forgetAttachmentUrl as forgetUrl } from '../util/uploads';
 import { useAuth } from './AuthContext';
 import { useWorkOrders } from './WorkOrdersContext';
 import {
@@ -334,7 +335,15 @@ function MessagesStore(props) {
       return message;
     }
     // photos wait for Firebase Storage, so a real message is text only (the screen hides the photo button)
-    const message = await sendMessageRequest(conversation_id, my_user_id, body);
+    // Phase 2: a photo uploads first (util/uploads.js), then the message carries its key
+    const attachment_key = photo ? await uploadPhoto(photo) : null;
+    const message = await sendMessageRequest(
+      conversation_id,
+      my_user_id,
+      body,
+      null,
+      attachment_key,
+    );
     handleNewMessage(message);
     return message;
   }
@@ -396,11 +405,14 @@ function MessagesStore(props) {
   }
 
   // only demo messages have photos (straight from the phone), Firebase waits for Storage
+  // Phase 2: a real key is swapped for its short-lived url (cached until just before it runs out)
   async function attachmentUrl(key) {
-    return key;
+    return is_demo ? key : getAttachmentUrl(key);
   }
 
-  function forgetAttachmentUrl() {}
+  function forgetAttachmentUrl(key) {
+    forgetUrl(key);
+  }
 
   // step 1: opening a thread starts the 8 second check in real mode, step 2: each check reloads the inbox
   // quietly and tells the thread screen to fetch its newest messages (the 'resync' event)
@@ -487,7 +499,8 @@ function MessagesStore(props) {
     attachmentUrl,
     forgetAttachmentUrl,
     // photos only travel in the demo until Firebase Storage, the thread hides the photo button otherwise
-    can_attach_photos: is_demo,
+    // Phase 2: real mode uploads to the API, so both modes can send a photo
+    can_attach_photos: true,
     is_polling: () => !!poll_timer.current,
     openThread,
     closeThread,

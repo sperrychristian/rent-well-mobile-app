@@ -3,11 +3,13 @@ import { View, Image, Pressable, ActivityIndicator, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, FONTS, TYPE, SPACING, RADIUS } from '../constants/theme';
 import { themedStyles } from '../util/themedStyles';
+import { getAttachmentUrl, forgetAttachmentUrl } from '../util/uploads';
 
 // shows an uploaded photo from its key, the key gets swapped for a short-lived url first
 // props: attachment_key, style (size and corners), onPress (gets the url, optional)
 // milestone 2: there's no upload server anymore, so the key is the photo's own uri (demo photos stay on the
 // phone), Firebase records don't have photos until Storage is added
+// Phase 2: a key from the API (attachments/...) is swapped for its 5 minute url again, a phone uri is used as is
 function RemoteImage(props) {
   const [url, setUrl] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -16,7 +18,7 @@ function RemoteImage(props) {
 
   useEffect(() => {
     let active = true;
-    Promise.resolve(props.attachment_key)
+    getAttachmentUrl(props.attachment_key)
       .then((fresh_url) => {
         if (active) {
           setUrl(fresh_url || null);
@@ -35,6 +37,7 @@ function RemoteImage(props) {
 
   // an expired link is the usual reason a photo stops loading, so I throw it out and get a new one
   function retry() {
+    forgetAttachmentUrl(props.attachment_key);
     setUrl(null);
     setFailed(false);
     setAttempt((current) => current + 1);

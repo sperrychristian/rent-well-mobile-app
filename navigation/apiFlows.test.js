@@ -164,7 +164,8 @@ describe('work orders', () => {
     await go('NewWorkOrder');
     // the rental comes from the tenancy, and there's no photo picker until Firebase Storage
     expect(screen.getByText('123 Maple St, Unit 2')).toBeTruthy();
-    expect(screen.queryByText('Camera')).toBeNull();
+    // Phase 2: uploads are back, so the photo picker is there
+    expect(screen.getByText('Camera')).toBeTruthy();
     type('Title', 'Bathroom fan rattles');
     type('Description', 'The fan rattles loudly whenever it runs.');
     fireEvent.press(screen.getByLabelText('Low priority'));
@@ -264,7 +265,8 @@ describe('messages', () => {
     const landlord = await startAs('owner-taylor', firebase);
     await go('MessageThread', { conversationId: 'convo-sam' });
     // no photo button until Firebase Storage
-    expect(screen.queryByLabelText('Attach a photo')).toBeNull();
+    // Phase 2: uploads are back, so the photo button is there
+    expect(screen.getByLabelText('Attach a photo')).toBeTruthy();
     type('Message', 'The plumber is booked for Thursday.');
     await press(screen.getByLabelText('Send message'));
     await settle();
