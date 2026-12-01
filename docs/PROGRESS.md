@@ -75,6 +75,15 @@ after (the Firebase-only suites went, `util/api.test.js`, `util/auth.test.js`, `
   `docs/firebase-setup.md`, `util/data/{users,invites,records,pushId,mileage,documents,checklists,settings}.js`.
 - `scripts/testing/fakeApi.js` is the in-memory API the tests use. `util/socket.js` is the event bus so far.
 
+## Resume check (2026-12-01)
+
+- The spec is saved as `docs/BUILD_PROMPT.md` (the first session never wrote it to disk).
+- Phase 0 and 1 complete. Phase 2 had only its packages installed (`socket.io-client`,
+  `@react-native-community/netinfo`, `expo-image-manipulator`, uncommitted in package.json), no code.
+  Phases 3 to 7 not started.
+- Baseline before new work: 74 suites, 894 tests, lint 0 errors and the 5 known warnings, Prettier clean.
+- This session runs Phases 2 and 3 (decision 9).
+
 ## Phase 2: real-mode extras and hardening
 
-Not started.
+In progress.

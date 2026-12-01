@@ -58,3 +58,10 @@ have done instead. Newest at the bottom.
 - **Decision:** a 503 with no error body is `MAINTENANCE` with "down for a short update" words.
 - **Why:** that's what a load balancer sends during a deploy, and it's nicer than a generic error.
 - **Alternative:** treat it as any server error.
+
+## 9. Resumed session runs Phases 2 and 3
+
+- **Decision:** the resume prompt's "phases to run" was left as a placeholder, so this session runs the
+  next two incomplete phases (2 and 3), the prompt's own example.
+- **Why:** it's the default the prompt suggested, and it ends on a clean phase boundary.
+- **Alternative:** run one phase, or everything left.
