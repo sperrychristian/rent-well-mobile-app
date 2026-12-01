@@ -1913,6 +1913,9 @@ export function createFakeApi(seed, options) {
         fail(400, 'INVITE_INVALID', 'Invite invalid');
       }
     }
+    if (!pending.email) {
+      fail(400, 'EMAIL_REQUIRED', 'The provider gave no email');
+    }
     delete state.signup_tokens[body.signupToken];
     const user = createUser({
       role: body.role === 'tenant' ? 'tenant' : 'owner',
@@ -1927,12 +1930,11 @@ export function createFakeApi(seed, options) {
     } else {
       bundleOf(user.id);
     }
-    return [201, issueSession(user)];
+    return [200, issueSession(user)];
   });
 
-  route('GET', '/me/identities', ({ user }) => [
-    200,
-    {
+  function identitiesOf(user) {
+    return {
       hasPassword: !!user.password,
       identities: (state.identities[user.id] || []).map((item) => ({
         provider: item.provider,
@@ -1940,41 +1942,61 @@ export function createFakeApi(seed, options) {
         isPrivateEmail: item.isPrivateEmail,
         createdAt: item.createdAt,
       })),
-    },
-  ]);
-
-  function checkCurrentPassword(user, body) {
-    if (user.password && body.currentPassword !== user.password) {
-      fail(401, 'CURRENT_PASSWORD_INVALID', 'Current password is wrong');
-    }
+    };
   }
 
-  function linkIdentity(user, found) {
+  route('GET', '/me/identities', ({ user }) => [200, identitiesOf(user)]);
+
+  // the API's rules: no password needed when the provider's verified email is the account's own (an Apple
+  // relay address never is), otherwise a password account has to send it, a social-only one never does
+  function linkIdentity(user, found, body) {
+    const own_email =
+      !!found.email && !found.isPrivateEmail && found.email.toLowerCase() === user.email;
+    if (user.password && !own_email) {
+      if (!body.currentPassword) {
+        fail(400, 'PASSWORD_REQUIRED', 'Current password required');
+      }
+      if (body.currentPassword !== user.password) {
+        fail(403, 'INVALID_CURRENT_PASSWORD', 'Current password is wrong');
+      }
+    }
     const owner = identityOwner(found);
     if (owner && owner.id !== user.id) {
       fail(409, 'IDENTITY_IN_USE', 'Linked to another account');
     }
+    const existing = (state.identities[user.id] || []).find(
+      (item) => item.provider === found.provider,
+    );
+    if (existing && existing.sub !== found.sub) {
+      fail(409, 'PROVIDER_ALREADY_LINKED', 'A different account of that provider is linked');
+    }
     addIdentity(user.id, found);
-    return [201, { ok: true }];
+    return [200, identitiesOf(user)];
   }
 
-  route('POST', '/me/identities/google', ({ user, body }) => {
-    checkCurrentPassword(user, body);
-    return linkIdentity(user, parseGoogle(body.idToken));
-  });
+  route('POST', '/me/identities/google', ({ user, body }) =>
+    linkIdentity(user, parseGoogle(body.idToken), body),
+  );
 
   route('POST', '/me/identities/apple', ({ user, body }) => {
-    checkCurrentPassword(user, body);
-    return linkIdentity(user, parseApple(body));
+    const found = parseApple(body);
+    return linkIdentity(
+      user,
+      { ...found, isPrivateEmail: /privaterelay\.appleid\.com$/.test(found.email) },
+      body,
+    );
   });
 
   route('DELETE', '/me/identities/:provider', ({ user, params }) => {
     const mine = state.identities[user.id] || [];
+    if (!mine.some((item) => item.provider === params.provider)) {
+      fail(404, 'NOT_FOUND');
+    }
     if ((user.password ? 1 : 0) + mine.length <= 1) {
       fail(409, 'LAST_LOGIN_METHOD', 'Last login method');
     }
     state.identities[user.id] = mine.filter((item) => item.provider !== params.provider);
-    return [204];
+    return [200, identitiesOf(user)];
   });
 
   route('DELETE', '/me', ({ user }) => {
@@ -1984,11 +2006,32 @@ export function createFakeApi(seed, options) {
         fail(409, 'OWNER_HAS_ACTIVE_TENANCIES', 'Owner has active tenancies');
       }
       const unsettled = (state.ledgers[user.id] || []).some((ledger) =>
-        ledger.payments.some((payment) => ['pending', 'processing'].includes(payment.status)),
+        ledger.payments.some((payment) =>
+          ['pending_confirmation', 'pending', 'processing'].includes(payment.status),
+        ),
       );
       if (unsettled) {
         fail(409, 'UNSETTLED_PAYMENTS', 'Unsettled payments');
       }
+    }
+    if (user.role === 'tenant') {
+      const unsettled = (state.ledgers[user.ownerId] || []).some(
+        (ledger) =>
+          ledger.tenant_id === user.id &&
+          ledger.payments.some((payment) =>
+            ['pending_confirmation', 'pending', 'processing'].includes(payment.status),
+          ),
+      );
+      if (unsettled) {
+        fail(409, 'UNSETTLED_PAYMENTS', 'Unsettled payments');
+      }
+      // a tenant's active tenancies end today
+      bundleOf(user.ownerId).tenancies.forEach((tenancy) => {
+        if (tenancy.tenant_id === user.id && tenancy.status === 'active') {
+          tenancy.status = 'ended';
+          tenancy.ended_at = today();
+        }
+      });
     }
     user.deleted = true;
     delete state.identities[user.id];

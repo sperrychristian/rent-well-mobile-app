@@ -291,7 +291,7 @@ export function AuthProvider(props) {
   // an expired token clears it and sends the person back to Login with a line saying so
   async function completeSocialSignUp(fields) {
     if (!pending_social) {
-      throw new AuthError('SIGNUP_TOKEN_EXPIRED', 401);
+      throw new AuthError('SIGNUP_TOKEN_INVALID', 401);
     }
     try {
       const fresh = await completeSocialRequest({
@@ -301,7 +301,7 @@ export function AuthProvider(props) {
       setPendingSocial(null);
       return applySession(fresh);
     } catch (error) {
-      if (['SIGNUP_TOKEN_INVALID', 'SIGNUP_TOKEN_EXPIRED'].includes(error.code)) {
+      if (error.code === 'SIGNUP_TOKEN_INVALID') {
         setPendingSocial(null);
         setAuthNotice(error.message);
       }

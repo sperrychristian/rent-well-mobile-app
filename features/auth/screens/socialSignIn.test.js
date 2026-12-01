@@ -242,6 +242,26 @@ describe('Google', () => {
   });
 });
 
+describe('a social-only account', () => {
+  test('a password log in gets the normal wrong email or password words', async () => {
+    server.state.users['owner-jamie'].password = null;
+    server.state.identities['owner-jamie'] = [
+      {
+        provider: 'google',
+        sub: 'g-jamie@example.com',
+        email: 'jamie@example.com',
+        isPrivateEmail: false,
+      },
+    ];
+    await launch('Login');
+    type('Email', 'jamie@example.com');
+    type('Password', 'anything-at-all');
+    await press('Log In');
+    expect(screen.getAllByText("That email or password isn't right.").length).toBeGreaterThan(0);
+    expect(route()).toBe('Login');
+  });
+});
+
 describe('Apple', () => {
   test('the first sign in sends the name and email, and a Hide My Email address reads Hidden by Apple', async () => {
     Apple.signInAsync.mockResolvedValueOnce({
@@ -284,7 +304,7 @@ describe('Apple', () => {
 });
 
 describe('Settings', () => {
-  test('link Google after the password, then unlink it', async () => {
+  test('linking a Google account with another email asks for the password, then unlink it', async () => {
     google_next = { type: 'success', data: { idToken: 'google:taylor.work@example.com:Taylor' } };
     await signInAs(server, 'owner-taylor');
     await launch();
@@ -292,9 +312,18 @@ describe('Settings', () => {
     await settle();
     expect(screen.getByText('Sign-in methods')).toBeTruthy();
     await press('Link Google');
-    type('Current password', test_password);
-    await press('Continue to Google');
+    // the first try goes without it, the server says PASSWORD_REQUIRED, and the box shows
     expect(server.callsTo('POST', '/me/identities/google')[0].body).toEqual({
+      idToken: 'google:taylor.work@example.com:Taylor',
+    });
+    type('Current password', 'not-it');
+    await press('Confirm Password');
+    expect(screen.getByText("That password isn't right.")).toBeTruthy();
+    type('Current password', test_password);
+    await press('Confirm Password');
+    // the same Google answer went again, the sheet didn't show twice
+    expect(google.GoogleSignin.signIn).toHaveBeenCalledTimes(1);
+    expect(server.callsTo('POST', '/me/identities/google')[2].body).toEqual({
       idToken: 'google:taylor.work@example.com:Taylor',
       currentPassword: test_password,
     });
@@ -302,6 +331,20 @@ describe('Settings', () => {
     await press('Unlink Google');
     expect(server.callsTo('DELETE', '/me/identities/google')).toHaveLength(1);
     expect(screen.queryByText('taylor.work@example.com')).toBeNull();
+  });
+
+  test("a Google account with the account's own email links without a password", async () => {
+    google_next = { type: 'success', data: { idToken: 'google:taylor@example.com:Taylor' } };
+    await signInAs(server, 'owner-taylor');
+    await launch();
+    act(() => navigation_ref.navigate('Settings'));
+    await settle();
+    await press('Link Google');
+    expect(screen.queryByLabelText('Current password')).toBeNull();
+    // linked: the row now offers Unlink, after one request with no password
+    expect(screen.getByLabelText('Unlink Google')).toBeTruthy();
+    expect(server.callsTo('POST', '/me/identities/google')).toHaveLength(1);
+    expect(server.callsTo('POST', '/me/identities/google')[0].body.currentPassword).toBeUndefined();
   });
 
   test('a Google-only account cannot unlink its last way in, and has no password to change', async () => {

@@ -57,13 +57,11 @@ EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=<ios client id>
    identity tokens. If the API should revoke tokens on account deletion, it also needs a Sign in with Apple
    key (Key ID, Team ID, and the .p8 file). That's a server secret, never in this repo.
 
-## 6. rent-well-api: the routes Phase 3 expects
+## 6. rent-well-api: Google and Apple settings on the server
 
-The app calls these from the contract summary in `docs/BUILD_PROMPT.md`, the API doesn't have them yet:
-`POST /auth/google`, `POST /auth/apple`, `POST /auth/social/complete`, `GET /me/identities`,
-`POST /me/identities/google`, `POST /me/identities/apple`, `DELETE /me/identities/:provider`, `DELETE /me`.
-Until they exist, the buttons show (when the client ids are set) but answer with the server's not found
-message, so I leave the Google ids unset until the server side is done.
+The API has the Phase 3 routes now. Each provider answers `501 NOT_CONFIGURED` until the server has its
+settings (the Google client ids, the Apple bundle id and key), which its own docs list. Until then the
+app shows "That sign in option isn't set up on the server yet."
 
 ## 7. Social sign in needs a dev build
 

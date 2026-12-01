@@ -66,7 +66,7 @@ function FinishSetupScreen(props) {
       // App.js starts a fresh navigator on the new account's home once it's signed in
     } catch (error) {
       setBusy(false);
-      if (['SIGNUP_TOKEN_INVALID', 'SIGNUP_TOKEN_EXPIRED'].includes(error.code)) {
+      if (error.code === 'SIGNUP_TOKEN_INVALID') {
         props.navigation.replace('Login');
         return;
       }

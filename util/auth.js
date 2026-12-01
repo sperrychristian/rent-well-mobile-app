@@ -1,3 +1,5 @@
+// a password log in for an account that only signs in with Google or Apple gets the same generic 401
+// INVALID_CREDENTIALS as a wrong password (API.md), so it shows the normal wrong email or password words
 // assignment 12: sign up and log in with Firebase Authentication through its REST API, with plain fetch
 // this follows the lecture's util/auth.js: one authenticate(mode, email, password) and two small exports
 // that call it, createUser and login.
@@ -35,7 +37,8 @@ const auth_messages = {
     'You already have a Rent Well account with that email. Log in with your password, then link this sign in from Settings.',
   INVALID_ID_TOKEN: "That sign in couldn't be checked. Try again.",
   SIGNUP_TOKEN_INVALID: 'That sign up took too long and expired. Start again from Log In.',
-  SIGNUP_TOKEN_EXPIRED: 'That sign up took too long and expired. Start again from Log In.',
+  EMAIL_REQUIRED:
+    "That sign in didn't share an email, so there's nothing to make the account with. Try another way to sign in.",
   SOCIAL_NOT_CONFIGURED: "That sign in option isn't set up on the server yet. Use email for now.",
   UNKNOWN: 'Something went wrong signing in. Try again in a moment.',
 };

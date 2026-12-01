@@ -61,23 +61,24 @@ const friendly_messages = {
   TOKEN_INVALID: 'Your session ended. Please log in again.',
   SERVER_ERROR: 'Something went wrong on the server. Try again in a moment.',
   VALIDATION_ERROR: 'Check the form and try again.',
-  // Phase 3: sign-in methods and account deletion (the contract only promises a clear code, so these cover
-  // the likely names and anything else falls back to the server's own message)
+  // Phase 3: sign-in methods and account deletion, the codes from rent-well-api's API.md
   ACCOUNT_EXISTS:
     'You already have a Rent Well account with that email. Log in with your password, then link this sign in from Settings.',
   LAST_LOGIN_METHOD:
     "That's your only way to sign in, so it can't be removed. Link another one first.",
-  CURRENT_PASSWORD_INVALID: "That password isn't right.",
-  INVALID_PASSWORD: "That password isn't right.",
+  PASSWORD_REQUIRED: 'Enter your current password to link this sign in.',
+  INVALID_CURRENT_PASSWORD: "That password isn't right.",
   IDENTITY_IN_USE:
     'That Google or Apple account is already linked to a different Rent Well account.',
-  IDENTITY_ALREADY_LINKED: 'That sign in is already linked to your account.',
+  PROVIDER_ALREADY_LINKED:
+    'You already have a different account of that kind linked. Unlink it first, then link this one.',
+  EMAIL_REQUIRED:
+    "That sign in didn't share an email, so there's nothing to make the account with. Try another way to sign in.",
+  SIGNUP_TOKEN_INVALID: 'That sign up took too long and expired. Start again from Log In.',
   OWNER_HAS_ACTIVE_TENANCIES:
     'You still have tenants living in your properties. End their tenancies first, then delete your account.',
-  ACTIVE_TENANCIES:
-    'You still have tenants living in your properties. End their tenancies first, then delete your account.',
   UNSETTLED_PAYMENTS:
-    'Some payments are still in progress. Wait until they finish, then delete your account.',
+    "A payment is still waiting, either a tenant's claim to confirm or a bank payment that hasn't cleared. Try again once it's settled.",
   INVALID_ID_TOKEN: "That sign in couldn't be checked. Try again.",
 };
 

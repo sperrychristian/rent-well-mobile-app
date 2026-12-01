@@ -16,7 +16,9 @@ import {
   signInWithApple,
   isAppleCancel,
   displayEmail,
+  apple_user_key,
 } from '../../../util/appleAuth';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SPACING, TYPE } from '../../../constants/theme';
 import { themedStyles } from '../../../util/themedStyles';
 
@@ -31,8 +33,9 @@ export function methodCount(info) {
 }
 
 // Phase 3: Settings, Sign-in methods. Email shows whether there's a password, Google and Apple show the
-// linked address (a Hide My Email one reads "Hidden by Apple"), Link asks for the password first when the
-// account has one, and Unlink asks first and is off when it's the only way left to sign in
+// linked address (a Hide My Email one reads "Hidden by Apple"), Link tries without a password and only asks
+// for it when the server says PASSWORD_REQUIRED, and Unlink asks first and is off when it's the only way
+// left to sign in
 function SignInMethodsCard() {
   const [info, setInfo] = useState(null);
   const [status, setStatus] = useState('loading');
@@ -40,6 +43,8 @@ function SignInMethodsCard() {
   const [busy, setBusy] = useState(false);
   // the provider waiting for the password before it links, null when none is
   const [linking, setLinking] = useState(null);
+  // the Google or Apple answer from the first try, reused when the password comes so the sheet doesn't show twice
+  const [held, setHeld] = useState(null);
   const [password, setPassword] = useState('');
   const [apple_ok, setAppleOk] = useState(false);
   const google_ok = isGoogleAvailable();
@@ -70,36 +75,47 @@ function SignInMethodsCard() {
     return info ? info.identities.find((item) => item.provider === provider) || null : null;
   }
 
-  // step 1: the provider's own sheet, step 2: the API links it (with the password when there is one)
-  async function link(provider, current_password) {
+  // step 1: the provider's own sheet, step 2: the API links it, step 3: if the server wants the password,
+  // the box shows and the same credential goes again with it
+  async function sendLink(provider, credential, current_password) {
+    const next =
+      provider === 'google'
+        ? await linkGoogle(credential.idToken, current_password)
+        : await linkApple(credential, current_password);
+    setInfo(next);
+    setLinking(null);
+    setHeld(null);
+    setPassword('');
+  }
+
+  async function startLink(provider) {
     setBusy(true);
     setError('');
+    let credential = null;
     try {
-      if (provider === 'google') {
-        const google = await signInWithGoogle();
-        await linkGoogle(google.idToken, current_password);
-      } else {
-        const credential = await signInWithApple();
-        await linkApple(credential, current_password);
-      }
-      setLinking(null);
-      setPassword('');
-      await load();
+      credential = provider === 'google' ? await signInWithGoogle() : await signInWithApple();
+      await sendLink(provider, credential, null);
     } catch (link_error) {
-      if (!isGoogleCancel(link_error) && !isAppleCancel(link_error)) {
+      if (link_error && link_error.code === 'PASSWORD_REQUIRED' && credential) {
+        setHeld(credential);
+        setLinking(provider);
+        setPassword('');
+      } else if (!isGoogleCancel(link_error) && !isAppleCancel(link_error)) {
         setError(link_error.message);
       }
     }
     setBusy(false);
   }
 
-  function startLink(provider) {
-    if (info && info.has_password) {
-      setLinking(provider);
-      setPassword('');
-      return;
+  async function finishLink() {
+    setBusy(true);
+    setError('');
+    try {
+      await sendLink(linking, held, password);
+    } catch (link_error) {
+      setError(link_error.message);
     }
-    link(provider, null);
+    setBusy(false);
   }
 
   function confirmUnlink(provider) {
@@ -115,8 +131,11 @@ function SignInMethodsCard() {
             setBusy(true);
             setError('');
             try {
-              await unlinkIdentity(provider);
-              await load();
+              setInfo(await unlinkIdentity(provider));
+              // the launch check has nothing to ask Apple about anymore
+              if (provider === 'apple') {
+                AsyncStorage.removeItem(apple_user_key).catch(() => {});
+              }
             } catch (unlink_error) {
               setError(unlink_error.message);
             }
@@ -214,18 +233,25 @@ function SignInMethodsCard() {
             secure
             autoComplete="current-password"
             textContentType="password"
-            helperText={'So nobody else can add a way into your account.'}
+            helperText={
+              'To link ' +
+              provider_names[linking] +
+              ', so nobody else can add a way into your account.'
+            }
           />
           <Button
-            title={'Continue to ' + provider_names[linking]}
+            title="Confirm Password"
             disabled={busy || password === ''}
-            onPress={() => link(linking, password)}
+            onPress={finishLink}
           />
           <Button
             title="Cancel"
             variant="tertiary"
             disabled={busy}
-            onPress={() => setLinking(null)}
+            onPress={() => {
+              setLinking(null);
+              setHeld(null);
+            }}
           />
         </View>
       ) : null}

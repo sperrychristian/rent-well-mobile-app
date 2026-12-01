@@ -135,3 +135,21 @@ have done instead. Newest at the bottom.
   in `_<user id>` is removed, then the app opens on Welcome.
 - **Why:** hard to tap by mistake, and the App Store asks for in-app deletion.
 - **Alternative:** a separate screen. More navigation for one button.
+
+## 19. Phase 3 reconciled with the real API (replaces the guesses in 16)
+
+- **Decision:** rent-well-api now documents the Phase 3 routes (API.md, Sign in with Google and Apple), so
+  the app uses its real codes: `ACCOUNT_EXISTS`, `INVALID_ID_TOKEN`, `NOT_CONFIGURED` (501),
+  `SIGNUP_TOKEN_INVALID`, `EMAIL_REQUIRED`, `PASSWORD_REQUIRED`, `INVALID_CURRENT_PASSWORD`,
+  `IDENTITY_IN_USE`, `PROVIDER_ALREADY_LINKED`, `LAST_LOGIN_METHOD`, `OWNER_HAS_ACTIVE_TENANCIES`,
+  `UNSETTLED_PAYMENTS`. The guessed `SIGNUP_TOKEN_EXPIRED`, `CURRENT_PASSWORD_INVALID`,
+  `IDENTITY_ALREADY_LINKED`, and `ACTIVE_TENANCIES` are gone.
+- Linking now tries without a password and only asks on `400 PASSWORD_REQUIRED` (the server skips it when
+  the provider's verified email is the account's own), resending the same Google or Apple answer so the
+  sheet shows once. Link and unlink use the list the server sends back. `social/complete` is a 200.
+- A password log in for a Google or Apple only account gets the same generic 401 `INVALID_CREDENTIALS` as a
+  wrong password, so the app shows the normal "That email or password isn't right."
+- The delete confirmation now says what `DELETE /me` really does (photos deleted, messages and ledger rows
+  kept without the name, a tenant's rentals end today, a landlord's properties removed).
+- **Why:** API.md wins over the summary.
+- **Alternative:** none, this is just following the contract.

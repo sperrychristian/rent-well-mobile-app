@@ -8,10 +8,12 @@ import { deleteAccount } from '../../../util/data/identities';
 import { SPACING, TYPE } from '../../../constants/theme';
 import { themedStyles } from '../../../util/themedStyles';
 
+// what DELETE /me does, from API.md (the full policy is docs/data-retention.md in rent-well-api)
 export const delete_explanation =
-  'This deletes your Rent Well profile and signs you out on this phone. Records other people still need, ' +
-  'like rent payments and work orders on a landlord’s ledger, are kept without your name. ' +
-  'Sign in with Google or Apple is disconnected too. This can’t be undone.';
+  'This signs you out everywhere and deletes your account. Photos you uploaded are deleted, and Sign in ' +
+  'with Google or Apple is disconnected. Messages you sent stay in the other person\u2019s thread, and rent ' +
+  'charges and payments stay on the ledger without your name, because the other person needs them. ' +
+  'A tenant\u2019s rentals end today. A landlord\u2019s properties are removed. This can\u2019t be undone.';
 
 // Phase 3: Settings, Delete my account. It asks first and says what goes and what stays, then DELETE /me,
 // and on success everything on this phone for the account goes (AuthContext.forgetAccount)
