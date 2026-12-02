@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { View, Text, Image, Pressable, ScrollView, Alert, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { ImagePicker } from '../../../util/systemPickers';
+import { pickPhotos } from '../../../util/photoPicker';
 import PrimaryButton from '../../../components/PrimaryButton';
+import PermissionNotice from '../../../components/PermissionNotice';
 import { max_photos_per_upload } from '../utils/workOrderHelpers';
 import { COLORS, SPACING, TYPE, RADIUS } from '../../../constants/theme';
 import { themedStyles } from '../../../util/themedStyles';
@@ -19,6 +21,8 @@ function WorkOrderPhotos(props) {
   // I check the screen shape so the photo can shrink when it's wider than it is tall
   const { width, height } = useWindowDimensions();
   const is_landscape = width > height;
+  // assignment 14: why the camera or library is needed, shown under the buttons when it was turned down
+  const [notice, setNotice] = useState(null);
 
   // real mode keeps a list of photos, anything over 10 MB gets turned away
   function keepPhotos(assets) {
@@ -40,37 +44,39 @@ function WorkOrderPhotos(props) {
   }
 
   // I have to ask for camera permission before the camera can open
-  async function takePhoto() {
-    const permission = await ImagePicker.requestCameraPermissionsAsync();
-    if (!permission.granted) {
-      Alert.alert('Camera access needed', 'Allow camera access in settings to take a photo.');
+  // assignment 14: util/photoPicker.js asks right before each picker opens, a cancel does nothing,
+  // and a no shows the reason inline instead of an alert
+  function handlePicked(result) {
+    if (result.status === 'denied' || result.status === 'error') {
+      setNotice({
+        message: result.message,
+        show_settings: result.status === 'denied' && !result.can_ask_again,
+      });
       return;
     }
-    const result = await ImagePicker.launchCameraAsync({ quality: 0.7 });
-    if (!result.canceled) {
-      if (remote_form) {
-        keepPhotos(result.assets);
-      } else {
-        props.onChangePhotoUri(result.assets[0].uri);
-      }
+    setNotice(null);
+    if (result.status !== 'picked') {
+      return;
     }
+    if (remote_form) {
+      keepPhotos(result.assets);
+    } else {
+      props.onChangePhotoUri(result.assets[0].uri);
+    }
+  }
+
+  async function takePhoto() {
+    handlePicked(await pickPhotos('camera'));
   }
 
   async function choosePhoto() {
     // real mode can pick several at once, up to what's left of the 5
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 0.7,
-      allowsMultipleSelection: remote_form,
-      selectionLimit: remote_form ? max_photos_per_upload - photos.length : 1,
-    });
-    if (!result.canceled) {
-      if (remote_form) {
-        keepPhotos(result.assets);
-      } else {
-        props.onChangePhotoUri(result.assets[0].uri);
-      }
-    }
+    handlePicked(
+      await pickPhotos('library', {
+        allowsMultipleSelection: remote_form,
+        selectionLimit: remote_form ? max_photos_per_upload - photos.length : 1,
+      }),
+    );
   }
 
   return (
@@ -109,14 +115,14 @@ function WorkOrderPhotos(props) {
       {(!remote_form || photos.length < max_photos_per_upload) && (
         <View style={styles.button_row}>
           <PrimaryButton
-            title="Camera"
+            title="Take photo"
             icon="camera-outline"
             variant="secondary"
             onPress={takePhoto}
             style={styles.photo_button}
           />
           <PrimaryButton
-            title="Library"
+            title="Choose from library"
             icon="image-outline"
             variant="secondary"
             onPress={choosePhoto}
@@ -124,6 +130,12 @@ function WorkOrderPhotos(props) {
           />
         </View>
       )}
+      <PermissionNotice
+        message={notice ? notice.message : ''}
+        show_settings={notice ? notice.show_settings : false}
+        onDismiss={() => setNotice(null)}
+        testID="photo-permission-notice"
+      />
     </View>
   );
 }
@@ -152,12 +164,12 @@ const styles = themedStyles((COLORS) => ({
   preview_landscape: {
     height: 120,
   },
+  // assignment 14: stacked now, "Choose from library" doesn't fit next to "Take photo" on a small phone
   button_row: {
-    flexDirection: 'row',
     gap: SPACING.sm,
+    marginBottom: SPACING.sm,
   },
   photo_button: {
-    flex: 1,
     marginHorizontal: 0,
   },
   helper: {

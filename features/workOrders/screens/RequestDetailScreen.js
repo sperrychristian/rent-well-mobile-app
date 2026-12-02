@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { View, Text, ScrollView, ActivityIndicator, Alert, Image, Pressable } from 'react-native';
-import { ImagePicker } from '../../../util/systemPickers';
+import { pickPhotos } from '../../../util/photoPicker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Card from '../../../components/Card';
 import PrimaryButton from '../../../components/PrimaryButton';
 import ErrorState from '../../../components/ErrorState';
+import PermissionNotice from '../../../components/PermissionNotice';
 import RemoteImage from '../../../components/RemoteImage';
 import ImageViewerModal from '../../messages/components/ImageViewerModal';
 import { useWorkOrders } from '../../../store/WorkOrdersContext';
@@ -61,6 +62,8 @@ function RequestDetailScreen(props) {
   const [busy, setBusy] = useState(false);
   const [progress_text, setProgressText] = useState('');
   const [viewer_url, setViewerUrl] = useState(null);
+  // assignment 14: why the camera or library is needed, when it was turned down
+  const [photo_notice, setPhotoNotice] = useState(null);
 
   const has_order = !!order;
   // the context hands out a new function every render, so the effect reads the latest one from here
@@ -130,28 +133,29 @@ function RequestDetailScreen(props) {
   }
 
   // I have to ask for camera permission before the camera can open
-  async function takePhoto() {
-    const permission = await ImagePicker.requestCameraPermissionsAsync();
-    if (!permission.granted) {
-      Alert.alert('Camera access needed', 'Allow camera access in settings to take a photo.');
+  // assignment 14: util/photoPicker.js asks right before the picker, a cancel does nothing, a no shows why
+  function handlePicked(result) {
+    if (result.status === 'denied' || result.status === 'error') {
+      setPhotoNotice({
+        message: result.message,
+        show_settings: result.status === 'denied' && !result.can_ask_again,
+      });
       return;
     }
-    const result = await ImagePicker.launchCameraAsync({ quality: 0.7 });
-    if (!result.canceled) {
+    setPhotoNotice(null);
+    if (result.status === 'picked') {
       sendPhotos(result.assets);
     }
   }
 
+  async function takePhoto() {
+    handlePicked(await pickPhotos('camera'));
+  }
+
   async function choosePhotos() {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 0.7,
-      allowsMultipleSelection: true,
-      selectionLimit: room,
-    });
-    if (!result.canceled) {
-      sendPhotos(result.assets);
-    }
+    handlePicked(
+      await pickPhotos('library', { allowsMultipleSelection: true, selectionLimit: room }),
+    );
   }
 
   return (
@@ -232,14 +236,14 @@ function RequestDetailScreen(props) {
                 ) : (
                   <View style={styles.button_row}>
                     <PrimaryButton
-                      title="Camera"
+                      title="Take photo"
                       icon="camera-outline"
                       variant="secondary"
                       onPress={takePhoto}
                       style={styles.photo_button}
                     />
                     <PrimaryButton
-                      title="Library"
+                      title="Choose from library"
                       icon="image-outline"
                       variant="secondary"
                       onPress={choosePhotos}
@@ -247,6 +251,12 @@ function RequestDetailScreen(props) {
                     />
                   </View>
                 )}
+                <PermissionNotice
+                  message={photo_notice ? photo_notice.message : ''}
+                  show_settings={photo_notice ? photo_notice.show_settings : false}
+                  onDismiss={() => setPhotoNotice(null)}
+                  testID="photo-permission-notice"
+                />
               </View>
             )}
             {is_remote && order.status !== 'Open' && (
@@ -316,13 +326,13 @@ const styles = themedStyles((COLORS) => ({
     gap: SPACING.sm,
     marginTop: SPACING.md,
   },
+  // assignment 14: stacked now, "Choose from library" doesn't fit next to "Take photo" on a small phone
   button_row: {
-    flexDirection: 'row',
     gap: SPACING.sm,
     marginTop: SPACING.md,
+    marginBottom: SPACING.sm,
   },
   photo_button: {
-    flex: 1,
     marginHorizontal: 0,
   },
   // the request itself is the big thing at the top

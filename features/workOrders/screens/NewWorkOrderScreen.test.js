@@ -130,7 +130,7 @@ describe('a real landlord adds a work order', () => {
     expect(screen.queryByLabelText('Preferred date (optional)')).toBeNull();
     // photos wait for Firebase Storage, so the form has no photo picker
     // Phase 2: real mode uploads to the API, so a new work order has the picker again
-    expect(screen.getByText('Camera')).toBeTruthy();
+    expect(screen.getByText('Take photo')).toBeTruthy();
     fireEvent.press(screen.getByLabelText('Maple Court'));
     fireEvent.press(screen.getByLabelText('Tara Tenant, 2B'));
     expect(screen.getByLabelText('Unit (optional)').props.value).toBe('2B');

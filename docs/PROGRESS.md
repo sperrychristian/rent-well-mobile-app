@@ -228,3 +228,18 @@ every app state, and dark mode on a phone are all on the iPhone checklist.
 ## Next session
 
 Nothing left in the spec. Next is the human list in `docs/MANUAL_STEPS.md` and the iPhone checklist.
+
+## Assignment 14: native device features (2026-12-02, in progress)
+
+Two features, both on real app data, both in the demo offline:
+
+- A: camera and photo library (expo-image-picker) on the work order form and the tenant's request screen.
+- B: location and maps (expo-location, react-native-maps): pin a property from the property form, the
+  Properties Map screen, and a small map on Property Overview.
+
+Log:
+
+1. Feature A: `util/photoPicker.js` (asks right before the picker, quiet cancel, a plain result for denied or a
+   camera that can't open), `components/PermissionNotice.js` (the inline reason with Open Settings when the
+   phone won't ask again), the buttons are "Take photo" and "Choose from library" in `WorkOrderPhotos` and
+   `RequestDetailScreen`. Committed.

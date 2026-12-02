@@ -165,7 +165,7 @@ describe('work orders', () => {
     // the rental comes from the tenancy, and there's no photo picker until Firebase Storage
     expect(screen.getByText('123 Maple St, Unit 2')).toBeTruthy();
     // Phase 2: uploads are back, so the photo picker is there
-    expect(screen.getByText('Camera')).toBeTruthy();
+    expect(screen.getByText('Take photo')).toBeTruthy();
     type('Title', 'Bathroom fan rattles');
     type('Description', 'The fan rattles loudly whenever it runs.');
     fireEvent.press(screen.getByLabelText('Low priority'));
