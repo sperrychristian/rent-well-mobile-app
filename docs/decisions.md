@@ -262,3 +262,42 @@ have done instead. Newest at the bottom.
   switch. The server also ignores the payments switch for those (and for payout failures).
 - **Why:** the spec and the API both say they can't be turned off.
 - **Alternative:** a disabled switch. Looks broken.
+
+## 34. Sentry without its config plugin
+
+- **Decision:** `@sentry/react-native` is installed and starts only when `EXPO_PUBLIC_SENTRY_DSN` is set,
+  with no default PII, no breadcrumbs, no screenshots, and a `beforeSend` that keeps only the account id
+  and blanks emails, tokens, and names. The Sentry config plugin (source map upload) isn't added.
+- **Why:** the plugin needs a Sentry auth token at build time, which is a secret, and a build without one
+  can fail. Crashes still arrive, just with minified stack traces.
+- **Alternative:** add the plugin and a `SENTRY_AUTH_TOKEN` EAS secret later (docs/MANUAL_STEPS.md).
+
+## 35. Build numbers live on EAS
+
+- **Decision:** `eas.json` uses `appVersionSource: remote`, and production has `autoIncrement`. The
+  `buildNumber` and `versionCode` in `app.json` are only starting values.
+- **Why:** the config is dynamic (`app.config.js`), so EAS can't write a new number back into a file.
+- **Alternative:** local version source and bumping by hand.
+
+## 36. Placeholders in config, never guesses
+
+- **Decision:** the bundle identifier is `com.rentwell.app`, the EAS project id is
+  `REPLACE_WITH_EAS_PROJECT_ID`, the API addresses and Google ids in `eas.json` start with `REPLACE`, and
+  `ascAppId` is a placeholder. Push and updates stay off while the project id is a placeholder.
+- **Why:** I don't have the real values, and a wrong real-looking value is worse than an obvious placeholder.
+- **Alternative:** leave the fields out. Then nothing reminds me to fill them in.
+
+## 37. Runtime version follows the app version
+
+- **Decision:** `runtimeVersion: { policy: 'appVersion' }`, with one channel per build profile
+  (development, preview, production).
+- **Why:** the simplest policy, an update only reaches builds of the same version. I bump `version` on every
+  native change.
+- **Alternative:** `fingerprint`, automatic but harder to reason about.
+
+## 38. `author` removed from app.json
+
+- **Decision:** the `author` field is gone because the Expo config schema doesn't allow it (expo-doctor
+  failed on it). The SDK 57 patch versions were also brought in line with `npx expo install --fix`.
+- **Why:** a clean expo-doctor before the first EAS build.
+- **Alternative:** ignore the warning.

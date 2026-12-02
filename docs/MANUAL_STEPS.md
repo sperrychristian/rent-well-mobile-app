@@ -108,3 +108,24 @@ STRIPE_CHECKOUT_RETURN_URL=rentwell://payments/checkout
 4. To test on the iPhone: sign in, tap Turn On, then Settings, Notifications, Send test notification. Then
    try a message from the other role with the app open, in the background, and closed.
 
+## 10. Release setup (details in docs/release.md)
+
+1. Apple Developer Program enrollment, then my own bundle identifier in `app.json` in place of
+   `com.rentwell.app` (both `ios.bundleIdentifier` and `android.package`). Use the same id for the Google iOS
+   client id (step 4) and the API's Apple audience (step 6).
+2. App Store Connect: make the app record, put its Apple ID number in `eas.json` as `ascAppId`.
+3. Expo: `npx eas-cli@latest login`, then `npx eas-cli@latest init`, and put the project id in `app.json`
+   (`extra.eas.projectId`).
+4. Fill in `eas.json`: the staging and production API addresses and the two Google client ids.
+5. Register my iPhone (`npx eas-cli@latest device:create`) and build the dev client
+   (`npx eas-cli@latest build --profile development --platform ios`). Say yes to the push key.
+6. Optional: a Sentry project, its DSN as `EXPO_PUBLIC_SENTRY_DSN` in the profiles. Readable stack traces
+   later need the Sentry config plugin and a `SENTRY_AUTH_TOKEN` EAS secret (never in git).
+
+## 11. App Store submission (details in docs/app-store.md)
+
+1. Replace the template text on the API's `/privacy`, `/terms`, and `/support` pages and have it reviewed.
+2. Answer App Privacy from the table in `docs/app-store.md`, after checking it.
+3. Seed a reviewer landlord and tenant, put their credentials only in App Store Connect.
+4. Screenshots, age rating, review notes, then submit.
+

@@ -3,13 +3,17 @@
     "name": "Rent Well",
     "slug": "rent-well-mobile",
     "description": "Property management for small landlords and their tenants: work orders, rent and payments, leases, expenses, and messages.",
-    "author": "Christian Sperry",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/hearth-icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
+      "bundleIdentifier": "com.rentwell.app",
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
       "infoPlist": {
         "NSCalendarsUsageDescription": "Rent Well adds rent due dates, lease ends, and repair dates to your calendar, only when you tap Add to my calendar.",
         "NSCalendarsFullAccessUsageDescription": "Rent Well adds rent due dates, lease ends, and repair dates to your calendar, only when you tap Add to my calendar.",
@@ -18,6 +22,8 @@
       "usesAppleSignIn": true
     },
     "android": {
+      "package": "com.rentwell.app",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#F7F3EC",
         "foregroundImage": "./assets/hearth-adaptive-foreground.png",
@@ -78,9 +84,19 @@
         {
           "color": "#2F5D4A"
         }
-      ]
+      ],
+      "expo-updates",
+      "expo-dev-client"
     ],
     "backgroundColor": "#F7F3EC",
-    "scheme": "rentwell"
+    "scheme": "rentwell",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "REPLACE_WITH_EAS_PROJECT_ID"
+      }
+    }
   }
 }

@@ -184,6 +184,22 @@ Tests: 80 suites and 959 tests before, 81 suites and 976 tests after.
 To check on a phone (not verified here): the explanation and the system prompt, a test push, a push in the
 foreground, background, and cold start, a tap while signed out, the badge, and the switches.
 
+## Phase 6: release engineering (done)
+
+Tests: 81 suites and 976 tests before, 82 suites and 983 tests after. `npx expo-doctor` passes 21 of 21,
+and `npx expo export --platform ios` bundles.
+
+- `eas.json`: development (dev client, internal), development-simulator, preview (internal, staging API),
+  production (production API, autoIncrement), one channel each, and an iOS submit profile. Remote build
+  numbers.
+- `app.json`: bundle id placeholder `com.rentwell.app`, buildNumber, Android package, non-exempt encryption
+  false, `runtimeVersion` from the app version, `extra.eas.projectId` placeholder, `expo-updates` and
+  `expo-dev-client` plugins, `author` removed (schema). `app.config.js` adds the updates URL once the
+  project id is real.
+- `util/crashReporting.js`: Sentry behind `EXPO_PUBLIC_SENTRY_DSN`, scrubbed, the error boundary reports to it.
+- `docs/release.md` and `docs/app-store.md` (needs my review). Tests: `util/release.test.js`.
+- Installed: `expo-dev-client`, `expo-updates`, `@sentry/react-native`, and SDK patch updates.
+
 ## Next session
 
-Phase 6 (EAS) and Phase 7 (docs and audit). The spec is in `docs/BUILD_PROMPT.md`.
+Phase 7 (docs and audit). The spec is in `docs/BUILD_PROMPT.md`.

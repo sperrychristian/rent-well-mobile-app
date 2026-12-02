@@ -109,3 +109,10 @@ jest.mock('expo-notifications', () => ({
   AndroidImportance: { HIGH: 4 },
   IosAuthorizationStatus: { NOT_DETERMINED: 0, DENIED: 1, AUTHORIZED: 2, PROVISIONAL: 3 },
 }));
+
+// Phase 6: Sentry's native side isn't in the tests, util/crashReporting.test.js checks the calls
+jest.mock('@sentry/react-native', () => ({
+  init: jest.fn(),
+  captureException: jest.fn(),
+  setUser: jest.fn(),
+}));

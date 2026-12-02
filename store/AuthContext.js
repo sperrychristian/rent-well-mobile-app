@@ -37,6 +37,7 @@ import {
 import { resetTo } from '../util/navigationRef';
 import { runLogoutTasks, addLogoutTask } from '../util/logoutTasks';
 import { updateSocketToken } from '../util/socket';
+import { setCrashUser } from '../util/crashReporting';
 
 const AuthContext = createContext(null);
 
@@ -74,6 +75,8 @@ export function AuthProvider(props) {
     session_ref.current = next;
     setAuthToken(next.accessToken, next.expiresAt);
     setSessionUser(next.user);
+    // Phase 6: a crash report only carries the account id
+    setCrashUser(next.user.id);
     setSession(next);
     setUser(next.user);
     setStatus('signed_in');
@@ -93,6 +96,7 @@ export function AuthProvider(props) {
     session_ref.current = null;
     clearAuthToken();
     setSessionUser(null);
+    setCrashUser(null);
     setSession(null);
     setUser(null);
     setStatus('signed_out');

@@ -52,6 +52,7 @@ import TenantLeaseScreen from './features/tenants/screens/TenantLeaseScreen';
 import SearchScreen from './features/search/screens/SearchScreen';
 import NotificationsScreen from './features/notifications/screens/NotificationsScreen';
 import PushManager from './features/notifications/components/PushManager';
+import { startCrashReporting, reportCrash } from './util/crashReporting';
 import CalendarScreen from './features/calendar/screens/CalendarScreen';
 import { navigation_ref } from './util/navigationRef';
 import {
@@ -99,6 +100,9 @@ const Tab = createBottomTabNavigator();
 if (!__DEV__) {
   console.log = () => {};
 }
+
+// Phase 6: Sentry crash reports, only when EXPO_PUBLIC_SENTRY_DSN is set, with personal details scrubbed
+startCrashReporting();
 
 // the Express API move: a release build with no https API address stops here with the reason,
 // instead of opening and failing on every request (a dev build can use http on my own wifi)
@@ -567,7 +571,7 @@ function AppContent() {
     // the drawer's swipe needs the gesture handler's root around everything
     <GestureHandlerRootView style={[styles.root, { backgroundColor: theme.colors.background }]}>
       {/* Phase 2: anything that throws while drawing shows a friendly screen with Try Again */}
-      <ErrorBoundary>
+      <ErrorBoundary onError={reportCrash}>
         <AuthProvider>
           {/* light clock and battery icons, the app is navy */}
           {/* the fintech pass made the app light again, so the clock and battery are dark now */}
