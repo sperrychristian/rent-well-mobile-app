@@ -55,7 +55,8 @@ Settings, because the phone can still ask again next time.
 
 - [ ] `git status` is clean and `git ls-files | grep -E '(^|/)\.env$'` prints nothing (only `.env.example`
       is tracked, and it has placeholders).
-- [ ] `git grep -nE 'sk_(live|test)_|whsec_|rk_live_'` prints nothing.
+- [ ] `git grep -nE 'sk_(live|test)_[A-Za-z0-9]{8}|whsec_[A-Za-z0-9]{8}|rk_live_[A-Za-z0-9]{8}'`
+      prints nothing (the pattern needs real key characters, so this line doesn't match itself).
 - [ ] `npm test` passes (1040 tests in 89 suites when this was written).
 - [ ] `npm run lint` shows no new errors (2 older errors in PushManager and NotificationsScreen were there
       before this assignment).
