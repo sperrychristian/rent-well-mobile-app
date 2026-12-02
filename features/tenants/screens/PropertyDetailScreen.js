@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Text, ScrollView } from 'react-native';
+import { Text, ScrollView, View, Platform } from 'react-native';
+import MapView, { Marker } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Card from '../../../components/Card';
 import PrimaryButton from '../../../components/PrimaryButton';
@@ -7,10 +8,11 @@ import { useTenants } from '../../../store/TenantsContext';
 import { useLedger } from '../../../store/LedgerContext';
 import InstructionsModal from '../../payments/components/InstructionsModal';
 import { useToast } from '../../../components/ui/Toast';
-import { SPACING, TYPE, SIZES } from '../../../constants/theme';
+import { COLORS, SPACING, TYPE, SIZES, RADIUS } from '../../../constants/theme';
 import { themedStyles } from '../../../util/themedStyles';
 import { useRefreshOnFocus } from '../../../navigation/useRefreshOnFocus';
 import { withDataScreen } from '../../../components/ui/DataScreen';
+import { coordinatesOf, coordinateLabel } from '../utils/propertyLocation';
 
 // stub for the assignment: it gets only the property's id and looks the property up in the shared tenants data
 // (the demo's local copy or the server's), and if it isn't there it just shows the id instead of crashing
@@ -29,6 +31,8 @@ function PropertyDetailScreen(props) {
   const instructions =
     from_ledger !== undefined ? from_ledger : (property && property.payment_instructions) || '';
   const [editing_instructions, setEditingInstructions] = useState(false);
+  // assignment 14: where it is, null until the owner pins it in the property form
+  const spot = coordinatesOf(property);
 
   async function saveInstructions(text) {
     await ledger_store.setPaymentInstructions(property_id, text);
@@ -64,6 +68,45 @@ function PropertyDetailScreen(props) {
         )}
         <Text style={styles.detail}>Property ID: {property_id || 'none'}</Text>
       </Card>
+
+      {/* assignment 14: a small still map with one pin, the full map is Properties Map */}
+      {property ? (
+        <Card>
+          <Text style={styles.heading}>Location</Text>
+          {spot ? (
+            <>
+              <View style={styles.map_frame}>
+                <MapView
+                  style={styles.map}
+                  initialRegion={{ ...spot, latitudeDelta: 0.008, longitudeDelta: 0.008 }}
+                  scrollEnabled={false}
+                  zoomEnabled={false}
+                  rotateEnabled={false}
+                  pitchEnabled={false}
+                  liteMode={Platform.OS === 'android'}
+                  accessibilityLabel={'Map showing ' + property.name}
+                  testID="property-map"
+                >
+                  <Marker coordinate={spot} title={property.name} pinColor={COLORS.cta} />
+                </MapView>
+              </View>
+              <Text style={styles.detail}>{'Pinned at ' + coordinateLabel(spot)}</Text>
+              <PrimaryButton
+                title="Properties Map"
+                icon="map-outline"
+                variant="secondary"
+                onPress={() => props.navigation.navigate('PropertiesMap')}
+                style={styles.instructions_button}
+              />
+            </>
+          ) : (
+            <Text style={styles.detail}>
+              Not on the map yet. Edit it on Properties and tap Use my current location or Find
+              address on map.
+            </Text>
+          )}
+        </Card>
+      ) : null}
 
       {property ? (
         <Card>
@@ -147,6 +190,14 @@ const styles = themedStyles((COLORS) => ({
     ...TYPE.body_small,
     color: COLORS.text_muted,
     marginTop: SPACING.xs,
+  },
+  map_frame: {
+    height: 160,
+    borderRadius: RADIUS.md,
+    overflow: 'hidden',
+  },
+  map: {
+    flex: 1,
   },
   instructions_button: {
     marginHorizontal: 0,

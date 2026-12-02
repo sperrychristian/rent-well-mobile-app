@@ -37,6 +37,7 @@ flowchart LR
     TenantDetail["Tenant Profile"]
     TenantLease["Lease and Documents"]
     PropertyDetail["Property Overview (stub)"]
+    PropertiesMap["Map of Your Properties"]
     InviteTenant["Invite a New Tenant"]
     ChecklistDetail["Checklist"]
     YearEndReport["Year-End Tax Report"]
@@ -103,8 +104,12 @@ flowchart LR
   Leases -->|tenancyId| TenantLease
   Leases --> Tenants
   Properties -->|propertyId| PropertyDetail
+  Properties -->|header: Properties Map| PropertiesMap
   PropertyDetail -->|propertyId| Tenants
   PropertyDetail -->|propertyId| WorkOrders
+  PropertyDetail --> PropertiesMap
+  PropertiesMap -->|propertyId| PropertyDetail
+  PropertiesMap --> Properties
   Checklist -->|checklistId| ChecklistDetail
   ChecklistDetail -->|checklistId| ChecklistDetail
   Expenses --> Mileage

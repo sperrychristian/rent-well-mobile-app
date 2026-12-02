@@ -295,7 +295,11 @@ export const navigation_map = {
     file: 'features/tenants/screens/PropertiesScreen.js',
     status: 'built',
     params: [],
-    edges: [{ to: 'PropertyDetail', param: 'propertyId', via: 'list item', label: 'a property' }],
+    edges: [
+      { to: 'PropertyDetail', param: 'propertyId', via: 'list item', label: 'a property' },
+      // assignment 14: the map button in the header and under Add Property
+      { to: 'PropertiesMap', param: null, via: 'header', label: 'Properties Map' },
+    ],
     place: 'drawer',
     nav_label: 'Properties',
     nav_icon: 'business-outline',
@@ -311,6 +315,22 @@ export const navigation_map = {
     edges: [
       { to: 'Tenants', param: 'propertyId', via: 'button', label: 'Tenants here' },
       { to: 'WorkOrders', param: 'propertyId', via: 'button', label: 'Work orders here' },
+      { to: 'PropertiesMap', param: null, via: 'button', label: 'Properties Map' },
+    ],
+    place: 'drill',
+  },
+  // assignment 14: a pin per property with a location, a pin's card opens the property
+  PropertiesMap: {
+    title: 'Map of Your Properties',
+    role: 'owner',
+    reachable_in: ['owner', 'demo_owner'],
+    feature: 'tenants',
+    file: 'features/tenants/screens/PropertiesMapScreen.js',
+    status: 'built',
+    params: [],
+    edges: [
+      { to: 'PropertyDetail', param: 'propertyId', via: 'card', label: 'Open Property' },
+      { to: 'Properties', param: null, via: 'button', label: 'Go to Properties (empty)' },
     ],
     place: 'drill',
   },

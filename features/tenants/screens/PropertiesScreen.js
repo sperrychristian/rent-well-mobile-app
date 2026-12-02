@@ -21,6 +21,7 @@ import { list_styles } from '../../../components/ui/listStyles';
 import EmptyState from '../../../components/ui/EmptyState';
 import SkeletonList from '../../../components/ui/Skeleton';
 import { themedStyles } from '../../../util/themedStyles';
+import { coordinatesOf, coordinateFields, sameCoordinates } from '../utils/propertyLocation';
 import { useRefreshOnFocus } from '../../../navigation/useRefreshOnFocus';
 
 // the owner's properties: add, rename, change the address, or delete one nobody uses anymore
@@ -50,16 +51,24 @@ function PropertiesScreen(props) {
   // the header's Add button opens the same form as the Add Property button, so it's set here where the form lives
   useLayoutEffect(() => {
     props.navigation.setOptions({
+      // assignment 14: the map sits next to Add, it shows every property that has a location
       headerRight: () => (
-        <HeaderIconButton
-          icon="add-circle-outline"
-          label="Add a property"
-          onPress={() => {
-            setFormKey((current) => current + 1);
-            setEditing(null);
-            setFormOpen(true);
-          }}
-        />
+        <View style={styles.header_buttons}>
+          <HeaderIconButton
+            icon="map-outline"
+            label="Properties map"
+            onPress={() => props.navigation.navigate('PropertiesMap')}
+          />
+          <HeaderIconButton
+            icon="add-circle-outline"
+            label="Add a property"
+            onPress={() => {
+              setFormKey((current) => current + 1);
+              setEditing(null);
+              setFormOpen(true);
+            }}
+          />
+        </View>
       ),
     });
   }, [props.navigation]);
@@ -72,12 +81,21 @@ function PropertiesScreen(props) {
 
   // the payment instructions go through the ledger store (PATCH /properties/:id with paymentInstructions in
   // real mode, the demo's own copy in the demo), and only when they changed
-  async function saveProperty(name, address, instructions) {
+  // assignment 14: coordinates is the form's pin, { latitude, longitude } or null, sent only when it changed
+  async function saveProperty(name, address, instructions, coordinates) {
     let property_id = editing ? editing.id : null;
     if (editing) {
-      await updateProperty(editing.id, { name: name, address: address });
+      const fields = { name: name, address: address };
+      if (!sameCoordinates(coordinatesOf(editing), coordinatesOf(coordinates))) {
+        Object.assign(fields, coordinateFields(coordinates));
+      }
+      await updateProperty(editing.id, fields);
     } else {
-      const added = await addProperty(name, address);
+      const added = await addProperty(
+        name,
+        address,
+        coordinatesOf(coordinates) ? coordinateFields(coordinates) : null,
+      );
       property_id = added ? added.id : null;
     }
     if (property_id && instructions !== instructionsFor(editing)) {
@@ -208,6 +226,15 @@ function PropertiesScreen(props) {
         onPress={() => openForm(null)}
         style={styles.add_button}
       />
+      {properties.length > 0 ? (
+        <PrimaryButton
+          title="Properties Map"
+          icon="map-outline"
+          variant="secondary"
+          onPress={() => props.navigation.navigate('PropertiesMap')}
+          style={styles.add_button}
+        />
+      ) : null}
       {error_message && properties.length > 0 ? (
         <View style={styles.offline_banner}>
           <Text style={styles.offline_text}>
@@ -240,6 +267,9 @@ const styles = themedStyles((COLORS) => ({
     width: '100%',
     maxWidth: SIZES.content_max_width + 160,
     alignSelf: 'center',
+  },
+  header_buttons: {
+    flexDirection: 'row',
   },
   add_button: {
     marginHorizontal: 0,

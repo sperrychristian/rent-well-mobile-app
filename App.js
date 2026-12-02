@@ -48,6 +48,7 @@ import { ToastProvider } from './components/ui/Toast';
 import { AppLockProvider } from './store/AppLockContext';
 import SettingsScreen from './features/settings/screens/SettingsScreen';
 import PropertyDetailScreen from './features/tenants/screens/PropertyDetailScreen';
+import PropertiesMapScreen from './features/tenants/screens/PropertiesMapScreen';
 import TenantLeaseScreen from './features/tenants/screens/TenantLeaseScreen';
 import SearchScreen from './features/search/screens/SearchScreen';
 import NotificationsScreen from './features/notifications/screens/NotificationsScreen';
@@ -462,6 +463,12 @@ function AppNavigator() {
                     name="PropertyDetail"
                     component={PropertyDetailScreen}
                     options={optionsFor('PropertyDetail')}
+                  />
+                  {/* assignment 14: every property with a location, one pin each */}
+                  <Stack.Screen
+                    name="PropertiesMap"
+                    component={PropertiesMapScreen}
+                    options={optionsFor('PropertiesMap')}
                   />
                   {/* one tenancy's rent ledger, the header's add button is set by the screen since the form lives there */}
                   <Stack.Screen

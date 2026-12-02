@@ -142,6 +142,16 @@ export const screen_coverage = {
     full: true,
     test: { account: 'owner-taylor', params: { propertyId: 'prop-maple' } },
   },
+  // assignment 14
+  PropertiesMap: {
+    reads: ['tenants'],
+    writes: '',
+    loading: 'spinner',
+    error: 'error with Try Again',
+    empty: 'no properties with a location, with Go to Properties',
+    full: true,
+    test: { account: 'owner-taylor', empty_account: 'owner-jamie' },
+  },
   InviteTenant: {
     reads: ['tenants'],
     writes: 'invites, properties',

@@ -23,6 +23,7 @@ export { default as PaymentsScreen } from '../features/payments/screens/Payments
 export { default as ProfitScreen } from '../features/profit/screens/ProfitScreen';
 export { default as PropertiesScreen } from '../features/tenants/screens/PropertiesScreen';
 export { default as PropertyDetailScreen } from '../features/tenants/screens/PropertyDetailScreen';
+export { default as PropertiesMapScreen } from '../features/tenants/screens/PropertiesMapScreen';
 export { default as RegisterOwnerScreen } from '../features/auth/screens/RegisterOwnerScreen';
 export { default as RegisterTenantScreen } from '../features/auth/screens/RegisterTenantScreen';
 export { default as FinishSetupScreen } from '../features/auth/screens/FinishSetupScreen';

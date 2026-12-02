@@ -250,3 +250,9 @@ Log:
    clears), the fake API, and three seeded demo properties in Springfield, IL (9 Birch Ln is new and vacant).
    app.json: the three iOS strings and the expo-location plugin with only "when in use" (no background).
    Committed.
+3. Feature B screens: the property form's location part (Use my current location, Find address on map,
+   Remove location, a quiet geocode try on save), `PropertiesMapScreen` (route `PropertiesMap`, owner drill,
+   pins, a card with Open Property, empty state, the blue dot only when location was already allowed), a small
+   map on Property Overview, the map button in the Properties header and under Add Property, the navigation
+   map, coverage matrix, screens index, and the diagram. Tests: `PropertyFormModal.test.js`,
+   `navigation/deviceFeatures.test.js`. Committed.

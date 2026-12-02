@@ -4,6 +4,14 @@ import { Modal, View, Text, ScrollView, KeyboardAvoidingView, Platform } from 'r
 import Card from '../../../components/ui/ModalCard';
 import PrimaryButton from '../../../components/PrimaryButton';
 import TextField from '../../../components/TextField';
+import PermissionNotice from '../../../components/PermissionNotice';
+import { coordinatesOf, coordinateLabel } from '../utils/propertyLocation';
+import {
+  currentCoordinates,
+  addressAt,
+  coordinatesForAddress,
+  location_messages,
+} from '../utils/deviceLocation';
 import { SPACING, TYPE, SIZES } from '../../../constants/theme';
 import { useReduceMotion } from '../../../components/ui/useReduceMotion';
 import { themedStyles } from '../../../util/themedStyles';
@@ -13,6 +21,8 @@ import { themedStyles } from '../../../util/themedStyles';
 // the real-backend pass: it also edits the payment instructions tenants see (props.instructions is the
 // current text), and onSave gets them as a third argument
 // the screen gives it a new key each time it opens, so the boxes start fresh without an effect
+// assignment 14: it also pins the property on the map (Use my current location, or Find address on map),
+// and onSave gets the spot as a fourth argument, { latitude, longitude } or null
 function PropertyFormModal(props) {
   // with Reduce Motion on the sheet just appears, no slide or fade
   const reduce_motion = useReduceMotion();
@@ -23,6 +33,69 @@ function PropertyFormModal(props) {
   const [field_errors, setFieldErrors] = useState({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // assignment 14: the property's spot on the map, and what the location buttons last said
+  const [coordinates, setCoordinates] = useState(coordinatesOf(existing));
+  const [location_note, setLocationNote] = useState('');
+  const [location_notice, setLocationNotice] = useState(null);
+  const [locating, setLocating] = useState(false);
+  const [finding, setFinding] = useState(false);
+
+  // asks for location right before it's used, a no explains why and the address box still works
+  async function pinCurrentLocation() {
+    setLocating(true);
+    setLocationNote('');
+    setLocationNotice(null);
+    const result = await currentCoordinates();
+    if (result.status !== 'ok') {
+      setLocationNotice({
+        message: result.message,
+        show_settings: result.status === 'denied' && !result.can_ask_again,
+      });
+      setLocating(false);
+      return;
+    }
+    setCoordinates(result.coordinates);
+    // only an empty address gets filled in, I never type over what the owner wrote
+    if (address.trim() === '') {
+      const suggested = await addressAt(result.coordinates);
+      if (suggested) {
+        setAddress(suggested);
+        setLocationNote(
+          'Pinned where you are. The address was filled in from it, check it before saving.',
+        );
+      } else {
+        setLocationNote("Pinned where you are. Couldn't look up the address, so type it in.");
+      }
+    } else {
+      setLocationNote('Pinned where you are. Your address was left as you typed it.');
+    }
+    setLocating(false);
+  }
+
+  // the typed address on the map, for when location is off or I'm not at the property
+  async function findAddress() {
+    setLocationNote('');
+    setLocationNotice(null);
+    if (address.trim() === '') {
+      setLocationNotice({ message: 'Type the address first, then tap Find address on map.' });
+      return;
+    }
+    setFinding(true);
+    const found = await coordinatesForAddress(address);
+    if (found) {
+      setCoordinates(found);
+      setLocationNote('Found it. The pin is at the address you typed.');
+    } else {
+      setLocationNotice({ message: location_messages.not_found });
+    }
+    setFinding(false);
+  }
+
+  function removeLocation() {
+    setCoordinates(null);
+    setLocationNotice(null);
+    setLocationNote('Location removed. It comes off the map when you save.');
+  }
 
   // the same limits as the server: name up to 120, address up to 300
   async function handleSave() {
@@ -42,8 +115,14 @@ function PropertyFormModal(props) {
       return;
     }
     setBusy(true);
+    // assignment 14: with no pin yet, a new or changed address gets one quiet try on the map
+    // nothing found just saves without a location, same as before
+    let spot = coordinates;
+    if (!spot && (!existing || address.trim() !== (existing.address || '').trim())) {
+      spot = await coordinatesForAddress(address.trim());
+    }
     try {
-      await props.onSave(name.trim(), address.trim(), instructions.trim());
+      await props.onSave(name.trim(), address.trim(), instructions.trim(), spot);
     } catch (request_error) {
       console.log('Could not save the property', request_error.message);
       setFieldErrors(request_error.field_errors || {});
@@ -85,6 +164,47 @@ function PropertyFormModal(props) {
                 error={field_errors.address}
                 placeholder="e.g. 12 Maple St, Springfield"
               />
+              <View style={styles.location_box}>
+                <Text style={styles.location_label}>Location on the map (optional)</Text>
+                <Text style={styles.helper}>
+                  {coordinates
+                    ? 'Pinned at ' + coordinateLabel(coordinates)
+                    : 'Not on the map yet. Pin it to see it on your Properties Map.'}
+                </Text>
+                <PrimaryButton
+                  title={locating ? 'Finding you...' : 'Use my current location'}
+                  icon="locate-outline"
+                  variant="secondary"
+                  size="small"
+                  onPress={locating || finding ? undefined : pinCurrentLocation}
+                  style={styles.location_button}
+                />
+                <View style={styles.location_links}>
+                  <PrimaryButton
+                    title={finding ? 'Looking...' : 'Find address on map'}
+                    icon="search-outline"
+                    variant="tertiary"
+                    size="small"
+                    onPress={locating || finding ? undefined : findAddress}
+                    style={styles.location_button}
+                  />
+                  {coordinates ? (
+                    <PrimaryButton
+                      title="Remove location"
+                      variant="tertiary"
+                      size="small"
+                      onPress={removeLocation}
+                      style={styles.location_button}
+                    />
+                  ) : null}
+                </View>
+                {location_note ? <Text style={styles.location_note}>{location_note}</Text> : null}
+                <PermissionNotice
+                  message={location_notice ? location_notice.message : ''}
+                  show_settings={location_notice ? location_notice.show_settings : false}
+                  testID="location-permission-notice"
+                />
+              </View>
               <TextField
                 label="Payment instructions (optional)"
                 value={instructions}
@@ -159,6 +279,31 @@ const styles = themedStyles((COLORS) => ({
     fontFamily: TYPE.label.fontFamily,
     color: COLORS.danger_text,
     marginBottom: SPACING.sm,
+  },
+  // assignment 14: the location part sits under the address it belongs to
+  location_box: {
+    marginBottom: SPACING.md,
+  },
+  location_label: {
+    ...TYPE.label,
+    color: COLORS.text_muted,
+    marginBottom: SPACING.xs,
+  },
+  location_button: {
+    marginHorizontal: 0,
+    alignSelf: 'flex-start',
+  },
+  location_links: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACING.sm,
+    marginTop: SPACING.xs,
+  },
+  location_note: {
+    ...TYPE.caption,
+    color: COLORS.success_text,
+    marginTop: SPACING.xs,
+    marginBottom: SPACING.xs,
   },
   button_row: {
     flexDirection: 'row',
