@@ -1,4 +1,5 @@
 import { fromApiLease } from '../../leases/utils/leaseHelpers';
+import { propertyCoordinates } from './propertyLocation';
 
 // pure helpers for tenants, properties, and tenancies, nothing here touches the network so they're easy to test
 // the screens use snake_case shapes, these turn the api's camelCase into them and back the demo up with the same rules
@@ -75,6 +76,8 @@ export function fromApiProperty(api_property) {
     // how tenants should pay, and the time zone that decides "today" for this property's ledgers
     payment_instructions: api_property.paymentInstructions || '',
     time_zone: api_property.timeZone || 'UTC',
+    // assignment 14: where it is on the map, both or neither (null when it has no location yet)
+    ...propertyCoordinates(api_property),
     tenancies: (api_property.tenancies || []).map((tenancy) => ({
       id: tenancy.id,
       unit_label: tenancy.unitLabel || '',

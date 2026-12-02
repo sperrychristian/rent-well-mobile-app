@@ -17,7 +17,10 @@
       "infoPlist": {
         "NSCalendarsUsageDescription": "Rent Well adds rent due dates, lease ends, and repair dates to your calendar, only when you tap Add to my calendar.",
         "NSCalendarsFullAccessUsageDescription": "Rent Well adds rent due dates, lease ends, and repair dates to your calendar, only when you tap Add to my calendar.",
-        "NSFaceIDUsageDescription": "Rent Well uses Face ID to unlock the app, only after you turn on Unlock with Face ID in Settings."
+        "NSFaceIDUsageDescription": "Rent Well uses Face ID to unlock the app, only after you turn on Unlock with Face ID in Settings.",
+        "NSCameraUsageDescription": "Rent Well uses the camera only when you tap Take photo, to show the problem on a repair request, a message, or a receipt.",
+        "NSPhotoLibraryUsageDescription": "Rent Well opens your photo library only when you tap Choose from library, to attach a photo to a repair request, a message, or a receipt.",
+        "NSLocationWhenInUseUsageDescription": "Rent Well uses your location only when you tap Use my current location, to pin a property on your Properties Map. It never tracks you in the background."
       },
       "usesAppleSignIn": true
     },
@@ -74,8 +77,20 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Rent Well opens your photo library only when you pick a photo for a repair request, a message, or a receipt.",
-          "cameraPermission": "Rent Well uses the camera only when you take a photo for a repair request, a message, or a receipt."
+          "photosPermission": "Rent Well opens your photo library only when you tap Choose from library, to attach a photo to a repair request, a message, or a receipt.",
+          "cameraPermission": "Rent Well uses the camera only when you tap Take photo, to show the problem on a repair request, a message, or a receipt."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Rent Well uses your location only when you tap Use my current location, to pin a property on your Properties Map. It never tracks you in the background.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "motionUsagePermission": false,
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false
         }
       ],
       "expo-apple-authentication",

@@ -83,8 +83,29 @@ export function buildSampleTenantData() {
       'demo-tenancy-morgan': setEvent('demo-lease-event-morgan', morgan_lease, 450),
     },
     properties: [
-      { id: 'demo-prop-maple', name: '123 Maple St', address: '123 Maple St, Springfield' },
-      { id: 'demo-prop-cedar', name: '48 Cedar Ave', address: '48 Cedar Ave, Springfield' },
+      // assignment 14: real spots in Springfield, Illinois, so the demo's Properties Map has pins offline
+      {
+        id: 'demo-prop-maple',
+        name: '123 Maple St',
+        address: '123 Maple St, Springfield',
+        latitude: 39.79847,
+        longitude: -89.64406,
+      },
+      {
+        id: 'demo-prop-cedar',
+        name: '48 Cedar Ave',
+        address: '48 Cedar Ave, Springfield',
+        latitude: 39.78173,
+        longitude: -89.65015,
+      },
+      // nobody lives here yet, so the map also shows a vacant one
+      {
+        id: 'demo-prop-birch',
+        name: '9 Birch Ln',
+        address: '9 Birch Ln, Springfield',
+        latitude: 39.80612,
+        longitude: -89.63587,
+      },
     ],
     // the ids match the demo message threads so Message opens the right one
     tenants: [

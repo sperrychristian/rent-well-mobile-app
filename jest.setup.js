@@ -116,3 +116,46 @@ jest.mock('@sentry/react-native', () => ({
   captureException: jest.fn(),
   setUser: jest.fn(),
 }));
+
+// assignment 14: the map is a plain View in tests, each Marker a View that keeps its onPress so a test can tap it,
+// and the ref has the fit call the screen makes once the map is ready
+jest.mock('react-native-maps', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  const MapView = React.forwardRef(function MapView(props, ref) {
+    React.useImperativeHandle(ref, () => ({
+      fitToCoordinates: jest.fn(),
+      animateToRegion: jest.fn(),
+    }));
+    // the real map calls onMapReady once, so the stand-in does too
+    const onMapReady = props.onMapReady;
+    React.useEffect(() => {
+      if (onMapReady) {
+        onMapReady();
+      }
+    }, [onMapReady]);
+    return (
+      <View testID={props.testID} accessibilityLabel={props.accessibilityLabel}>
+        {props.children}
+      </View>
+    );
+  });
+  const Marker = (props) => (
+    <View testID={props.testID} accessibilityLabel={props.title} onPress={props.onPress} />
+  );
+  return { __esModule: true, default: MapView, Marker: Marker };
+});
+
+// assignment 14: no GPS in tests. permission says no until a test says otherwise, the geocoders find nothing
+jest.mock('expo-location', () => ({
+  Accuracy: { Balanced: 3 },
+  requestForegroundPermissionsAsync: jest.fn(async () => ({ granted: false, canAskAgain: true })),
+  getForegroundPermissionsAsync: jest.fn(async () => ({ granted: false, canAskAgain: true })),
+  hasServicesEnabledAsync: jest.fn(async () => true),
+  getCurrentPositionAsync: jest.fn(async () => {
+    throw new Error('no GPS in tests');
+  }),
+  getLastKnownPositionAsync: jest.fn(async () => null),
+  reverseGeocodeAsync: jest.fn(async () => []),
+  geocodeAsync: jest.fn(async () => []),
+}));

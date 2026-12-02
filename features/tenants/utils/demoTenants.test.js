@@ -36,9 +36,11 @@ describe('the sample data', () => {
     expect(morgan.is_active).toBe(false);
     expect(morgan.ended_tenancies[0].move_out_note).toBe('Deposit returned in full');
     expect(view.invites[0].status).toBe('pending');
+    // assignment 14: plus the vacant 9 Birch Ln, so the demo map has a few pins
     expect(view.properties.map((property) => property.name)).toEqual([
       '123 Maple St',
       '48 Cedar Ave',
+      '9 Birch Ln',
     ]);
   });
 
@@ -99,7 +101,10 @@ describe('properties', () => {
     });
     const deleted = demoDeleteProperty(data, 'demo-prop-maple', [], now);
     const view = buildDemoView(deleted, no_orders, now);
-    expect(view.properties.map((property) => property.name)).toEqual(['48 Cedar Ave']);
+    expect(view.properties.map((property) => property.name)).toEqual([
+      '48 Cedar Ave',
+      '9 Birch Ln',
+    ]);
     const sam = view.tenants.find((tenant) => tenant.name === 'Sam Rivera');
     expect(sam.ended_tenancies[0].property_name).toBe('123 Maple St');
     expect(view.invites[0].status).toBe('revoked');

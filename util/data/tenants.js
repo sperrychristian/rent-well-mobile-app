@@ -12,12 +12,19 @@ export async function getProperties() {
   return data.properties || [];
 }
 
-export async function createProperty(name, address) {
-  const data = await api.post('/properties', { name: name, address: address || '' });
+// assignment 14: coordinates is { latitude, longitude } or null, the server takes both or neither
+export async function createProperty(name, address, coordinates) {
+  const body = { name: name, address: address || '' };
+  if (coordinates) {
+    body.latitude = coordinates.latitude;
+    body.longitude = coordinates.longitude;
+  }
+  const data = await api.post('/properties', body);
   return data.property;
 }
 
 // send only what changed, fields is { name, address, paymentInstructions }
+// assignment 14: plus latitude and longitude together, both null clears them
 export async function updateProperty(property_id, fields) {
   const data = await api.patch(id_path('/properties', property_id), fields);
   return data.property;

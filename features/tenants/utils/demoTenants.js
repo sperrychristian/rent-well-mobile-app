@@ -7,6 +7,7 @@ import {
   checkUnitLabel,
 } from './tenantHelpers';
 import { deriveLease } from '../../leases/utils/leaseHelpers';
+import { coordinatesOf, propertyCoordinates } from './propertyLocation';
 
 // the demo's version of every tenant and property action, run on the local data with the server's rules
 // each one gives back new data (never changes the old) or throws the same error the server would
@@ -111,6 +112,8 @@ export function buildDemoView(data, orders, now) {
       id: property.id,
       name: property.name,
       address: property.address,
+      // assignment 14: the demo's spot on the map, the same both-or-neither pair the server sends
+      ...propertyCoordinates(property),
       tenancies: data.tenancies
         .filter((tenancy) => tenancy.property_id === property.id && tenancy.status === 'active')
         .map((tenancy) => {
@@ -136,13 +139,37 @@ export function buildDemoView(data, orders, now) {
 
 // ----- properties -----
 
+// latitude and longitude come together (both null clears them), and a pair has to be a real place
+function checkCoordinateFields(fields) {
+  const has_latitude = fields.latitude !== undefined && fields.latitude !== null;
+  const has_longitude = fields.longitude !== undefined && fields.longitude !== null;
+  if (has_latitude !== has_longitude) {
+    throw validationError('Send latitude and longitude together, or neither.');
+  }
+  if (has_latitude && !coordinatesOf(fields)) {
+    throw validationError('That location is not a real place on the map.');
+  }
+}
+
+// assignment 14: fields can carry latitude and longitude too, kept only as a full pair like the server
 export function demoAddProperty(data, fields, makeId) {
-  const property = { id: makeId(), name: fields.name, address: fields.address };
+  checkCoordinateFields(fields);
+  const property = {
+    id: makeId(),
+    name: fields.name,
+    address: fields.address,
+    ...propertyCoordinates(fields),
+  };
   return { data: { ...data, properties: [...data.properties, property] }, property: property };
 }
 
 export function demoUpdateProperty(data, property_id, fields) {
   liveProperty(data, property_id);
+  // assignment 14: half a pair or a spot off the planet is turned away, same as the server's rule
+  checkCoordinateFields(fields);
+  if (fields.latitude !== undefined) {
+    fields = { ...fields, ...propertyCoordinates(fields) };
+  }
   return {
     ...data,
     properties: data.properties.map((property) =>

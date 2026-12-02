@@ -214,16 +214,19 @@ export function TenantsProvider(props) {
 
   // ----- properties -----
 
-  async function addProperty(name, address) {
+  // assignment 14: coordinates is { latitude, longitude } or null (no spot on the map yet)
+  async function addProperty(name, address, coordinates) {
     if (mode === 'demo') {
-      return runDemo((data) => demoAddProperty(data, { name, address }, makeId)).property;
+      const fields = { name, address, ...(coordinates || {}) };
+      return runDemo((data) => demoAddProperty(data, fields, makeId)).property;
     }
-    const property = fromApiProperty(await createProperty(name, address));
+    const property = fromApiProperty(await createProperty(name, address, coordinates));
     setOwnerData((current) => ({ ...current, properties: [...current.properties, property] }));
     return property;
   }
 
   // fields is { name, address }
+  // assignment 14: plus latitude and longitude together, both null clears the spot on the map
   async function updateProperty(property_id, fields) {
     if (mode === 'demo') {
       runDemo((data) => demoUpdateProperty(data, property_id, fields));

@@ -243,3 +243,10 @@ Log:
    camera that can't open), `components/PermissionNotice.js` (the inline reason with Open Settings when the
    phone won't ask again), the buttons are "Take photo" and "Choose from library" in `WorkOrderPhotos` and
    `RequestDetailScreen`. Committed.
+2. Feature B data: `expo-location` ~57.0.24 and `react-native-maps` 1.27.2 through `npx expo install`,
+   `features/tenants/utils/propertyLocation.js` (pure: read, check, round, region, address line) and
+   `deviceLocation.js` (permission, fix with a last-known fallback, reverse geocode, geocode, never throws),
+   latitude and longitude in `createProperty`, `fromApiProperty`, the demo store (both or neither, null
+   clears), the fake API, and three seeded demo properties in Springfield, IL (9 Birch Ln is new and vacant).
+   app.json: the three iOS strings and the expo-location plugin with only "when in use" (no background).
+   Committed.

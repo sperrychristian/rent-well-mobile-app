@@ -445,6 +445,9 @@ export function createFakeApi(seed, options) {
       address: property.address || '',
       paymentInstructions: property.payment_instructions || null,
       timeZone: 'UTC',
+      // assignment 14: optional, both numbers or both null, like rent-well-api
+      latitude: property.latitude === undefined ? null : property.latitude,
+      longitude: property.longitude === undefined ? null : property.longitude,
       createdAt: property.created_at || nowIso(),
       updatedAt: property.created_at || nowIso(),
       tenancies: bundle.tenancies
@@ -889,7 +892,16 @@ export function createFakeApi(seed, options) {
   route('POST', '/properties', ({ user, body }) => {
     ownerOnly(user);
     const result = runBundle(user.id, (data) =>
-      demoAddProperty(data, { name: body.name, address: body.address }, () => makeId('prop')),
+      demoAddProperty(
+        data,
+        {
+          name: body.name,
+          address: body.address,
+          latitude: body.latitude,
+          longitude: body.longitude,
+        },
+        () => makeId('prop'),
+      ),
     );
     return [201, { property: apiProperty(result.property, bundleOf(user.id)) }];
   });
@@ -903,7 +915,16 @@ export function createFakeApi(seed, options) {
     if (body.address !== undefined) {
       fields.address = body.address;
     }
-    if (fields.name !== undefined || fields.address !== undefined) {
+    if (body.latitude !== undefined || body.longitude !== undefined) {
+      fields.latitude = body.latitude;
+      fields.longitude = body.longitude;
+    }
+    if (
+      fields.name !== undefined ||
+      fields.address !== undefined ||
+      fields.latitude !== undefined ||
+      fields.longitude !== undefined
+    ) {
       runBundle(user.id, (data) => demoUpdateProperty(data, params.id, fields));
     }
     const bundle = bundleOf(user.id);
