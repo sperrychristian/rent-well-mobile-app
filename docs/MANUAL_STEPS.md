@@ -22,6 +22,7 @@ The sections below are numbered in the order they came up while building. This i
 10. Section 1: S3 storage on the API before real users.
 11. Section 11: the App Store submission, and section 8 step 8 (Stripe live mode) when I'm ready for real money.
 12. Section 2 stays a wish list for the API.
+13. Section 12: Assignment 14 on a phone (and the Google Maps key before an Android dev build).
 
 ## 1. Before real users: the API's file storage
 
@@ -149,3 +150,17 @@ STRIPE_CHECKOUT_RETURN_URL=rentwell://payments/checkout
 3. Seed a reviewer landlord and tenant, put their credentials only in App Store Connect.
 4. Screenshots, age rating, review notes, then submit.
 
+
+## 12. Assignment 14: camera and maps on a phone
+
+1. rent-well-api needs its property coordinates change (migration 019) running before real mode can save
+   a pin: `npm run migrate` in the API folder, then restart it. Until then the API ignores or rejects the
+   two fields, and the demo still works.
+2. Test in Expo Go on my iPhone with the steps in the final report (the camera can't be tested in the
+   Simulator). Record the video from the shot list in `docs/ASSIGNMENT_14.md`.
+3. Only for an Android dev build: make a Google Maps SDK for Android key in Google Cloud, restricted to the
+   app's package and signing certificate, and add it as `android.config.googleMaps.apiKey` through
+   `app.config.js` from an environment variable (never committed). iOS uses Apple Maps and needs no key.
+   Expo Go needs nothing.
+4. Before an iOS dev build, run `npx expo prebuild --clean` (or just build with EAS) so the new camera,
+   photo, and location strings in `app.json` reach the Info.plist.

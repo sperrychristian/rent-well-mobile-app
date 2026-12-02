@@ -301,3 +301,51 @@ have done instead. Newest at the bottom.
   failed on it). The SDK 57 patch versions were also brought in line with `npx expo install --fix`.
 - **Why:** a clean expo-doctor before the first EAS build.
 - **Alternative:** ignore the warning.
+
+## 39. Assignment 14: camera and maps as the two device features
+
+- **Decision:** the camera and photo library (already used for work order photos) and location with maps
+  for properties.
+- **Why:** both fit what a landlord does: show the problem on a repair, and see the rentals in one place.
+  Both run in Expo Go, so I can show them without a dev build.
+- **Alternative:** contacts or calendar. The calendar is already in the app, contacts adds little.
+
+## 40. One photo helper with an inline note instead of alerts
+
+- **Decision:** `util/photoPicker.js` asks for the permission right before each picker and hands back
+  picked, canceled, denied, or error. Screens show `components/PermissionNotice.js` on the screen, with Open
+  Settings only when `canAskAgain` is false.
+- **Why:** the two photo screens had the same code and an alert that said "allow in settings" even when the
+  phone could still ask. An inline note leaves the rest of the form usable.
+- **Alternative:** keep the alerts. Open Settings in an alert is easy to miss and blocks the screen.
+
+## 41. Location is foreground only, and the map never asks
+
+- **Decision:** only "when in use". The expo-location plugin in `app.json` turns off the Always strings,
+  motion, and background modes. The map's blue dot shows only when permission was already granted.
+- **Why:** a property only needs one fix while the owner stands at it. Asking on the map screen would be a
+  prompt with no clear reason.
+- **Alternative:** ask on the map. That breaks the "right before use" rule.
+
+## 42. Geocoding is a fallback that never blocks a save
+
+- **Decision:** Find address on map geocodes the typed address, and Save makes one quiet try when a new or
+  changed address has no pin. Nothing found saves without a location. Reverse geocoding only fills an empty
+  address box.
+- **Why:** the property must always save, and I never want to type over what the owner wrote.
+- **Alternative:** require a location. Many owners add properties from home, not on site.
+
+## 43. Maps with react-native-maps and no config plugin
+
+- **Decision:** `react-native-maps` with the default provider (Apple Maps on iOS, Google on Android), no
+  config plugin and no API key in the repo.
+- **Why:** it works in Expo Go as is. A key would be a secret-like value in `app.json`.
+- **Alternative:** `expo-maps`, which needs a dev build. An Android dev build needs a Google Maps key
+  (MANUAL_STEPS section 12).
+
+## 44. Coordinates follow the server's rule in every mode
+
+- **Decision:** `latitude` and `longitude` are both numbers or both null everywhere (API client, mapper,
+  demo store, fake API), rounded to 6 decimals before sending, and strings are read as numbers.
+- **Why:** the demo has to turn away what the server turns away, and `NUMERIC` columns can come back as text.
+- **Alternative:** store a single `{ lat, lng }` object. The API sends two fields, so the app matches it.

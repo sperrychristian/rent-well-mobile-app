@@ -229,7 +229,7 @@ every app state, and dark mode on a phone are all on the iPhone checklist.
 
 Nothing left in the spec. Next is the human list in `docs/MANUAL_STEPS.md` and the iPhone checklist.
 
-## Assignment 14: native device features (2026-12-02, in progress)
+## Assignment 14: native device features (2026-12-02, done)
 
 Two features, both on real app data, both in the demo offline:
 
@@ -256,3 +256,18 @@ Log:
    map on Property Overview, the map button in the Properties header and under Add Property, the navigation
    map, coverage matrix, screens index, and the diagram. Tests: `PropertyFormModal.test.js`,
    `navigation/deviceFeatures.test.js`. Committed.
+4. Docs: README section (features, permissions, demo), `docs/ASSIGNMENT_14.md` (submission paragraph, shot
+   list, denied walkthrough, checklist and zip), decisions 39 to 44, MANUAL_STEPS section 12, CLAUDE.md.
+   Committed.
+
+Checks: 89 suites and 1040 tests pass (82 and 983 before). Lint has 2 errors and 7 warnings, the same as
+before this work (PushManager "Cannot access refs during render", NotificationsScreen "setState in an
+effect", both untouched, the Phase 7 note said 0, so a lint plugin likely got stricter). Prettier clean,
+expo-doctor 21 of 21, `npx expo export --platform ios` bundles.
+
+Not verified without a device: the real system prompts, Open Settings landing on the app's page, the
+camera itself, a real GPS fix and reverse geocode, map tiles and marker taps on a phone, and real-mode pins
+against rent-well-api (its migration 019 was still uncommitted in the API folder when I checked).
+
+Resume notes: nothing left in the spec. If picking this up, run `npm test`, then the iPhone steps in
+`docs/ASSIGNMENT_14.md` section 3 and MANUAL_STEPS section 12.

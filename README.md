@@ -113,6 +113,35 @@ makes a new landlord. For tenant sign up use the invite code `K7M2QX9P`.
 
 The milestone 2 write-up is in [docs/project_journal.md](docs/project_journal.md).
 
+## Device features: camera and maps (Assignment 14)
+
+Two native features, both on real app data and both in the offline demo. Write-up and recording plan in
+[docs/ASSIGNMENT_14.md](docs/ASSIGNMENT_14.md).
+
+- **Camera and photo library** (`expo-image-picker`): the work order form and the tenant's request screen
+  have Take photo and Choose from library. In real mode the photo uploads to the API and shows on the work
+  order, in the demo it stays on the phone and shows the same way.
+- **Location and maps** (`expo-location`, `react-native-maps`): the property form has Use my current
+  location (fills the latitude and longitude, and suggests the address when the box is empty) and Find
+  address on map (geocodes the typed address). Properties, Properties Map shows a pin per property, and a
+  pin's card opens the property. Property Overview has a small map when the property has a location.
+  Coordinates go to the API as `latitude` and `longitude` (both or neither, `null` clears them).
+
+**Permissions.** Each one is asked for right before it's used: the camera on Take photo, the library on
+Choose from library, and location on Use my current location (foreground only, never background). A no
+shows a short note on the same screen that says why the app wants it and what still works, with an Open
+Settings button once the phone won't ask again. Closing the camera or picker does nothing. The blue "you
+are here" dot on the map only shows when location was already allowed, the map never asks. The iOS
+strings are in `app.json`.
+
+**Demo mode.** The three demo properties have real coordinates in Springfield, Illinois, so the map has
+pins with no account and no server. Photos, Use my current location, and new pins all work in the demo and
+are thrown away when it ends. The map tiles and address lookups come from the phone's map service, so they
+need a connection, and without one the pins still show and the lookups just say they found nothing.
+
+**Expo Go.** Both features run in Expo Go with no custom native code (Apple Maps on iOS). A dev build for
+Android needs a Google Maps key, see [docs/MANUAL_STEPS.md](docs/MANUAL_STEPS.md).
+
 ## Payments and rent
 
 A rent ledger for each tenancy, in both roles. Rent Well never takes payments: tenants pay the landlord directly (Zelle, check, and so on) and the app keeps the record.
@@ -214,6 +243,7 @@ The full guide is in `docs/DESIGN.md`.
 | Profit | `Profit` | Landlord | none |
 | Your Properties | `Properties` | Landlord | none |
 | Property Overview | `PropertyDetail` | Landlord | `propertyId` |
+| Map of Your Properties | `PropertiesMap` | Landlord | none |
 | Invite a New Tenant | `InviteTenant` | Landlord | none |
 | Document Storage | `Documents` | Landlord | none |
 | Condition Checklists | `Checklist` | Landlord | none |
