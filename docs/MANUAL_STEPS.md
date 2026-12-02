@@ -96,3 +96,15 @@ STRIPE_CHECKOUT_RETURN_URL=rentwell://payments/checkout
 8. Live mode later: switch the API to the live key and live webhook secrets, and finish Stripe's platform
    review. Rent payments don't use Apple's in-app purchase, since they pay for a real-world service
    (Phase 6 notes this for App Review).
+
+## 9. Push notifications
+
+1. Push needs the EAS project id (Phase 6 has `npx eas init`) and a dev or store build on a real iPhone.
+   Expo Go and the simulator don't get pushes, and the app says so in Settings, Notifications.
+2. EAS sets up the Apple push key the first time I build with push. When `eas build` asks to generate a
+   push key, I say yes (or I upload one from the Apple Developer portal, Keys, Apple Push Notifications).
+3. On the rent-well-api server, `PUSH_JOB` stays on (the default) so held quiet-hours pushes go out at 8am.
+   If the API uses an Expo access token for sending, it goes in the API's env, never in the app.
+4. To test on the iPhone: sign in, tap Turn On, then Settings, Notifications, Send test notification. Then
+   try a message from the other role with the app open, in the background, and closed.
+

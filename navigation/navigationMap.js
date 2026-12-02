@@ -623,6 +623,7 @@ export const navigation_map = {
     params: [],
     edges: [
       { to: 'Mileage', param: null, via: 'button', label: 'Mileage rate', roles: ['owner'] },
+      { to: 'Notifications', param: null, via: 'list item', label: 'Notifications' },
       { to: 'Login', param: null, via: 'reset', label: 'Log Out' },
     ],
     place: 'drawer',
@@ -680,6 +681,18 @@ export const navigation_map = {
     place: 'drawer',
     nav_label: 'Calendar',
     nav_icon: 'calendar-outline',
+  },
+  // Phase 5: the phone's permission, one switch per kind of push, and a test push (the demo only says it sends none)
+  Notifications: {
+    title: 'Notification Settings',
+    role: 'shared',
+    reachable_in: ['owner', 'tenant', 'demo_owner', 'demo_tenant'],
+    feature: 'notifications',
+    file: 'features/notifications/screens/NotificationsScreen.js',
+    status: 'built',
+    params: [],
+    edges: [],
+    place: 'drill',
   },
   // one search over what the app already has loaded, each result opens its own screen by id
   Search: {

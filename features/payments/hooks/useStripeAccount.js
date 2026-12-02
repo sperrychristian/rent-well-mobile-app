@@ -11,6 +11,7 @@ import {
   stripe_return_url,
   isRefreshRedirect,
 } from '../../../util/stripeBrowser';
+import { onPushReceived } from '../../../util/pushEvents';
 
 // Phase 4: a real landlord's bank payments setup (GET /me/stripe/account) for the Get paid card
 // status is 'off' (a tenant, the demo, or the server has no Stripe key: 501), 'loading', 'ready', or 'error'
@@ -46,6 +47,19 @@ export function useStripeAccount(enabled) {
 
   useEffect(() => {
     load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled]);
+
+  // Phase 5: a stripe_onboarding push (ready, unfinished, payout failed) while the card is on screen reloads it
+  useEffect(() => {
+    if (!enabled) {
+      return undefined;
+    }
+    return onPushReceived((data) => {
+      if (data && data.type === 'stripe_onboarding') {
+        load();
+      }
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled]);
 

@@ -45,6 +45,7 @@ flowchart LR
     MessageThread["Conversation"]
     TenantLedger["Rent Ledger"]
     PaymentDetail["Payment Record"]
+    Notifications["Notification Settings"]
     Search["Search"]
   end
   Welcome --> Login
@@ -132,6 +133,7 @@ flowchart LR
   TenantLedger -->|paymentId| PaymentDetail
   PaymentDetail -->|tenancyId| TenantLedger
   Settings --> Mileage
+  Settings --> Notifications
   Settings -.-> Login
   Calendar -->|tenancyId| TenantLedger
   Calendar -->|paymentId| PaymentDetail

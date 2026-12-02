@@ -72,7 +72,13 @@
           "cameraPermission": "Rent Well uses the camera only when you take a photo for a repair request, a message, or a receipt."
         }
       ],
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      [
+        "expo-notifications",
+        {
+          "color": "#2F5D4A"
+        }
+      ]
     ],
     "backgroundColor": "#F7F3EC",
     "scheme": "rentwell"

@@ -334,6 +334,22 @@ export function AuthProvider(props) {
     await signOutLocal(false);
   }
 
+  // Phase 5: a lease or tenancy push changes a tenant's homes, which come with GET /me, so this reloads them
+  // a failure keeps the user already loaded
+  async function reloadUser() {
+    if (!session_ref.current) {
+      return;
+    }
+    try {
+      const fresh = await getMe();
+      if (session_ref.current) {
+        applySession({ ...session_ref.current, user: sessionUserFrom(fresh) });
+      }
+    } catch {
+      console.log('Could not reload the account');
+    }
+  }
+
   const value = {
     status,
     user,
@@ -357,6 +373,7 @@ export function AuthProvider(props) {
     pending_social,
     auth_notice,
     clearAuthNotice: () => setAuthNotice(''),
+    reloadUser,
   };
 
   return <AuthContext.Provider value={value}>{props.children}</AuthContext.Provider>;

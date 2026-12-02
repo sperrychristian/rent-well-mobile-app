@@ -1,0 +1,259 @@
+import { useEffect, useState } from 'react';
+import { View, Text, ScrollView, Switch, AppState } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Card from '../../../components/Card';
+import ListRow from '../../../components/ui/ListRow';
+import InlineError from '../../../components/ui/InlineError';
+import PrimaryButton from '../../../components/PrimaryButton';
+import { useAuth } from '../../../store/AuthContext';
+import { useWorkOrders } from '../../../store/WorkOrdersContext';
+import { useToast } from '../../../components/ui/Toast';
+import {
+  getNotificationPreferences,
+  updateNotificationPreferences,
+  sendTestPush,
+} from '../../../util/data/push';
+import {
+  permissionState,
+  askPermission,
+  registerThisPhone,
+  openSystemSettings,
+  pushUnavailableReason,
+} from '../../../util/push';
+import { preferenceRows, permissionWords, testPushWords } from '../utils/notificationHelpers';
+import { COLORS, SIZES, SPACING, TYPE } from '../../../constants/theme';
+import { themedStyles } from '../../../util/themedStyles';
+
+// Phase 5: Settings, Notifications. the phone's permission (with a way to iOS Settings when it's off),
+// one switch per category from GET and PUT /me/notification-preferences, the payment problems that are
+// always on, and Send test notification (POST /me/push/test). the demo sends nothing, so it only says so
+function NotificationsScreen() {
+  const insets = useSafeAreaInsets();
+  const { user } = useAuth();
+  const { demo_mode } = useWorkOrders();
+  const toast = useToast();
+  const real = !!user && !demo_mode;
+  const [permission, setPermission] = useState('loading');
+  // 'loading', 'ready', or 'error'
+  const [status, setStatus] = useState(real ? 'loading' : 'ready');
+  const [preferences, setPreferences] = useState(null);
+  const [error_message, setErrorMessage] = useState('');
+  const [save_error, setSaveError] = useState('');
+  const [saving, setSaving] = useState('');
+  const [testing, setTesting] = useState(false);
+
+  async function loadPermission() {
+    setPermission(await permissionState({ is_demo: !real }));
+  }
+
+  async function loadPreferences() {
+    if (!real) {
+      return;
+    }
+    setStatus('loading');
+    try {
+      setPreferences(await getNotificationPreferences());
+      setStatus('ready');
+    } catch (error) {
+      setErrorMessage(error.message);
+      setStatus('error');
+    }
+  }
+
+  useEffect(() => {
+    loadPermission();
+    loadPreferences();
+    // coming back from iOS Settings shows the new permission right away
+    const subscription = AppState.addEventListener('change', (next) => {
+      if (next === 'active') {
+        loadPermission();
+      }
+    });
+    return () => subscription.remove();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [real]);
+
+  // the switch moves right away, a failed save puts it back and says so
+  async function toggle(key, value) {
+    const before = preferences;
+    setSaveError('');
+    setSaving(key);
+    setPreferences({ ...before, [key]: value });
+    try {
+      setPreferences(await updateNotificationPreferences({ [key]: value }));
+    } catch (error) {
+      setPreferences(before);
+      setSaveError(error.message);
+    }
+    setSaving('');
+  }
+
+  async function turnOn() {
+    if (await askPermission()) {
+      await registerThisPhone();
+    }
+    loadPermission();
+  }
+
+  async function sendTest() {
+    setTesting(true);
+    try {
+      const result = await sendTestPush();
+      toast.show(testPushWords(result.devices), 'notifications-outline');
+    } catch (error) {
+      toast.show(error.message, 'alert-circle-outline');
+    }
+    setTesting(false);
+  }
+
+  if (!real) {
+    return (
+      <ScrollView style={styles.container}>
+        <Card>
+          <Text style={styles.heading}>Notifications</Text>
+          <Text style={styles.body}>
+            The demo doesn&apos;t send notifications. With an account you pick which ones you get
+            here: messages, repairs, payments, rent reminders, and lease changes.
+          </Text>
+        </Card>
+      </ScrollView>
+    );
+  }
+
+  const words = permissionWords(permission, pushUnavailableReason());
+  const rows = preferenceRows(user.role);
+
+  return (
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={{ paddingBottom: insets.bottom + SPACING.lg }}
+    >
+      <Card>
+        <Text style={styles.heading}>On this phone</Text>
+        <Text style={styles.body}>{words.title}</Text>
+        <Text style={styles.detail}>{words.detail}</Text>
+        {permission === 'denied' ? (
+          <PrimaryButton
+            title="Open iPhone Settings"
+            icon="settings-outline"
+            variant="secondary"
+            onPress={openSystemSettings}
+            style={styles.button}
+          />
+        ) : null}
+        {permission === 'undetermined' ? (
+          <PrimaryButton
+            title="Turn On Notifications"
+            icon="notifications-outline"
+            onPress={turnOn}
+            style={styles.button}
+          />
+        ) : null}
+      </Card>
+
+      {status === 'error' ? (
+        <InlineError message={error_message} onRetry={loadPreferences} style={styles.banner} />
+      ) : null}
+      {save_error ? (
+        <InlineError
+          message={save_error}
+          onRetry={() => setSaveError('')}
+          retry_label="OK"
+          style={styles.banner}
+        />
+      ) : null}
+
+      <Card>
+        <Text style={styles.heading}>What you get</Text>
+        <Text style={styles.detail}>For every phone you&apos;re signed in on.</Text>
+        {status === 'loading' ? <Text style={styles.detail}>Loading your choices...</Text> : null}
+        {status === 'ready' && preferences
+          ? rows.map((row) => (
+              <View key={row.key} style={styles.row}>
+                <View style={styles.row_text}>
+                  <Text style={styles.body}>{row.label}</Text>
+                  <Text style={styles.detail}>{row.detail}</Text>
+                </View>
+                <Switch
+                  value={!!preferences[row.key]}
+                  onValueChange={(value) => toggle(row.key, value)}
+                  disabled={!!saving}
+                  trackColor={{ false: COLORS.border_strong, true: COLORS.success }}
+                  accessibilityLabel={row.label}
+                />
+              </View>
+            ))
+          : null}
+        {/* payment failures and returns can't be turned off on the server, so they're shown as always on */}
+        <View style={styles.row}>
+          <View style={styles.row_text}>
+            <Text style={styles.body}>Payment failed or returned</Text>
+            <Text style={styles.detail}>
+              {user.role === 'owner'
+                ? 'Always on, so a bounced payment or a failed payout never goes unseen.'
+                : "Always on, so you know right away when a bank payment didn't go through."}
+            </Text>
+          </View>
+          <Text style={styles.always}>Always on</Text>
+        </View>
+      </Card>
+
+      <ListRow
+        icon="paper-plane-outline"
+        title={testing ? 'Sending...' : 'Send test notification'}
+        subtitle="Checks that this phone gets them"
+        onPress={testing ? undefined : sendTest}
+        style={styles.test_row}
+      />
+    </ScrollView>
+  );
+}
+
+export default NotificationsScreen;
+
+const styles = themedStyles((COLORS) => ({
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+    paddingHorizontal: SIZES.screen_padding,
+  },
+  heading: {
+    ...TYPE.heading,
+    color: COLORS.text,
+    marginBottom: SPACING.sm,
+  },
+  body: {
+    ...TYPE.body,
+    color: COLORS.text,
+  },
+  detail: {
+    ...TYPE.body_small,
+    color: COLORS.text_muted,
+    marginTop: SPACING.xs,
+  },
+  always: {
+    ...TYPE.body_small,
+    color: COLORS.success_text,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.md,
+    minHeight: SIZES.touch,
+    marginTop: SPACING.md,
+  },
+  row_text: {
+    flex: 1,
+  },
+  button: {
+    marginHorizontal: 0,
+    marginTop: SPACING.md,
+  },
+  banner: {
+    marginTop: SPACING.md,
+  },
+  test_row: {
+    marginTop: SPACING.md,
+  },
+}));

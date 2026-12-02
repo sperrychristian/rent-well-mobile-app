@@ -326,6 +326,15 @@ export const screen_coverage = {
     full: true,
     test: { account: 'owner-taylor' },
   },
+  Notifications: {
+    reads: ['notification preferences'],
+    writes: 'notification preferences (PUT /me/notification-preferences), a test push',
+    loading: 'a loading line in place of the switches',
+    error: 'error with Try Again, a banner when a switch fails to save',
+    empty: '',
+    full: true,
+    note: 'The demo shows one line saying it sends no notifications.',
+  },
   Search: {
     reads: ['orders', 'tenants', 'ledger'],
     writes: '',

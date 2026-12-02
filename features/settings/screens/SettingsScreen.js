@@ -110,6 +110,15 @@ function SettingsScreen(props) {
       {/* Face ID or Touch ID, only for a signed-in account (the demo and signed out are never locked) */}
       {user && !demo_mode ? <SecurityCard /> : null}
 
+      {/* Phase 5: which pushes this account gets, and the phone's permission */}
+      <ListRow
+        icon="notifications-outline"
+        title="Notifications"
+        subtitle={demo_mode ? 'The demo sends none' : 'Messages, repairs, payments, rent, leases'}
+        onPress={() => props.navigation.navigate('Notifications')}
+        style={styles.tour_row}
+      />
+
       {/* Phase 4: Get paid by bank until it's ready, then the Manage payouts row */}
       <GetPaidCard stripe={stripe} show_manage />
 
@@ -143,10 +152,7 @@ function SettingsScreen(props) {
 
       <Card>
         <Text style={styles.heading}>What&apos;s planned</Text>
-        <Text style={styles.body}>
-          Editing your name and email, changing your password, and picking which notifications you
-          get.
-        </Text>
+        <Text style={styles.body}>Editing your name and email, and changing your password.</Text>
       </Card>
 
       {/* only shows for a signed-in account */}

@@ -2142,15 +2142,71 @@ export function createFakeApi(seed, options) {
   });
 
   // push tokens
+  // Phase 5: the final contract, token, platform, and an optional IANA timeZone, a token moves to whoever
+  // registers it last (shared phone), and DELETE answers 204 even for a token it never saw
   route('POST', '/push-tokens', ({ user, body }) => {
+    const valid_token = /^Expo(nent)?PushToken\[.+\]$/.test(String(body.token || ''));
+    if (!valid_token || (body.platform !== 'ios' && body.platform !== 'android')) {
+      fail(400, 'VALIDATION_ERROR', 'A valid Expo push token and platform are required');
+    }
     state.push_tokens = state.push_tokens.filter((item) => item.token !== body.token);
-    state.push_tokens.push({ ...body, user_id: user.id });
-    return [201, { ok: true }];
+    const saved = {
+      id: makeId('push'),
+      token: body.token,
+      platform: body.platform,
+      time_zone: body.timeZone || null,
+      user_id: user.id,
+    };
+    state.push_tokens.push(saved);
+    return [
+      201,
+      {
+        pushToken: {
+          id: saved.id,
+          token: saved.token,
+          platform: saved.platform,
+          createdAt: nowIso(),
+        },
+      },
+    ];
   });
 
-  route('DELETE', '/push-tokens', ({ body }) => {
-    state.push_tokens = state.push_tokens.filter((item) => item.token !== body.token);
+  route('DELETE', '/push-tokens', ({ user, body }) => {
+    state.push_tokens = state.push_tokens.filter(
+      (item) => !(item.token === body.token && item.user_id === user.id),
+    );
     return [204];
+  });
+
+  // notification preferences, all on until changed, PUT is partial and answers with all five
+  state.notification_preferences = state.notification_preferences || {};
+  const preference_keys = ['messages', 'workOrders', 'payments', 'rentReminders', 'lease'];
+  function preferencesOf(user_id) {
+    const saved = state.notification_preferences[user_id] || {};
+    const all = {};
+    preference_keys.forEach((key) => {
+      all[key] = saved[key] !== false;
+    });
+    return all;
+  }
+
+  route('GET', '/me/notification-preferences', ({ user }) => [200, preferencesOf(user.id)]);
+
+  route('PUT', '/me/notification-preferences', ({ user, body }) => {
+    const keys = Object.keys(body || {});
+    const bad = keys.some(
+      (key) => !preference_keys.includes(key) || typeof body[key] !== 'boolean',
+    );
+    if (keys.length === 0 || bad) {
+      fail(400, 'VALIDATION_ERROR', 'Send at least one known preference as true or false');
+    }
+    state.notification_preferences[user.id] = { ...preferencesOf(user.id), ...body };
+    return [200, preferencesOf(user.id)];
+  });
+
+  route('POST', '/me/push/test', ({ user }) => {
+    state.test_pushes = (state.test_pushes || 0) + 1;
+    return [200, { devices: state.push_tokens.filter((item) => item.user_id === user.id).length }];
   });
 
   // extra routes a test adds for the newer contract (social sign in, Stripe, preferences)

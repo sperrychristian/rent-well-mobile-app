@@ -50,6 +50,8 @@ import SettingsScreen from './features/settings/screens/SettingsScreen';
 import PropertyDetailScreen from './features/tenants/screens/PropertyDetailScreen';
 import TenantLeaseScreen from './features/tenants/screens/TenantLeaseScreen';
 import SearchScreen from './features/search/screens/SearchScreen';
+import NotificationsScreen from './features/notifications/screens/NotificationsScreen';
+import PushManager from './features/notifications/components/PushManager';
 import CalendarScreen from './features/calendar/screens/CalendarScreen';
 import { navigation_ref } from './util/navigationRef';
 import {
@@ -509,6 +511,12 @@ function AppNavigator() {
               />
               {/* one search over everything already loaded, opened from the magnifying glass on both homes */}
               <Stack.Screen name="Search" component={SearchScreen} options={optionsFor('Search')} />
+              {/* Phase 5: Settings, Notifications (the phone's permission and what the account gets) */}
+              <Stack.Screen
+                name="Notifications"
+                component={NotificationsScreen}
+                options={optionsFor('Notifications')}
+              />
             </Stack.Group>
           )}
         </Stack.Navigator>
@@ -571,6 +579,8 @@ function AppContent() {
               {/* the Face ID lock covers the app for a signed-in account that turned it on, never the demo */}
               <AppLockProvider>
                 <AppNavigator />
+                {/* Phase 5: push for a signed-in account (taps, the badge, the one-time explanation) */}
+                <PushManager />
               </AppLockProvider>
             </ToastProvider>
           </AccountData>

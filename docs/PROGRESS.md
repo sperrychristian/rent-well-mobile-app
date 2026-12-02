@@ -161,7 +161,29 @@ Tests: 79 suites and 943 tests before, 80 suites and 959 tests after.
 To check on a phone (not verified here): Stripe onboarding and the return into the app, an ACH test payment,
 a failed and a returned test payment, the refresh link after waiting on the onboarding page.
 
+## Resume check (2026-12-02)
+
+Clean tree at `06807b8`, Phases 0 to 4 done. Baseline: 80 suites, 959 tests, lint 0 errors, Prettier clean.
+
+## Phase 5: push notifications (done)
+
+Tests: 80 suites and 959 tests before, 81 suites and 976 tests after.
+
+- `util/push.js` (permission, Expo push token with the EAS project id, `POST /push-tokens` with the phone's
+  IANA `timeZone`, unregister on log out, badge, listeners), `util/data/push.js` (tokens, preferences, test
+  push), `util/pushEvents.js` (a push while open, for screens that load their own data).
+- `features/notifications/`: `PushManager` (next to the navigator: the one-time explanation sheet, register
+  when allowed and again on return or token change, foreground reloads, taps including cold start and
+  signed out, badge), `PushPromptSheet`, `NotificationsScreen` (permission, five switches, always-on payment
+  problems, Send test notification), `utils/pushRoutes.js` (data.type to screen), `utils/notificationHelpers.js`.
+- New route `Notifications` (Settings row, drill, all four situations). Map, coverage, and diagram updated.
+- `AuthContext.reloadUser` (tenant lease pushes reload `GET /me`), `useStripeAccount` reloads on a
+  `stripe_onboarding` push. `expo-notifications` and `expo-device` installed, plugin in `app.json`.
+- Fake API: the final push routes, preferences, and test push. Tests: `features/notifications/push.test.js`.
+
+To check on a phone (not verified here): the explanation and the system prompt, a test push, a push in the
+foreground, background, and cold start, a tap while signed out, the badge, and the switches.
+
 ## Next session
 
-Phase 5 (push) is next, then 6 (EAS) and 7 (docs and audit). The spec is in `docs/BUILD_PROMPT.md`.
-Start with the resume checklist.
+Phase 6 (EAS) and Phase 7 (docs and audit). The spec is in `docs/BUILD_PROMPT.md`.

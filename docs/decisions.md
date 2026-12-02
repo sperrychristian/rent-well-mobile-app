@@ -208,3 +208,57 @@ have done instead. Newest at the bottom.
   to the demo ledger, with no network and no browser.
 - **Why:** the demo stays offline and shows what a cleared bank payment looks like.
 - **Alternative:** show pending, then flip it. More timers for the same lesson.
+
+## 27. Push tokens send only what the API takes
+
+- **Decision:** `POST /push-tokens` gets `token`, `platform`, and `timeZone` (the phone's IANA zone from
+  `Intl`), nothing else. The spec mentioned a device id and app version, but the API's contract has neither.
+- **Why:** API.md wins, and an unknown field could fail its validation.
+- **Alternative:** send them anyway and hope the schema ignores extras.
+
+## 28. Push is off in Expo Go, on simulators, and without an EAS project id
+
+- **Decision:** `util/push.js` does nothing in those places (and in the demo). Taps are still routed if one
+  arrives, but nothing asks or registers. Settings, Notifications says why.
+- **Why:** Expo Go no longer gets remote pushes for other apps' projects, a simulator has no push token, and
+  `getExpoPushTokenAsync` needs the project id. Failing quietly keeps every other screen working.
+- **Alternative:** try anyway and catch the errors. Same result with noisier logs.
+
+## 29. The permission explanation shows once per account, 1.5 seconds after the home opens
+
+- **Decision:** a short sheet ("Turn on notifications?") with Turn On and Not Now. Only Turn On shows the
+  system prompt. Either answer is remembered under `rent_well_push_asked_<user id>`, and Settings,
+  Notifications has a Turn On button (or a link to iPhone Settings once denied).
+- **Why:** iOS only lets the app ask once, so it should be asked when the person knows why, never on Login.
+- **Alternative:** ask after the first message or work order. Better timing, but more places to wire.
+
+## 30. Push taps route on data.type only
+
+- **Decision:** `features/notifications/utils/pushRoutes.js` maps the eight `data.type` values to screens
+  by role and never reads `data.event`. Owner rent and payment pushes without a payment id open the
+  tenancy's Rent Ledger, tenant rent pushes open Payments (the tenant's ledger), tenant lease pushes open
+  the tenant home after reloading `GET /me`, owner lease pushes open the Lease screen, and
+  `stripe_onboarding` opens Settings (where the Get paid card lives). `test` opens nothing.
+- **Why:** the contract says so, and new events inside a known type still open the right place.
+- **Alternative:** a separate Get paid screen for the Stripe push. Not needed while Settings holds the card.
+
+## 31. A tap while signed out waits in memory
+
+- **Decision:** the tap's data is held in memory, the app goes to Login, and after any sign in it opens
+  for that account's role. It's never saved on the phone, and starting the demo drops it.
+- **Why:** simple, and a push's ids shouldn't outlive the app run.
+- **Alternative:** save it, so a tap survives the app being killed on Login. Rare and not worth the state.
+
+## 32. The badge is the unread message count
+
+- **Decision:** the app icon badge is the sum of `unreadCount` across conversations (the API exposes it on
+  each conversation), set whenever the inbox changes, and cleared on log out. Server pushes don't set it.
+- **Why:** it's the only count the API gives, and the spec asked for exactly that.
+- **Alternative:** count open work orders or overdue rent too. Mixed meanings on one number.
+
+## 33. Payment failures and returns show as "Always on"
+
+- **Decision:** Settings, Notifications shows a fixed "Payment failed or returned, Always on" line with no
+  switch. The server also ignores the payments switch for those (and for payout failures).
+- **Why:** the spec and the API both say they can't be turned off.
+- **Alternative:** a disabled switch. Looks broken.

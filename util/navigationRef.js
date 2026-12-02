@@ -30,6 +30,13 @@ export function navigateWhenReady(route_name, params, tries_left) {
   }
 }
 
+// Phase 5: a push tap's { route_name, params } from features/notifications/utils/pushRoutes.js, every param is an id
+export function openPushTarget(target) {
+  if (target && target.route_name) {
+    navigateWhenReady(target.route_name, target.params);
+  }
+}
+
 // after unlocking, the push tap that came in while locked opens now
 export function openHeldNavigation() {
   const target = takeHeldNavigation();
