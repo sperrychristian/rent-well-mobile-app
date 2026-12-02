@@ -34,7 +34,7 @@ export const screen_coverage = {
     loading: '',
     error: '',
     empty: '',
-    note: 'Static: picks a demo side, the demo never touches Firebase.',
+    note: 'Static: picks a demo side, the demo never touches the server.',
   },
   Login: {
     reads: ['auth'],
@@ -315,7 +315,7 @@ export const screen_coverage = {
     error: 'banner when a save fails',
     empty: '',
     full: false,
-    note: 'Mostly local: appearance, Face ID, and the demo tour stay on the phone. The mileage rate saves to Firebase.',
+    note: 'Mostly local: appearance, Face ID, and the demo tour stay on the phone. The mileage rate stays on the phone too (the API has no route for it). Notifications are their own screen now.',
   },
   Calendar: {
     reads: ['orders', 'ledger', 'tenants'],

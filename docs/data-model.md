@@ -49,7 +49,13 @@ list below. ([SVG version](data-model.svg))
 | Reminder       | `GET /tenancies/:id/reminders(/preview)`  | `POST /tenancies/:id/reminders` (also posts the message)                     |
 | Conversation   | `GET /conversations`                      | `POST /conversations/:id/read`                                               |
 | Message        | `GET /conversations/:id/messages`         | `POST /conversations/:id/messages`                                           |
-| Push token     |                                           | `POST /push-tokens`, `DELETE /push-tokens`                                   |
+| Push token     |                                           | `POST /push-tokens` (token, platform, timeZone), `DELETE /push-tokens`       |
+| Notification preferences | `GET /me/notification-preferences` | `PUT /me/notification-preferences` (partial), `POST /me/push/test`   |
+| Sign-in method | `GET /me/identities`                      | `POST /auth/google`, `/auth/apple`, `/auth/social/complete`, `POST` and `DELETE /me/identities/:provider` |
+| Account        |                                           | `DELETE /me` (account deletion)                                              |
+| Stripe account | `GET /me/stripe/account`                  | `POST /me/stripe/account`, `/me/stripe/account/link`, `GET /me/stripe/dashboard-link` |
+| Bank payment   | inside the ledger, `GET /payments/:id`    | `POST /me/payments` with `method: stripe_ach` and an `idempotencyKey`, then Stripe Checkout |
+| Upload         | `GET /uploads/url?key=` (signed link)     | `POST /uploads/sign` (presigned), then the file goes straight to storage    |
 
 ## On the phone
 
@@ -59,6 +65,7 @@ The API has no routes for these, so they live in AsyncStorage, saved per account
 - `rent_well_extras_<user id>`: trips, the mileage rate, budgets, recurring rules
 - `rent_well_documents_<user id>`: document records (files in `documents/` in the document directory)
 - `rent_well_checklists_<user id>`: move-in and move-out checklists (photos in `checklist_photos/`)
+- `rent_well_push_asked_<user id>`: whether the notification explanation was already shown
 
 A brand-new account starts with these empty. The signed-in session is in SecureStore
 (`rent_well_auth_session`, AsyncStorage on web and in tests). The last work orders, ledgers, and

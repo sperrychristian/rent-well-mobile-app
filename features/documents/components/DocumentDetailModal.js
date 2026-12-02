@@ -89,7 +89,7 @@ function DocumentDetailModal(props) {
             <Text style={styles.label}>File</Text>
             <Text style={styles.value}>
               {document.record_only
-                ? 'No file saved. Files come once Firebase Storage is added.'
+                ? 'No file saved. Files come once the server can store documents.'
                 : document.file_name}
               {!document.record_only && document.size ? ' · ' + formatSize(document.size) : ''}
             </Text>

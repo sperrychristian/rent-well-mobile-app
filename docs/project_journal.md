@@ -145,3 +145,21 @@ the tab it came from.
 - **Signed out sees five screens.** Welcome, the demo chooser, Log In, and the two sign up screens are the only ones registered until someone logs in or starts the demo.
 - Log: [progress-log-auth.md](progress-log-auth.md). Write-up: [ASSIGNMENT_AUTH.md](../ASSIGNMENT_AUTH.md).
 
+## 2026-12-02: back to my Express API, with social sign in, payments, and push
+
+- **Why I moved off Firebase.** The Realtime Database made me do the server's job on the phone: billing rent,
+  checking rules, and grouping data so rules could work. My Express API on AWS already had all of that, so
+  real mode talks to it again (`util/api.js`), and the phone just shows what the server says.
+- **What I kept.** The loading, error, and empty states, the work order form, the auth screens, SecureStore and
+  Face ID, the Hearth look in light and dark, the navigation map and its tests, and the demo, which still runs
+  offline on sample data.
+- **What came back or is new.** Sockets for live messages (with polling as a backup), photo uploads, Sign in
+  with Google and Apple, deleting an account from Settings, Stripe Connect for landlords and bank (ACH) rent
+  payments for tenants, push notifications with a preferences screen and taps that open the right screen, and
+  EAS build profiles for TestFlight.
+- **What I learned.** The API's contract is the thing to trust. A few of my guesses (error codes, the push
+  data shape) were wrong until I read `API.md` again. Payments and push only really work on a dev build on my
+  phone, so Expo Go isn't my main test path anymore.
+- **What's left for me.** The steps in `docs/MANUAL_STEPS.md` (Apple, Google, Stripe, Expo), and testing it all
+  on my iPhone.
+

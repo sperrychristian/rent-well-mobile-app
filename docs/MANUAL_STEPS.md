@@ -3,6 +3,26 @@
 Things only I can do (accounts, dashboards, a real phone), in the order I should do them. The app is
 built against the documented contract for each one, so nothing here blocks the code.
 
+## The order to do them in
+
+The sections below are numbered in the order they came up while building. This is the order to do them:
+
+1. Section 3: my local `.env` (API address), restart Metro with a clean cache.
+2. Section 10, steps 1 to 4: Apple Developer enrollment, my own bundle identifier, the App Store Connect
+   record, `eas login` and `eas init`, then the real values in `eas.json`.
+3. Section 4: the Google Cloud client ids (they need my bundle identifier).
+4. Section 5: Sign in with Apple on my App ID.
+5. Section 6: the Google and Apple settings on rent-well-api.
+6. Section 8, steps 1 to 6: Stripe in test mode and its settings on rent-well-api.
+7. Section 9, steps 2 and 3: the push key (say yes during the first build) and `PUSH_JOB` on the API.
+8. Section 10, steps 5 and 6: register my iPhone and build the dev client (sections 7 and 9 step 1 explain
+   why), plus Sentry if I want it.
+9. Test on the iPhone: section 8 step 7 (Stripe), section 9 step 4 (push), and the checklist in the
+   final report.
+10. Section 1: S3 storage on the API before real users.
+11. Section 11: the App Store submission, and section 8 step 8 (Stripe live mode) when I'm ready for real money.
+12. Section 2 stays a wish list for the API.
+
 ## 1. Before real users: the API's file storage
 
 The API stores uploads on its own disk in dev (`storage` driver `local`). Before production I set its

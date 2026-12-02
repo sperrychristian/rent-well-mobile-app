@@ -200,6 +200,31 @@ and `npx expo export --platform ios` bundles.
 - `docs/release.md` and `docs/app-store.md` (needs my review). Tests: `util/release.test.js`.
 - Installed: `expo-dev-client`, `expo-updates`, `@sentry/react-native`, and SDK patch updates.
 
+## Phase 7: docs and final audit (done)
+
+Tests: 82 suites and 983 tests, before and after (docs only). Lint 0 problems, Prettier clean, expo-doctor
+21 of 21, `npx expo export --platform ios` bundles.
+
+- README (the API backend on top, the Firebase section kept and marked as its branch), CLAUDE.md (backend,
+  extras, release, status, next up), a dated journal entry, a note at the top of `ASSIGNMENT_AUTH.md`, and
+  the new resources in `docs/data-model.md`. `docs/MANUAL_STEPS.md` has an ordered list at the top.
+- Local API check: rent-well-api was reachable (Postgres on 5434, the server started on 4000 with its jobs
+  off). Through `util/api.js` and the data modules: register owner, log in, refresh (the token rotated), make
+  and list a property, invite and register a tenant, list conversations, send and read a message, register a
+  push token with a time zone, change and read notification preferences, remove the token. All worked. It
+  left test accounts named `smoke-owner-<time>@example.com` and `smoke-tenant-<time>@example.com` in the local
+  dev database. The script was temporary and isn't committed.
+- Audit: no secrets in tracked files, no `.env` tracked, no log line prints a token, password, or email.
+  Two document messages still said "Firebase Storage" on screen, now they say the server can't store
+  documents yet. Remaining "Firebase" mentions are comments (kept word for word), the variable names in old
+  tests, and the docs about the Firebase branches.
+
+## Final state
+
+Every phase (0 to 7) is done and committed on master. Nothing has been pushed. Device behavior is not
+verified here: Face ID, SecureStore, sockets, Google and Apple sheets, the Stripe browser return, push in
+every app state, and dark mode on a phone are all on the iPhone checklist.
+
 ## Next session
 
-Phase 7 (docs and audit). The spec is in `docs/BUILD_PROMPT.md`.
+Nothing left in the spec. Next is the human list in `docs/MANUAL_STEPS.md` and the iPhone checklist.

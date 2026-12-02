@@ -160,7 +160,7 @@ function DocumentFormModal(props) {
               {/* milestone 2: a Firebase landlord saves the record only, files wait for Firebase Storage */}
               {props.records_only ? (
                 <Text style={styles.helper_block}>
-                  Saved as a record. Files can be attached once Firebase Storage is added.
+                  Saved as a record. Files can be attached once the server can store documents.
                 </Text>
               ) : null}
               {!props.records_only && <Text style={styles.label}>File</Text>}

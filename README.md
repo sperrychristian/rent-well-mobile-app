@@ -39,7 +39,37 @@ npm install
 npx expo start -c
 ```
 
-## Backend: Firebase Realtime Database
+## Backend: rent-well-api (current)
+Real mode talks to my Express API, `rent-well-api` (Express and Postgres, deployed on AWS), with plain
+`fetch` in `util/api.js`. The demo still needs no backend at all.
+
+1. Copy `.env.example` to `.env` and set `EXPO_PUBLIC_API_BASE_URL` (on the simulator
+   `http://localhost:4000`, on my phone my Mac's wifi address, release builds need `https`). The Google
+   client ids are optional, the Google button hides without them.
+2. Start the API in the `rent-well-api` folder, then start the app with a clean cache:
+
+```bash
+npx expo start -c
+```
+
+- **Sign in:** email and password, Google, and Apple (Google, Apple, push, and the Stripe return links
+  need a dev build, see [docs/release.md](docs/release.md)). Settings has Sign-in methods and Delete My
+  Account.
+- **Live updates:** Socket.IO for messages, work orders, and tenancies, with 8 second polling as the backup.
+- **Photos:** uploaded through the API's presigned links for work orders, messages, and payment receipts.
+- **Payments:** landlords set up Stripe Connect (Get paid), tenants pay rent by bank (ACH) through Stripe
+  Checkout. Balances always come from the server.
+- **Push notifications:** a short explanation, then the system prompt. Settings, Notifications picks what
+  comes (payment failures and returns are always on), and a tap opens the right screen.
+- **Release:** EAS profiles in `eas.json`, steps in [docs/release.md](docs/release.md), the App Store
+  checklist in [docs/app-store.md](docs/app-store.md).
+- **Docs:** [docs/data-model.md](docs/data-model.md), [docs/PROGRESS.md](docs/PROGRESS.md),
+  [docs/decisions.md](docs/decisions.md), [docs/MANUAL_STEPS.md](docs/MANUAL_STEPS.md).
+
+## Earlier backend: Firebase Realtime Database (milestone 2, now on its branch)
+> This section describes the `milestone-2-firebase` and `assignment-12-auth` branches. Master uses
+> rent-well-api now (above).
+
 Rent Well's only backend is a Firebase Realtime Database, used through its REST endpoints with plain
 `fetch`, with Firebase Authentication (email and password, also over REST) for signing in. The demo
 needs no backend at all. Everything a real account sees reads and writes the database.
