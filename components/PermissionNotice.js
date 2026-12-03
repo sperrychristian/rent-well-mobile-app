@@ -12,10 +12,13 @@ function PermissionNotice(props) {
     return null;
   }
 
+  // once the phone stops asking, the app can't show the system prompt again, so the only way back is the
+  // app's own page in Settings. I only offer this then, since before that the next tap just asks again
   function openSettings() {
     Linking.openSettings().catch((error) => console.log('Could not open Settings', error.message));
   }
 
+  // an alert with a polite live region, so VoiceOver and TalkBack read the reason out when it shows up
   return (
     <View
       style={styles.box}

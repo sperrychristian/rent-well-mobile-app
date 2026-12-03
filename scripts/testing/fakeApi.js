@@ -4,6 +4,8 @@
 // (demoTenants, demoLeases, demoLedger, reminderHelpers, which copy the server's rules and error codes)
 // so a change made through it follows the same rules the real server does
 // never shipped in the app, only the Jest tests import it
+// the in-app demo doesn't use this file: the providers call the same demo rule functions on their own local
+// copy (see the mode switch in store/TenantsContext.js), this just lets the tests drive real mode end to end
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ApiError } from '../../util/apiHelpers';
 import { buildSampleTenantData } from '../../features/tenants/data/sampleTenants';

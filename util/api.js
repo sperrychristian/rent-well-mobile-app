@@ -56,6 +56,8 @@ async function send(method, url, body, token, settings) {
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
   }
+  // the token only ever goes to my own API from here, the photo PUT to a signed link skips this file on
+  // purpose (util/uploads.js), since that link is the permission and S3 turns down a second kind of auth
   if (token) {
     headers.Authorization = 'Bearer ' + token;
   }
@@ -150,6 +152,7 @@ async function tokenForRequest() {
 export async function apiRequest(method, path, options) {
   const settings = options || {};
   const url = apiUrl(path, settings.query);
+  // no saved token means signed out, so the request just goes without the header and the server decides
   const use_token = settings.auth !== false && !!currentAuthToken();
   const token = use_token ? await tokenForRequest() : null;
   let response = await sendWithRetry(method, url, settings.body, token, settings);

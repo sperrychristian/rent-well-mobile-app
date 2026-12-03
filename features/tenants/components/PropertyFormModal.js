@@ -73,6 +73,8 @@ function PropertyFormModal(props) {
   }
 
   // the typed address on the map, for when location is off or I'm not at the property
+  // looking up an address doesn't need the location permission (it never reads where the phone is), so this
+  // is the way around a no, it just needs a connection to the phone's map service
   async function findAddress() {
     setLocationNote('');
     setLocationNotice(null);
@@ -117,6 +119,8 @@ function PropertyFormModal(props) {
     setBusy(true);
     // assignment 14: with no pin yet, a new or changed address gets one quiet try on the map
     // nothing found just saves without a location, same as before
+    // the pin is extra, the name and address are what the rest of the app needs, so a denied permission, no
+    // signal, or an address the geocoder can't place should never block saving the property
     let spot = coordinates;
     if (!spot && (!existing || address.trim() !== (existing.address || '').trim())) {
       spot = await coordinatesForAddress(address.trim());

@@ -15,6 +15,8 @@ import { themedStyles } from '../../../util/themedStyles';
 // payment), opens Stripe Checkout, and hands the payment id back so Payment Record can follow it
 // the demo makes a clearly fake one with no network. props: visible, tenancy_id, suggested_cents,
 // onClose, onDone(payment_id)
+// in Expo Go the rentwell:// return link can't come back into the app, so the Checkout sheet stays open until
+// it's closed by hand. That's fine because the app never trusts the link, it asks the server for the status
 function BankPaySheet(props) {
   const ledger_store = useLedger();
   const is_demo = ledger_store.is_demo;

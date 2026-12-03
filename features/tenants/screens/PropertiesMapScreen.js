@@ -14,6 +14,7 @@ import { mappableProperties, regionFor, mapCoverageLine } from '../utils/propert
 import { locationAlreadyAllowed } from '../utils/deviceLocation';
 
 // how much room the markers get from the edges when the map fits them all
+// the top leaves room for the coverage line and the bottom is big because the property card sits over the map
 const fit_padding = { top: 64, right: 48, bottom: 220, left: 48 };
 
 // assignment 14: every property that has a location, one pin each, from the same tenants data as the list
@@ -27,8 +28,11 @@ function PropertiesMapScreen(props) {
   const [selected_id, setSelectedId] = useState(null);
   const [show_me, setShowMe] = useState(false);
 
+  // a property with no saved spot just isn't a pin, so the map works the same with 0, some, or all pinned
   const pins = mappableProperties(properties);
   const selected = pins.find((pin) => pin.property.id === selected_id);
+  // the "2 of 3 properties are on the map" line, empty when every one is pinned, so a missing pin never
+  // looks like a lost property
   const coverage_line = mapCoverageLine(properties.length, pins.length);
 
   useEffect(() => {

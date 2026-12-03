@@ -97,6 +97,8 @@ export async function addressAt(coordinates) {
 }
 
 // the typed address on the map, the fallback when there's no GPS fix or permission
+// it takes the first result that's a real place, since a short address can match a few spots and the first
+// is the geocoder's best guess. The owner can check the pin on Property Overview and fix it if it's wrong
 // gives back { latitude, longitude } or null, never throws
 export async function coordinatesForAddress(address) {
   const text = (address || '').trim();

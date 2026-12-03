@@ -1,6 +1,7 @@
 // assignment 14: one way to get photos from the camera or the library, used by the work order form and the
 // tenant's request screen. it asks for the permission right before the picker opens and hands back a plain
 // result, so a denied permission shows a message and a cancel just does nothing
+// the wrapped picker, not expo-image-picker itself, so coming back from the camera never trips the Face ID lock
 import { ImagePicker } from './systemPickers';
 
 export const photo_messages = {
@@ -38,6 +39,9 @@ export async function pickPhotos(source, options) {
       message: use_camera ? photo_messages.camera_failed : photo_messages.library_failed,
     };
   }
+  // I check permission first so the app can explain a no instead of the picker failing quietly
+  // canAskAgain false means the phone won't show the prompt anymore (a second no on Android, or turned off
+  // in Settings), and that's the case where the note needs the Open Settings button
   if (!permission || !permission.granted) {
     const can_ask_again = !permission || permission.canAskAgain !== false;
     return {
@@ -64,6 +68,7 @@ export async function pickPhotos(source, options) {
       message: use_camera ? photo_messages.camera_failed : photo_messages.library_failed,
     };
   }
+  // closing the camera or the library is a normal choice, not an error, so the screen just stays as it was
   if (!result || result.canceled || !result.assets || result.assets.length === 0) {
     return { status: 'canceled' };
   }

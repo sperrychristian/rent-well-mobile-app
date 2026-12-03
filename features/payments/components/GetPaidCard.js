@@ -11,6 +11,9 @@ import { themedStyles } from '../../../util/themedStyles';
 // Phase 4: the owner's "Get paid" card for bank payments through Stripe, until the account is ready
 // props: stripe (from useStripeAccount), show_manage (Settings also shows Manage payouts once it's ready)
 // nothing shows for 'off' (a tenant, the demo, or a server with no Stripe key), and manual tracking keeps working
+// the flow: the API makes a Stripe onboarding link, util/stripeBrowser.js opens it, and when the sheet closes
+// useStripeAccount re-reads the account from the server. In Expo Go the rentwell:// link can't close the sheet, so
+// it gets closed by hand and the re-read still catches up
 function GetPaidCard(props) {
   const stripe = props.stripe;
   if (!stripe || stripe.status === 'off' || stripe.status === 'loading') {

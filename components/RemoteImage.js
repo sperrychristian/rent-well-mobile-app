@@ -10,6 +10,10 @@ import { getAttachmentUrl, forgetAttachmentUrl, urlForLog } from '../util/upload
 // milestone 2: there's no upload server anymore, so the key is the photo's own uri (demo photos stay on the
 // phone), Firebase records don't have photos until Storage is added
 // Phase 2: a key from the API (attachments/...) is swapped for its 5 minute url again, a phone uri is used as is
+// the states in order: a spinner while the link loads, the photo with a spinner on top until it draws, and
+// if it breaks, one automatic try with a fresh link (an expired link is the usual cause) before the
+// "Photo didn't load" box, which retries on a tap. The log line drops the url's query, since that's where the
+// signature lives and anyone holding it could open the photo until it runs out
 function RemoteImage(props) {
   const [url, setUrl] = useState(null);
   const [failed, setFailed] = useState(false);

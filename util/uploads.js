@@ -3,6 +3,9 @@
 // step 4: PUT the bytes to the signed url with exactly its headers (no Authorization), with progress,
 // step 5: a failed PUT signs again and tries once more, since the signed url may have run out
 // download urls only last 5 minutes, so getAttachmentUrl keeps each one until a little before then
+// the PUT sends no login token on purpose: the signed url already says who may upload what (key, size, type),
+// a token would leak my session to whatever host stores the file, and S3 turns down a second kind of auth
+// the bytes go up through expo-file-system's native upload instead of fetch(uri).blob(), see fileSize below
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as FileSystem from 'expo-file-system/legacy';
 import { api } from './api';

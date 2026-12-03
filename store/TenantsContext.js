@@ -69,6 +69,8 @@ const empty_me = { key: null, active: [], ended: [], status: 'loading', error: '
 export function TenantsProvider(props) {
   const { user } = useAuth();
   const local = useWorkOrders();
+  // this one switch is the whole swap: in 'demo' every action below takes the runDemo path and never reaches
+  // util/api.js, which is why the demo works with no account, no server, and no signal
   const mode = local.demo_mode ? 'demo' : user ? 'real' : 'off';
   // the demo can be on either side now, the tenant side reads Sam's rentals from the same demo data
   const role = mode === 'demo' ? local.demo_role : user ? user.role : null;

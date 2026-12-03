@@ -7,6 +7,8 @@ import { createSingleFlight } from './apiHelpers';
 // refresh when the token is this close to running out (the API's access tokens last 15 minutes)
 export const refresh_margin_ms = 60 * 1000;
 
+// the token only lives in memory here, AuthContext is the one that saves the session to SecureStore
+// (util/sessionStorage.js), so nothing in this file ever writes it to disk
 let current = { token: null, expires_at: 0 };
 let refresher = null;
 
@@ -34,6 +36,8 @@ export function needsRefresh(expires_at, now) {
 }
 
 // two requests that both need a refresh at the same moment share one refresh call
+// this matters more than it looks: the API's refresh tokens are single use, so if two requests each sent the
+// same refresh token, the second one would be turned down and sign the person out for no reason
 const shared_refresh = createSingleFlight(async () => {
   if (!refresher) {
     throw new Error('No refresh available');

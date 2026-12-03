@@ -75,6 +75,8 @@ function PropertyDetailScreen(props) {
           <Text style={styles.heading}>Location</Text>
           {spot ? (
             <>
+              {/* gestures are off so the map can't steal the page's scroll, and Android's lite mode draws a
+                  still picture, which is lighter inside a scrolling screen. This never asks for location */}
               <View style={styles.map_frame}>
                 <MapView
                   style={styles.map}

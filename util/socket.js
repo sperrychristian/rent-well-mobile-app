@@ -4,6 +4,7 @@
 // every reconnect, and 'status' listeners hear 'connected', 'disconnected', or 'failed'
 // the messages store opens the socket after sign in and closes it on log out. when it can't connect, the
 // open thread falls back to the 8 second check (MessagesContext), so nothing depends on the socket working
+// socket.io-client is plain JavaScript, so unlike push this works the same in Expo Go as in a dev build
 import { io } from 'socket.io-client';
 import { apiBaseUrl } from '../constants/config';
 import { currentAuthToken, forceRefresh } from './authToken';

@@ -58,6 +58,8 @@ function WorkOrderPhotos(props) {
     if (result.status !== 'picked') {
       return;
     }
+    // nothing uploads yet here: real mode keeps the picked files until Save, then RemoteWorkOrdersProvider
+    // uploads them (util/uploads.js) and sends their keys, the demo just keeps the one photo's uri on the phone
     if (remote_form) {
       keepPhotos(result.assets);
     } else {

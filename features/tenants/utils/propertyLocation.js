@@ -121,6 +121,8 @@ export function formatAddress(place) {
 }
 
 // the line over the map when only some properties have a location
+// total is every property the owner has and on_map is how many have a valid pin, an empty string means
+// nothing to say (all pinned, or no properties at all, where the empty state does the talking instead)
 export function mapCoverageLine(total, on_map) {
   if (total === 0 || on_map === total) {
     return '';
