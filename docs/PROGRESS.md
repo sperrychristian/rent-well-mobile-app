@@ -271,3 +271,25 @@ against rent-well-api (its migration 019 was still uncommitted in the API folder
 
 Resume notes: nothing left in the spec. If picking this up, run `npm test`, then the iPhone steps in
 `docs/ASSIGNMENT_14.md` section 3 and MANUAL_STEPS section 12.
+
+## 2026-12-02: Android work order photo didn't show (real mode, Expo Go, local API)
+
+- Found: the API's `storage/uploads` had the newest two photos at 14 bytes each, and the bytes read
+  `File not found`. `util/uploads.js` read the photo with `fetch(uri).blob()`. On the Android phone Expo's
+  fetch answered the `file://` photo with that error text, nothing checked `response.ok`, the app signed for
+  14 bytes, and the server saved the text as the `.jpg`. The image couldn't decode, so the work order showed
+  no photo. The "Response.blob() is using React Native's Blob" warning came from that same `.blob()` call.
+- Fix: the size now comes from `getInfoAsync` and the PUT goes through `createUploadTask` from
+  `expo-file-system/legacy` (raw bytes read natively, `BINARY_CONTENT`, exactly the signed method and headers,
+  so `Content-Type: image/jpeg` and no Authorization, with progress). A `content://` photo is copied to the
+  cache first. No `.blob()` anywhere now, so no LogBox change was needed.
+- Display: `getAttachmentUrl` puts the API base url in front of a relative url. `RemoteImage` keeps a spinner
+  over the photo until it draws, shows "Photo didn't load / Tap to retry" after one automatic fresh link, and
+  logs the url without its query (the signature) plus the native error.
+- Already checked: the API's `PUBLIC_BASE_URL` matches the app's `EXPO_PUBLIC_API_BASE_URL`, and Expo Go
+  allows http image loads. A dev build on Android would need cleartext allowed for an http API (release
+  builds require https anyway).
+- Checks: 90 suites and 1049 tests pass. Lint has the same 2 old errors. The 2 extra `import/no-duplicates`
+  warnings come from the uncommitted LogBox lines in App.js, which I left out of the commit. Android export
+  bundles.
+- Photos uploaded before this fix stay broken (they're 14 bytes on the server). Retest with a new photo.

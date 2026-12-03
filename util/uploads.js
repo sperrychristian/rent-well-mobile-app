@@ -4,7 +4,9 @@
 // step 5: a failed PUT signs again and tries once more, since the signed url may have run out
 // download urls only last 5 minutes, so getAttachmentUrl keeps each one until a little before then
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import * as FileSystem from 'expo-file-system/legacy';
 import { api } from './api';
+import { apiBaseUrl } from '../constants/config';
 import { ApiError } from './apiHelpers';
 
 // the server's limit is 10 MB, a photo shrunk to 1600 px is almost always well under it
@@ -35,68 +37,88 @@ export async function preparePhoto(photo) {
 }
 
 // the photo's bytes, read from the phone, the size has to be exact or the server turns the upload away
-async function readBytes(uri) {
+// Android bug fix: this used fetch(uri).blob(), and on an Android phone in Expo Go that fetch answered a
+// file:// photo with the text "File not found" (14 bytes). Nothing checked it, so the server saved that text
+// as the .jpg and the photo never showed. Now the size comes from the file itself and the native side sends it
+async function fileSize(uri) {
+  let info;
   try {
-    const response = await fetch(uri);
-    return await response.blob();
+    info = await FileSystem.getInfoAsync(uri);
+  } catch {
+    info = null;
+  }
+  if (!info || !info.exists || !info.size) {
+    throw uploadError('UPLOAD_FAILED', "The photo couldn't be read. Try picking it again.");
+  }
+  return info.size;
+}
+
+// the native upload only reads file:// paths, a content:// photo from the Android library is copied to the
+// cache first (a shrunk photo is already a file:// copy, so this only matters when shrinking failed)
+export async function localFileUri(uri) {
+  if (typeof uri === 'string' && uri.startsWith('file://')) {
+    return uri;
+  }
+  const copy_uri = FileSystem.cacheDirectory + 'upload-' + Date.now() + '.jpg';
+  try {
+    await FileSystem.copyAsync({ from: uri, to: copy_uri });
+    return copy_uri;
   } catch {
     throw uploadError('UPLOAD_FAILED', "The photo couldn't be read. Try picking it again.");
   }
 }
 
-// the PUT, with XMLHttpRequest because fetch can't report progress
-function putBytes(signed, blob, onProgress) {
-  return new Promise((resolve, reject) => {
-    const request = new XMLHttpRequest();
-    request.open(signed.method || 'PUT', signed.uploadUrl);
-    Object.keys(signed.headers || {}).forEach((name) => {
-      request.setRequestHeader(name, signed.headers[name]);
-    });
-    if (request.upload && onProgress) {
-      request.upload.onprogress = (event) => {
-        if (event.lengthComputable && event.total > 0) {
-          onProgress(event.loaded / event.total);
-        }
-      };
-    }
-    request.onload = () => {
-      if (request.status >= 200 && request.status < 300) {
-        resolve();
-      } else {
-        reject(
-          uploadError(
-            'UPLOAD_FAILED',
-            "The photo didn't upload. Try sending it again.",
-            request.status,
-          ),
-        );
+// what the PUT sends, pulled out so a test can check it: the raw file (not multipart), exactly the signed
+// headers (so Content-Type is image/jpeg and there's no Authorization), and the signed method
+export function uploadOptionsFor(signed) {
+  return {
+    httpMethod: signed.method || 'PUT',
+    headers: { ...(signed.headers || {}) },
+    uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT,
+    sessionType: FileSystem.FileSystemSessionType.FOREGROUND,
+  };
+}
+
+// the PUT, with expo-file-system's native upload, which reads the file on the native side and sends its real
+// bytes (no Blob in JavaScript) and still reports progress
+async function putFile(signed, file_uri, onProgress) {
+  const task = FileSystem.createUploadTask(
+    signed.uploadUrl,
+    file_uri,
+    uploadOptionsFor(signed),
+    (event) => {
+      if (onProgress && event && event.totalBytesExpectedToSend > 0) {
+        onProgress(event.totalBytesSent / event.totalBytesExpectedToSend);
       }
-    };
-    request.onerror = () =>
-      reject(
-        uploadError(
-          'NETWORK_ERROR',
-          "Can't reach the server. Check your connection and try again.",
-        ),
-      );
-    request.ontimeout = () =>
-      reject(
-        uploadError('TIMEOUT', 'The upload took too long. Check your connection and try again.'),
-      );
-    request.timeout = 60000;
-    request.send(blob);
-  });
+    },
+  );
+  let result;
+  try {
+    result = await task.uploadAsync();
+  } catch {
+    throw uploadError(
+      'NETWORK_ERROR',
+      "Can't reach the server. Check your connection and try again.",
+    );
+  }
+  if (!result || result.status < 200 || result.status >= 300) {
+    throw uploadError(
+      'UPLOAD_FAILED',
+      "The photo didn't upload. Try sending it again.",
+      result ? result.status : 0,
+    );
+  }
+  if (onProgress) {
+    onProgress(1);
+  }
 }
 
 // photo is { uri, mime_type, width }, options.onProgress hears 0 to 1, gives back the attachment key
 export async function uploadPhoto(photo, options) {
   const settings = options || {};
   const prepared = settings.skip_resize ? photo : await preparePhoto(photo);
-  const blob = await readBytes(prepared.uri);
-  const size_bytes = blob.size;
-  if (!size_bytes) {
-    throw uploadError('UPLOAD_FAILED', "The photo couldn't be read. Try picking it again.");
-  }
+  const file_uri = await localFileUri(prepared.uri);
+  const size_bytes = await fileSize(file_uri);
   if (size_bytes > max_upload_bytes) {
     throw uploadError('PAYLOAD_TOO_LARGE', 'That photo is over 10 MB, even after shrinking it.');
   }
@@ -110,7 +132,7 @@ export async function uploadPhoto(photo, options) {
       sizeBytes: size_bytes,
     });
     try {
-      await putBytes(signed, blob, settings.onProgress);
+      await putFile(signed, file_uri, settings.onProgress);
       return signed.key;
     } catch (error) {
       last_error = error;
@@ -143,6 +165,24 @@ export function isAttachmentKey(key) {
   return typeof key === 'string' && key.startsWith('attachments/');
 }
 
+// the server sends a full url, but a path like /uploads/local?... gets the API's base url in front, so the
+// Image always gets something the phone can reach
+export function resolveFileUrl(url) {
+  if (typeof url !== 'string' || url === '') {
+    return null;
+  }
+  if (/^[a-z][a-z0-9+.-]*:/i.test(url)) {
+    return url;
+  }
+  const base = (apiBaseUrl() || '').replace(/\/+$/, '');
+  return base + (url.startsWith('/') ? url : '/' + url);
+}
+
+// a url safe to print: no query string, since that's where the signature lives
+export function urlForLog(url) {
+  return typeof url === 'string' ? url.split('?')[0].split('#')[0] : String(url);
+}
+
 const url_cache = new Map();
 // a url is thrown out this long before it runs out, so an image never starts loading a dead link
 const url_margin_ms = 30 * 1000;
@@ -156,8 +196,12 @@ export async function getAttachmentUrl(key) {
     return cached.url;
   }
   const data = await api.get('/uploads/url', { query: { key: key } });
-  url_cache.set(key, { url: data.url, expires_at: Date.parse(data.expiresAt) || Date.now() });
-  return data.url;
+  const url = resolveFileUrl(data && data.url);
+  if (!url) {
+    throw uploadError('NOT_FOUND', "That photo couldn't be found.");
+  }
+  url_cache.set(key, { url: url, expires_at: Date.parse(data.expiresAt) || Date.now() });
+  return url;
 }
 
 export function forgetAttachmentUrl(key) {

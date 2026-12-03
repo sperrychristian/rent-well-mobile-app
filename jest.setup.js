@@ -78,6 +78,29 @@ jest.mock('expo-image-manipulator', () => ({
   },
 }));
 
+// the photo upload reads and sends the file natively (util/uploads.js), so the tests never touch a real file:
+// every photo exists with this many bytes and every PUT answers 200, util/uploads.test.js changes both
+jest.mock('expo-file-system/legacy', () => ({
+  cacheDirectory: 'file:///cache/',
+  FileSystemUploadType: { BINARY_CONTENT: 0, MULTIPART: 1 },
+  FileSystemSessionType: { BACKGROUND: 0, FOREGROUND: 1 },
+  getInfoAsync: jest.fn(async (uri) => ({
+    exists: true,
+    uri: uri,
+    size: 482113,
+    isDirectory: false,
+  })),
+  copyAsync: jest.fn(async () => {}),
+  createUploadTask: jest.fn((url, file_uri, options, callback) => ({
+    uploadAsync: jest.fn(async () => {
+      if (callback) {
+        callback({ totalBytesSent: 482113, totalBytesExpectedToSend: 482113 });
+      }
+      return { status: 200, body: '', headers: {} };
+    }),
+  })),
+}));
+
 // Phase 2: the offline banner reads the network state, the tests use the package's own stand-in
 jest.mock('@react-native-community/netinfo', () =>
   require('@react-native-community/netinfo/jest/netinfo-mock.js'),

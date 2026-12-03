@@ -3,7 +3,7 @@ import { View, Image, Pressable, ActivityIndicator, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, FONTS, TYPE, SPACING, RADIUS } from '../constants/theme';
 import { themedStyles } from '../util/themedStyles';
-import { getAttachmentUrl, forgetAttachmentUrl } from '../util/uploads';
+import { getAttachmentUrl, forgetAttachmentUrl, urlForLog } from '../util/uploads';
 
 // shows an uploaded photo from its key, the key gets swapped for a short-lived url first
 // props: attachment_key, style (size and corners), onPress (gets the url, optional)
@@ -15,6 +15,8 @@ function RemoteImage(props) {
   const [failed, setFailed] = useState(false);
   // goes up on a retry so the effect asks for the url again
   const [attempt, setAttempt] = useState(0);
+  // true once the Image has drawn, the spinner stays on top until then
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -25,7 +27,8 @@ function RemoteImage(props) {
           setFailed(!fresh_url);
         }
       })
-      .catch(() => {
+      .catch((error) => {
+        console.log('Could not get a photo link for', props.attachment_key, error && error.message);
         if (active) {
           setFailed(true);
         }
@@ -40,6 +43,7 @@ function RemoteImage(props) {
     forgetAttachmentUrl(props.attachment_key);
     setUrl(null);
     setFailed(false);
+    setLoaded(false);
     setAttempt((current) => current + 1);
   }
 
@@ -49,34 +53,48 @@ function RemoteImage(props) {
         style={[styles.frame, props.style, styles.center]}
         onPress={retry}
         accessibilityRole="button"
-        accessibilityLabel="Reload photo"
+        accessibilityLabel="Photo didn't load. Tap to try again"
+        testID="remote-image-failed"
       >
         <Ionicons name="image-outline" size={24} color={COLORS.text_muted} />
-        <Text style={styles.retry_text}>Tap to reload</Text>
+        <Text style={styles.retry_text}>{"Photo didn't load"}</Text>
+        <Text style={styles.retry_text}>Tap to retry</Text>
       </Pressable>
     );
   }
 
   if (!url) {
     return (
-      <View style={[styles.frame, props.style, styles.center]}>
+      <View style={[styles.frame, props.style, styles.center]} testID="remote-image-loading">
         <ActivityIndicator color={COLORS.text_muted} />
       </View>
     );
   }
 
   const image = (
-    <Image
-      source={{ uri: url }}
-      style={[styles.frame, props.style]}
-      onError={() => {
-        if (attempt === 0) {
-          retry();
-        } else {
-          setFailed(true);
-        }
-      }}
-    />
+    <View style={[styles.frame, props.style, styles.clip]}>
+      <Image
+        source={{ uri: url }}
+        style={styles.fill}
+        onLoad={() => setLoaded(true)}
+        onError={(event) => {
+          // the url without its query, so the signature never ends up in a log
+          const reason = event && event.nativeEvent ? event.nativeEvent.error : '';
+          console.log('Photo failed to load', urlForLog(url), reason || '');
+          if (attempt === 0) {
+            retry();
+          } else {
+            setFailed(true);
+          }
+        }}
+        testID="remote-image"
+      />
+      {!loaded && (
+        <View style={[styles.center, styles.cover]}>
+          <ActivityIndicator color={COLORS.text_muted} />
+        </View>
+      )}
+    </View>
   );
 
   if (!props.onPress) {
@@ -103,6 +121,24 @@ const styles = themedStyles((COLORS) => ({
   center: {
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  clip: {
+    overflow: 'hidden',
+  },
+  fill: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  cover: {
+    pointerEvents: 'none',
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   retry_text: {
     color: COLORS.text,

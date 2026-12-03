@@ -5,6 +5,9 @@ import {
   forgetAttachmentUrl,
   isAttachmentKey,
   max_upload_bytes,
+  uploadOptionsFor,
+  resolveFileUrl,
+  urlForLog,
 } from './uploads';
 import { setAuthToken, clearAuthToken } from './authToken';
 import { seededApi, uninstallFakeApi } from '../scripts/testing/fakeApi';
@@ -13,68 +16,49 @@ import { seededApi, uninstallFakeApi } from '../scripts/testing/fakeApi';
 // the signed headers and no token, retried once with a fresh signature, and its download url is cached
 
 const ImageManipulator = jest.requireMock('expo-image-manipulator').ImageManipulator;
-const saved_xhr = global.XMLHttpRequest;
+const FileSystem = jest.requireMock('expo-file-system/legacy');
 let puts;
 let put_statuses;
 
-// a pretend XMLHttpRequest that remembers each PUT and answers with the next status in the list
-class FakeXhr {
-  constructor() {
-    this.headers = {};
-    this.upload = {};
-  }
-  open(method, url) {
-    this.method = method;
-    this.url = url;
-  }
-  setRequestHeader(name, value) {
-    this.headers[name] = value;
-  }
-  send(body) {
-    puts.push({ method: this.method, url: this.url, headers: this.headers, size: body.size });
-    const status = put_statuses.length > 1 ? put_statuses.shift() : put_statuses[0];
-    setTimeout(() => {
-      if (status === 'offline') {
-        this.onerror();
-        return;
-      }
-      if (this.upload.onprogress) {
-        this.upload.onprogress({ lengthComputable: true, loaded: body.size, total: body.size });
-      }
-      this.status = status;
-      this.onload();
-    }, 0);
-  }
-}
-
-// the photo's bytes: the fake API answers the api routes, a file:// read answers with a blob of this size
+// the photo's bytes: the file on the phone has photo_size bytes, and each native PUT is remembered and answers
+// with the next status in the list ('offline' throws like a dropped connection)
 let photo_size;
-function installPhotoReads(server) {
-  const api_fetch = server.fetch;
-  global.fetch = (url, init) => {
-    if (String(url).startsWith('file://')) {
-      return Promise.resolve({ blob: async () => ({ size: photo_size }) });
-    }
-    return api_fetch(url, init);
-  };
+function installFileUploads() {
+  FileSystem.getInfoAsync.mockImplementation(async (uri) => ({
+    exists: photo_size > 0,
+    uri: uri,
+    size: photo_size,
+  }));
+  FileSystem.copyAsync.mockClear();
+  FileSystem.createUploadTask.mockImplementation((url, file_uri, options, callback) => ({
+    uploadAsync: async () => {
+      puts.push({ url: url, file_uri: file_uri, options: options });
+      const status = put_statuses.length > 1 ? put_statuses.shift() : put_statuses[0];
+      if (status === 'offline') {
+        throw new Error('Unable to resolve host');
+      }
+      if (callback) {
+        callback({ totalBytesSent: photo_size, totalBytesExpectedToSend: photo_size });
+      }
+      return { status: status, body: '', headers: {} };
+    },
+  }));
 }
 
 let server;
 
 beforeEach(() => {
   server = seededApi();
-  installPhotoReads(server);
   setAuthToken(server.issueSession('tenant-sam').tokens.accessToken, Date.now() + 600000);
   puts = [];
   put_statuses = [200];
   photo_size = 482113;
-  global.XMLHttpRequest = FakeXhr;
+  installFileUploads();
   forgetAttachmentUrl();
   ImageManipulator.manipulate.mockClear();
 });
 
 afterEach(() => {
-  global.XMLHttpRequest = saved_xhr;
   clearAuthToken();
   uninstallFakeApi();
 });
@@ -92,9 +76,12 @@ test('a photo is shrunk, signed with its exact size, and PUT with the signed hea
     sizeBytes: 482113,
   });
   expect(puts).toHaveLength(1);
-  expect(puts[0].method).toBe('PUT');
-  expect(puts[0].headers).toEqual({ 'Content-Type': 'image/jpeg' });
-  expect(puts[0].headers.Authorization).toBeUndefined();
+  expect(puts[0].options.httpMethod).toBe('PUT');
+  expect(puts[0].options.headers).toEqual({ 'Content-Type': 'image/jpeg' });
+  expect(puts[0].options.headers.Authorization).toBeUndefined();
+  // the raw file, not multipart, and it's the shrunk copy that gets sent
+  expect(puts[0].options.uploadType).toBe(FileSystem.FileSystemUploadType.BINARY_CONTENT);
+  expect(puts[0].file_uri).toBe('file:///photo.heic#small');
   expect(progress.at(-1)).toBe(1);
 });
 
@@ -146,6 +133,76 @@ test('a download url is cached, a phone uri is used as is', async () => {
   await getAttachmentUrl(key);
   expect(server.callsTo('GET', '/uploads/url')).toHaveLength(2);
   expect(await getAttachmentUrl('file:///local.jpg')).toBe('file:///local.jpg');
+});
+
+// the Android bug: fetch(file://).blob() answered "File not found" and that text went up as the photo.
+// the bytes now never pass through fetch, and the size comes from the file itself
+test('the photo is never read with fetch, so an error page can never be uploaded as the photo', async () => {
+  const fetch_spy = jest.spyOn(global, 'fetch');
+  await uploadPhoto({ uri: 'file:///photo.jpg', mime_type: 'image/jpeg' });
+  const file_reads = fetch_spy.mock.calls.filter((call) => String(call[0]).startsWith('file:'));
+  expect(file_reads).toHaveLength(0);
+  expect(server.callsTo('POST', '/uploads/sign')[0].body.sizeBytes).toBe(482113);
+  fetch_spy.mockRestore();
+});
+
+test('a photo file that is missing or empty stops before anything is signed', async () => {
+  photo_size = 0;
+  await expect(
+    uploadPhoto({ uri: 'file:///gone.jpg', mime_type: 'image/jpeg' }),
+  ).rejects.toMatchObject({ code: 'UPLOAD_FAILED' });
+  expect(server.callsTo('POST', '/uploads/sign')).toHaveLength(0);
+  expect(puts).toHaveLength(0);
+});
+
+test('a content:// photo is copied to a file first, since the native upload only reads files', async () => {
+  ImageManipulator.manipulate.mockImplementationOnce(() => {
+    throw new Error('cannot decode');
+  });
+  await uploadPhoto({ uri: 'content://media/external/images/7', mime_type: 'image/jpeg' });
+  expect(FileSystem.copyAsync).toHaveBeenCalledWith({
+    from: 'content://media/external/images/7',
+    to: expect.stringMatching(/^file:\/\/\/cache\/upload-\d+\.jpg$/),
+  });
+  expect(puts[0].file_uri).toMatch(/^file:\/\/\/cache\/upload-/);
+});
+
+test('the PUT options are exactly the signed method and headers', () => {
+  const options = uploadOptionsFor({
+    method: 'PUT',
+    headers: { 'Content-Type': 'image/jpeg' },
+    uploadUrl: 'http://10.0.0.5:4000/uploads/local?key=k&sig=s',
+  });
+  expect(options).toEqual({
+    httpMethod: 'PUT',
+    headers: { 'Content-Type': 'image/jpeg' },
+    uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT,
+    sessionType: FileSystem.FileSystemSessionType.FOREGROUND,
+  });
+});
+
+test('a relative file url gets the API base url, a full one is left alone', () => {
+  const saved = process.env.EXPO_PUBLIC_API_BASE_URL;
+  process.env.EXPO_PUBLIC_API_BASE_URL = 'http://10.0.0.5:4000/';
+  expect(resolveFileUrl('/uploads/local?key=a&sig=b')).toBe(
+    'http://10.0.0.5:4000/uploads/local?key=a&sig=b',
+  );
+  expect(resolveFileUrl('uploads/local?key=a')).toBe('http://10.0.0.5:4000/uploads/local?key=a');
+  expect(resolveFileUrl('https://bucket.s3.amazonaws.com/a.jpg?X-Amz-Signature=1')).toBe(
+    'https://bucket.s3.amazonaws.com/a.jpg?X-Amz-Signature=1',
+  );
+  expect(resolveFileUrl('')).toBeNull();
+  expect(resolveFileUrl(undefined)).toBeNull();
+  process.env.EXPO_PUBLIC_API_BASE_URL = saved;
+});
+
+test('a url in a log loses its query, so the signature is never printed', () => {
+  expect(urlForLog('http://10.0.0.5:4000/uploads/local?key=a&expires=1&sig=secret')).toBe(
+    'http://10.0.0.5:4000/uploads/local',
+  );
+  expect(urlForLog('https://bucket.s3.amazonaws.com/a.jpg?X-Amz-Signature=x#frag')).toBe(
+    'https://bucket.s3.amazonaws.com/a.jpg',
+  );
 });
 
 test('a tenant request with a photo uploads it and sends its key', async () => {
