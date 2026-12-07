@@ -49,6 +49,7 @@ function SignInMethodsCard() {
   const [apple_ok, setAppleOk] = useState(false);
   const google_ok = isGoogleAvailable();
 
+  // loads which sign-in methods are linked to this account
   async function load() {
     try {
       setInfo(await getIdentities());
@@ -71,6 +72,7 @@ function SignInMethodsCard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // the linked identity for google or apple, or null
   function identityFor(provider) {
     return info ? info.identities.find((item) => item.provider === provider) || null : null;
   }
@@ -88,6 +90,7 @@ function SignInMethodsCard() {
     setPassword('');
   }
 
+  // opens Google or Apple sign in, then links what comes back
   async function startLink(provider) {
     setBusy(true);
     setError('');
@@ -107,6 +110,7 @@ function SignInMethodsCard() {
     setBusy(false);
   }
 
+  // sends the link again with the password the server asked for
   async function finishLink() {
     setBusy(true);
     setError('');
@@ -118,6 +122,7 @@ function SignInMethodsCard() {
     setBusy(false);
   }
 
+  // asks before unlinking a sign-in method
   function confirmUnlink(provider) {
     Alert.alert(
       'Unlink ' + provider_names[provider] + '?',
@@ -169,6 +174,7 @@ function SignInMethodsCard() {
 
   const is_last = methodCount(info) <= 1;
 
+  // one row for a provider: its name, whether it's linked, and the button
   function providerRow(provider, available) {
     const identity = identityFor(provider);
     return (

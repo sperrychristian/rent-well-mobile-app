@@ -23,6 +23,7 @@ function DeleteAccountCard() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
+  // deletes the account on the server, then forgets it on this phone
   async function runDelete() {
     setBusy(true);
     setError('');
@@ -35,6 +36,7 @@ function DeleteAccountCard() {
     }
   }
 
+  // asks once more before deleting, since it can't be undone
   function confirm() {
     Alert.alert('Delete your account?', delete_explanation, [
       { text: 'Cancel', style: 'cancel' },
