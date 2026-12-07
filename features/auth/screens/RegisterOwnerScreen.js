@@ -14,6 +14,7 @@ function RegisterOwnerScreen(props) {
   const [server_error, setServerError] = useState('');
   const [server_fields, setServerFields] = useState({});
 
+  // makes a landlord account, and shows the server's message or field errors if it says no
   async function signupHandler(credentials) {
     setIsAuthenticating(true);
     setServerError('');

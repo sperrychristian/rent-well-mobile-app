@@ -15,6 +15,7 @@ function RegisterTenantScreen(props) {
   const [server_error, setServerError] = useState('');
   const [server_fields, setServerFields] = useState({});
 
+  // makes a tenant account with the landlord's invite code, cleaned up first so dashes and case don't matter
   async function signupHandler(credentials) {
     setIsAuthenticating(true);
     setServerError('');

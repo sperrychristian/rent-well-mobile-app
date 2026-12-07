@@ -37,6 +37,7 @@ function LogoutButton(props) {
     navigation.reset({ index: 0, routes: [{ name: 'Welcome' }] });
   }
 
+  // I ask first, since logging out by accident means typing the password again
   function confirmLogout() {
     Alert.alert('Log out?', 'You can log back in any time.', [
       { text: 'Cancel', style: 'cancel' },

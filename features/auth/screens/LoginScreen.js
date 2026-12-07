@@ -25,6 +25,7 @@ function LoginScreen(props) {
   }, [auth_notice, clearAuthNotice]);
   const [server_fields, setServerFields] = useState({});
 
+  // logs in through AuthContext, and shows the server's message or field errors if it says no
   async function loginHandler(credentials) {
     setIsAuthenticating(true);
     setServerError('');

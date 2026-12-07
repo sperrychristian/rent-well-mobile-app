@@ -4,6 +4,7 @@
 import { AuthError, authErrorMessage } from '../../../util/auth';
 import { serverFieldErrors } from './authValidation';
 
+// one plain sentence for any sign in failure, the auth codes first, then the API's own message
 export function messageForAuthFailure(error) {
   if (error instanceof AuthError) {
     return authErrorMessage(error.code);

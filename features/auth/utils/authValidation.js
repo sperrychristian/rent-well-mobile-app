@@ -21,6 +21,7 @@ export function utf8Length(text) {
   return bytes;
 }
 
+// the email check, the same 254 character limit the server uses
 export function checkEmail(email) {
   const trimmed = email.trim();
   if (trimmed === '') {
@@ -37,10 +38,12 @@ export function checkEmail(email) {
 // the Express API move: rent-well-api asks for 10 on a new account, so the phone checks the same rule first
 export const min_password_length = 10;
 
+// logging in only needs something typed, the server decides if it's right
 export function checkLoginPassword(password) {
   return password === '' ? 'Enter your password.' : null;
 }
 
+// a new password's rules, checked on the phone so the person hears about them before sending
 export function checkNewPassword(password) {
   if (password === '') {
     return 'Enter a password.';
@@ -65,6 +68,7 @@ export function checkConfirmEmail(email, confirm_email) {
   return null;
 }
 
+// the second password box has to match the first
 export function checkConfirmPassword(password, confirm_password) {
   if (confirm_password === '') {
     return 'Enter your password again.';
@@ -88,6 +92,7 @@ export function serverFieldErrors(code, message) {
   return field ? { [field]: message } : {};
 }
 
+// a name check, required on sign up and optional where the name can be left out
 export function checkName(name, required) {
   const trimmed = name.trim();
   if (trimmed === '') {
@@ -104,6 +109,7 @@ export function normalizeInviteCode(text) {
   return text.toUpperCase().replace(/[\s-]/g, '');
 }
 
+// an invite code is 8 letters and numbers from the server's alphabet, checked after cleaning it up
 export function checkInviteCode(text) {
   const code = normalizeInviteCode(text);
   if (code === '') {

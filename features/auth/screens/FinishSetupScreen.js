@@ -41,6 +41,7 @@ function FinishSetupScreen(props) {
     );
   }
 
+  // checks the name and role, then finishes the Google or Apple sign up with the API
   async function submit() {
     if (busy) {
       return;
@@ -76,6 +77,7 @@ function FinishSetupScreen(props) {
     }
   }
 
+  // drops the half-done social sign up and goes back to Log In
   function cancel() {
     cancelSocialSignUp();
     props.navigation.replace('Login');
