@@ -321,7 +321,10 @@ describe('Part 1, notes: clean files and comments', () => {
     for (const file of source_files) {
       const lines = source_text[file].split('\n');
       lines.forEach((line, index) => {
-        if (/^\s*(export\s+)?(default\s+)?(async\s+)?function\s+\w+/.test(line)) {
+        // a function declaration at any depth, or a top-level arrow function like const name = (async) (...) =>
+        const is_function = /^\s*(export\s+)?(default\s+)?(async\s+)?function\s+\w+/.test(line);
+        const is_arrow = /^(export\s+)?const\s+\w+\s*=\s*(async\s+)?(\([^)]*\)|\w+)\s*=>/.test(line);
+        if (is_function || is_arrow) {
           total += 1;
           let before = index - 1;
           while (before >= 0 && lines[before].trim() === '') before -= 1;
