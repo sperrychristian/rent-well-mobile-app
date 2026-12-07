@@ -26,6 +26,7 @@ function SecurityCard() {
     };
   }, []);
 
+  // turns the lock on or off and saves it for this phone
   async function toggle(value) {
     setSaving(true);
     await lock.setEnabled(value);

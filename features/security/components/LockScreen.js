@@ -36,6 +36,7 @@ function LockScreen(props) {
     };
   }, []);
 
+  // asks Face ID, Touch ID, or the passcode, and lets them in when it passes
   async function tryUnlock(prompt) {
     setBusy(true);
     const result = await unlockWithDevice(prompt);
