@@ -6,6 +6,7 @@ import Button from '../../../components/ui/Button';
 import { useReduceMotion } from '../../../components/ui/useReduceMotion';
 import { COLORS, SPACING, TYPE, BORDER, SIZES } from '../../../constants/theme';
 import { themedStyles } from '../../../util/themedStyles';
+import { modal_orientations } from '../../../util/orientation';
 
 // four short things to try, one list for each side of the demo, all on the shared sample data
 export const tour_points = {
@@ -57,6 +58,7 @@ function DemoTourSheet(props) {
   return (
     <Modal
       visible={props.visible}
+      supportedOrientations={modal_orientations}
       transparent
       animationType={reduce_motion ? 'none' : 'slide'}
       onRequestClose={props.onClose}

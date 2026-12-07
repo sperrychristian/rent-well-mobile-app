@@ -7,6 +7,7 @@ import { useReduceMotion } from './useReduceMotion';
 import { lineIcon } from './lineIcon';
 import { COLORS, SPACING, TYPE, BORDER, SIZES } from '../../constants/theme';
 import { themedStyles } from '../../util/themedStyles';
+import { modal_orientations } from '../../util/orientation';
 
 // a short list of choices that slides up from the bottom (the ledger's "More"), the Hearth sheet look:
 // white with 12 corners and the one shadow, each choice a ruled row with a line icon, Cancel at the bottom
@@ -17,6 +18,7 @@ function ActionSheet(props) {
   return (
     <Modal
       visible={props.visible}
+      supportedOrientations={modal_orientations}
       transparent
       animationType={reduce_motion ? 'none' : 'slide'}
       onRequestClose={props.onClose}

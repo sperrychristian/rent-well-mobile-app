@@ -26,6 +26,7 @@ import CurrencyInput from '../../../components/ui/CurrencyInput';
 import { useReduceMotion } from '../../../components/ui/useReduceMotion';
 import ReceiptImage from '../../../components/ReceiptImage';
 import { themedStyles } from '../../../util/themedStyles';
+import { modal_orientations } from '../../../util/orientation';
 
 const repeat_options = ['None', 'Monthly', 'Yearly'];
 
@@ -178,6 +179,7 @@ function AddExpenseModal(props) {
   return (
     <Modal
       visible={props.visible}
+      supportedOrientations={modal_orientations}
       transparent
       animationType={reduce_motion ? 'none' : 'slide'}
       onRequestClose={handleCancel}

@@ -19,6 +19,7 @@ import { COLORS, SPACING, TYPE } from '../../../constants/theme';
 import { list_styles } from '../../../components/ui/listStyles';
 import { useReduceMotion } from '../../../components/ui/useReduceMotion';
 import { themedStyles } from '../../../util/themedStyles';
+import { modal_orientations } from '../../../util/orientation';
 
 // props: visible, default_name, not_done (how many items aren't checked), onSign, onClose
 // onSign gets the typed name and the date
@@ -50,6 +51,7 @@ function SignOffModal(props) {
   return (
     <Modal
       visible={props.visible}
+      supportedOrientations={modal_orientations}
       transparent
       animationType={reduce_motion ? 'none' : 'slide'}
       onRequestClose={props.onClose}

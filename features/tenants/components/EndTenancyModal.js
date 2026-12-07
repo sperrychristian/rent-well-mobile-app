@@ -11,6 +11,7 @@ import { SPACING, TYPE, SIZES } from '../../../constants/theme';
 import { list_styles } from '../../../components/ui/listStyles';
 import { useReduceMotion } from '../../../components/ui/useReduceMotion';
 import { themedStyles } from '../../../util/themedStyles';
+import { modal_orientations } from '../../../util/orientation';
 
 const max_note_length = 1000;
 
@@ -67,6 +68,7 @@ function EndTenancyModal(props) {
   return (
     <Modal
       visible={props.visible}
+      supportedOrientations={modal_orientations}
       transparent
       animationType={reduce_motion ? 'none' : 'slide'}
       onRequestClose={props.onClose}

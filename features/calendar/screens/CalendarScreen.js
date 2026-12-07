@@ -129,7 +129,15 @@ function CalendarScreen(props) {
   return (
     <View style={styles.screen}>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + SPACING.lg }]}
+        contentContainerStyle={[
+          styles.content,
+          // the side insets keep the grid clear of the notch when the phone is on its side
+          {
+            paddingBottom: insets.bottom + SPACING.lg,
+            paddingLeft: SIZES.screen_padding + insets.left,
+            paddingRight: SIZES.screen_padding + insets.right,
+          },
+        ]}
       >
         {/* the month and the arrows around it */}
         <View style={styles.month_row}>

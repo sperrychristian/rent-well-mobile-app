@@ -34,6 +34,7 @@ import {
 import { list_styles } from '../../../components/ui/listStyles';
 import { useReduceMotion } from '../../../components/ui/useReduceMotion';
 import { themedStyles } from '../../../util/themedStyles';
+import { modal_orientations } from '../../../util/orientation';
 
 const max_photos = 3;
 
@@ -162,6 +163,7 @@ function ChecklistItemModal(props) {
   return (
     <Modal
       visible={props.visible}
+      supportedOrientations={modal_orientations}
       transparent
       animationType={reduce_motion ? 'none' : 'slide'}
       onRequestClose={locked ? props.onClose : handleCancel}

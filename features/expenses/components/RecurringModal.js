@@ -7,6 +7,7 @@ import { formatDate } from '../../../util/formatDate';
 import { formatCurrency } from '../../../util/formatCurrency';
 import { useReduceMotion } from '../../../components/ui/useReduceMotion';
 import { themedStyles } from '../../../util/themedStyles';
+import { modal_orientations } from '../../../util/orientation';
 
 // props: visible, rules, onToggle, onDelete, onClose
 function RecurringModal(props) {
@@ -23,6 +24,7 @@ function RecurringModal(props) {
   return (
     <Modal
       visible={props.visible}
+      supportedOrientations={modal_orientations}
       transparent
       animationType={reduce_motion ? 'none' : 'slide'}
       onRequestClose={props.onClose}

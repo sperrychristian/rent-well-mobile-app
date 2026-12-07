@@ -168,6 +168,22 @@ Each permission is asked for right before it's used, never at launch.
   (the map tiles themselves need a connection).
 - Full write-up, recording plan, and denied-permission walkthrough: [docs/ASSIGNMENT_14.md](docs/ASSIGNMENT_14.md).
 
+## Orientation support
+
+- The app turns with the phone (`"orientation": "default"` in `app.json`). On iPad,
+  `requireFullScreen` stays `false`, so Split View and Slide Over still work.
+- `util/orientation.js` has `useIsLandscape()` (from `useWindowDimensions`, so the layout switches the
+  moment the phone turns) and `modal_orientations`. Every sheet passes `modal_orientations` to its
+  `Modal`, since on iOS a `Modal` only allows portrait unless it's told otherwise.
+- The Dashboard and My Home go two columns wide in landscape: the hero on the left, the rows on the right.
+- Screens with content near the sides (the homes, the calendar, the map's property card, the drawer) add
+  the left and right safe-area insets, so nothing sits under the notch. The tab bar and the headers get
+  them from React Navigation.
+- Every form (sign in, sign up, work order, expense, payment, lease, and the other sheets) is inside a
+  `KeyboardAvoidingView` and a `ScrollView`, so a short landscape screen can still reach every field.
+- `navigation/orientation.test.js` renders the real App in the demo at 800 by 360 and 390 by 844, opens
+  the main screens on both sides, and checks which home layout is on.
+
 ## Stripe test mode
 
 - Stripe runs in **test mode (sandbox) only**. No real money moves, and no Stripe key is in this repo (the

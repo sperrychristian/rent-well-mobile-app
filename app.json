@@ -4,11 +4,12 @@
     "slug": "rent-well-mobile",
     "description": "Property management for small landlords and their tenants: work orders, rent and payments, leases, expenses, and messages.",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/hearth-icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
+      "requireFullScreen": false,
       "bundleIdentifier": "com.rentwell.app",
       "buildNumber": "1",
       "config": {

@@ -5,6 +5,7 @@ import Button from '../../../components/ui/Button';
 import { useReduceMotion } from '../../../components/ui/useReduceMotion';
 import { SPACING, TYPE } from '../../../constants/theme';
 import { themedStyles } from '../../../util/themedStyles';
+import { modal_orientations } from '../../../util/orientation';
 
 // the sheet before anything goes on the phone's calendar: how many, where they go, why the phone may ask,
 // and in the demo, that these are sample events landing in the real calendar
@@ -16,6 +17,7 @@ function AddToCalendarSheet(props) {
   return (
     <Modal
       visible={props.visible}
+      supportedOrientations={modal_orientations}
       transparent
       animationType={reduce_motion ? 'none' : 'slide'}
       onRequestClose={props.onCancel}

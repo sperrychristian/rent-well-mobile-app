@@ -31,6 +31,7 @@ import { useProfitReport } from '../../profit/hooks/useProfitReport';
 import { themedStyles } from '../../../util/themedStyles';
 import { useRefreshOnFocus } from '../../../navigation/useRefreshOnFocus';
 import { withDataScreen } from '../../../components/ui/DataScreen';
+import { useIsLandscape, landscape_content_max_width } from '../../../util/orientation';
 
 // the fintech pass: an overview like a bank's home screen, a hello, one indigo summary card with this month's
 // spending and its trend, three key numbers, the four things landlords open most, then everything else
@@ -41,6 +42,8 @@ function DashboardScreen(props) {
   useRefreshOnFocus(props.navigation, ['orders', 'ledger', 'messages', 'tenants', 'expenses']);
   // need the insets so the demo banner clears the notch and status bar
   const insets = useSafeAreaInsets();
+  // milestone 3: in landscape the hero and the rows sit side by side instead of one long column
+  const is_landscape = useIsLandscape();
   const { unread_total } = useMessages();
   // open_count only exists in real mode, so the badge stays hidden in the demo
   const { orders, expenses, documents, checklists, demo_mode, is_remote } = useWorkOrders();
@@ -95,7 +98,18 @@ function DashboardScreen(props) {
   return (
     <View style={[styles.container, { paddingBottom: insets.bottom }]}>
       {/* it scrolls now, the header takes some room and a small phone can't fit every button */}
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[
+          styles.content,
+          // the side insets keep the content clear of the notch when the phone is on its side
+          {
+            paddingLeft: SIZES.screen_padding + insets.left,
+            paddingRight: SIZES.screen_padding + insets.right,
+          },
+          is_landscape && styles.content_landscape,
+        ]}
+      >
         {/* only shows while the demo is running */}
         <DemoBanner />
         <HomeTopBar name={name} onProfile={() => props.navigation.navigate('Settings')} />
@@ -104,151 +118,159 @@ function DashboardScreen(props) {
         {/* Phase 4: Get paid by bank, until Stripe says the account is ready */}
         <GetPaidCard stripe={stripe} />
 
-        {/* the hero: the big title, a hello, and the numbers worth a glance */}
-        <FadeInView index={0}>
-          <SummaryBlock
-            label={'Collected in ' + monthTitle(monthOf(ledger_store.today)).split(' ')[0]}
-            value={formatCents(rent.collected_cents)}
-            caption={'of ' + formatCents(rent.expected_cents) + ' expected'}
-          >
-            <ProgressLine
-              share={collectedShare(rent.collected_cents, rent.expected_cents)}
-              label={
-                Math.round(collectedShare(rent.collected_cents, rent.expected_cents) * 100) +
-                ' percent of expected rent collected'
-              }
-              style={styles.progress}
-            />
-          </SummaryBlock>
-          <HeroNote
-            text={note.text}
-            tone={note.tone}
-            icon={note.icon}
-            accessibilityHint="Opens Payments and Rent"
-            onPress={() => props.navigation.navigate('Payments')}
-          />
-          {/* only when a lease ends within 30 days, so it stays quiet the rest of the year */}
-          {urgent_lease ? (
+        <View
+          style={is_landscape ? styles.columns : null}
+          testID={is_landscape ? 'home-landscape' : 'home-portrait'}
+        >
+          {/* the hero: the big title, a hello, and the numbers worth a glance */}
+          <FadeInView index={0} style={is_landscape ? styles.column : null}>
+            <SummaryBlock
+              label={'Collected in ' + monthTitle(monthOf(ledger_store.today)).split(' ')[0]}
+              value={formatCents(rent.collected_cents)}
+              caption={'of ' + formatCents(rent.expected_cents) + ' expected'}
+            >
+              <ProgressLine
+                share={collectedShare(rent.collected_cents, rent.expected_cents)}
+                label={
+                  Math.round(collectedShare(rent.collected_cents, rent.expected_cents) * 100) +
+                  ' percent of expected rent collected'
+                }
+                style={styles.progress}
+              />
+            </SummaryBlock>
             <HeroNote
-              text={urgent_lease.text}
-              tone="danger"
-              icon="document-text-outline"
-              accessibilityHint="Opens the lease"
-              onPress={() =>
-                props.navigation.navigate('TenantLease', { tenancyId: urgent_lease.tenancy_id })
+              text={note.text}
+              tone={note.tone}
+              icon={note.icon}
+              accessibilityHint="Opens Payments and Rent"
+              onPress={() => props.navigation.navigate('Payments')}
+            />
+            {/* only when a lease ends within 30 days, so it stays quiet the rest of the year */}
+            {urgent_lease ? (
+              <HeroNote
+                text={urgent_lease.text}
+                tone="danger"
+                icon="document-text-outline"
+                accessibilityHint="Opens the lease"
+                onPress={() =>
+                  props.navigation.navigate('TenantLease', { tenancyId: urgent_lease.tenancy_id })
+                }
+              />
+            ) : null}
+          </FadeInView>
+
+          <FadeInView
+            index={1}
+            style={is_landscape ? [styles.column, styles.rows_landscape] : styles.rows}
+          >
+            <ListRow
+              icon="card-outline"
+              title="Payments"
+              subtitle={rent.text}
+              subtitle_tone={rent.tone === 'danger' ? 'danger' : undefined}
+              divider
+              onPress={() => props.navigation.navigate('Payments')}
+            />
+            {/* counts the orders nobody has started yet */}
+            <ListRow
+              icon="construct-outline"
+              title="Work orders"
+              subtitle={
+                open_orders === 0 && in_progress_orders <= 0
+                  ? 'Nothing open'
+                  : open_orders +
+                    ' open' +
+                    (in_progress_orders > 0 ? ', ' + in_progress_orders + ' in progress' : '')
               }
+              divider
+              onPress={() => props.navigation.navigate('WorkOrders')}
             />
-          ) : null}
-        </FadeInView>
-
-        <FadeInView index={1} style={styles.rows}>
-          <ListRow
-            icon="card-outline"
-            title="Payments"
-            subtitle={rent.text}
-            subtitle_tone={rent.tone === 'danger' ? 'danger' : undefined}
-            divider
-            onPress={() => props.navigation.navigate('Payments')}
-          />
-          {/* counts the orders nobody has started yet */}
-          <ListRow
-            icon="construct-outline"
-            title="Work orders"
-            subtitle={
-              open_orders === 0 && in_progress_orders <= 0
-                ? 'Nothing open'
-                : open_orders +
-                  ' open' +
-                  (in_progress_orders > 0 ? ', ' + in_progress_orders + ' in progress' : '')
-            }
-            divider
-            onPress={() => props.navigation.navigate('WorkOrders')}
-          />
-          <ListRow
-            icon="chatbubble-outline"
-            title="Messages"
-            subtitle={unread_total ? unread_total + ' unread' : 'All caught up'}
-            divider
-            onPress={() => props.navigation.navigate('Messages')}
-          />
-          <ListRow
-            icon="people-outline"
-            title="Tenants"
-            subtitle={
-              active_tenants + (active_tenants === 1 ? ' current tenant' : ' current tenants')
-            }
-            divider
-            onPress={() => props.navigation.navigate('Tenants')}
-          />
-          <ListRow
-            icon="document-outline"
-            title="Leases"
-            subtitle={leases_line.text}
-            divider
-            onPress={() => props.navigation.navigate('Leases')}
-          />
-          <ListRow
-            icon="trending-up-outline"
-            title="Profit"
-            subtitle={
-              this_profit_month
-                ? formatCents(this_profit_month.net_cents, { cents: false }) + ' net this month'
-                : 'Rent in, expenses out'
-            }
-            subtitle_tone={
-              this_profit_month && this_profit_month.net_cents < 0 ? 'danger' : undefined
-            }
-            divider
-            onPress={() => props.navigation.navigate('Profit')}
-          />
-          <ListRow
-            icon="receipt-outline"
-            title="Expenses"
-            subtitle={
-              formatCurrency(this_month.total) + ' spent in ' + shortMonth(this_month.month)
-            }
-            divider
-            onPress={() => props.navigation.navigate('Expenses')}
-          />
-          <ListRow
-            icon="document-text-outline"
-            title="Documents"
-            subtitle={documents.length + (documents.length === 1 ? ' file' : ' files')}
-            divider
-            onPress={() => props.navigation.navigate('Documents')}
-          />
-          <ListRow
-            icon="checkbox-outline"
-            title="Checklist"
-            subtitle={
-              open_checklists === 0
-                ? 'Move-in and move-out'
-                : open_checklists + (open_checklists === 1 ? ' in progress' : ' in progress')
-            }
-            divider
-            onPress={() => props.navigation.navigate('Checklist')}
-          />
-          {/* rent due dates, lease ends, and work order dates on one month */}
-          <ListRow
-            icon="calendar-outline"
-            title="Calendar"
-            subtitle="Rent due dates, lease ends, repairs"
-            onPress={() => props.navigation.navigate('Calendar')}
-          />
-
-          {/* the temporary tenant form, real mode hides it since only tenants can file requests there */}
-          {!is_remote && (
-            <PrimaryButton
-              title="New Work Order"
-              icon="add-circle-outline"
-              variant="secondary"
-              style={styles.new_order_button}
-              onPress={() => props.navigation.navigate('NewWorkOrder')}
+            <ListRow
+              icon="chatbubble-outline"
+              title="Messages"
+              subtitle={unread_total ? unread_total + ' unread' : 'All caught up'}
+              divider
+              onPress={() => props.navigation.navigate('Messages')}
             />
-          )}
-          {/* only shows for a signed-in account, not in the demo */}
-          <LogoutButton style={styles.logout_button} />
-        </FadeInView>
+            <ListRow
+              icon="people-outline"
+              title="Tenants"
+              subtitle={
+                active_tenants + (active_tenants === 1 ? ' current tenant' : ' current tenants')
+              }
+              divider
+              onPress={() => props.navigation.navigate('Tenants')}
+            />
+            <ListRow
+              icon="document-outline"
+              title="Leases"
+              subtitle={leases_line.text}
+              divider
+              onPress={() => props.navigation.navigate('Leases')}
+            />
+            <ListRow
+              icon="trending-up-outline"
+              title="Profit"
+              subtitle={
+                this_profit_month
+                  ? formatCents(this_profit_month.net_cents, { cents: false }) + ' net this month'
+                  : 'Rent in, expenses out'
+              }
+              subtitle_tone={
+                this_profit_month && this_profit_month.net_cents < 0 ? 'danger' : undefined
+              }
+              divider
+              onPress={() => props.navigation.navigate('Profit')}
+            />
+            <ListRow
+              icon="receipt-outline"
+              title="Expenses"
+              subtitle={
+                formatCurrency(this_month.total) + ' spent in ' + shortMonth(this_month.month)
+              }
+              divider
+              onPress={() => props.navigation.navigate('Expenses')}
+            />
+            <ListRow
+              icon="document-text-outline"
+              title="Documents"
+              subtitle={documents.length + (documents.length === 1 ? ' file' : ' files')}
+              divider
+              onPress={() => props.navigation.navigate('Documents')}
+            />
+            <ListRow
+              icon="checkbox-outline"
+              title="Checklist"
+              subtitle={
+                open_checklists === 0
+                  ? 'Move-in and move-out'
+                  : open_checklists + (open_checklists === 1 ? ' in progress' : ' in progress')
+              }
+              divider
+              onPress={() => props.navigation.navigate('Checklist')}
+            />
+            {/* rent due dates, lease ends, and work order dates on one month */}
+            <ListRow
+              icon="calendar-outline"
+              title="Calendar"
+              subtitle="Rent due dates, lease ends, repairs"
+              onPress={() => props.navigation.navigate('Calendar')}
+            />
+
+            {/* the temporary tenant form, real mode hides it since only tenants can file requests there */}
+            {!is_remote && (
+              <PrimaryButton
+                title="New Work Order"
+                icon="add-circle-outline"
+                variant="secondary"
+                style={styles.new_order_button}
+                onPress={() => props.navigation.navigate('NewWorkOrder')}
+              />
+            )}
+            {/* only shows for a signed-in account, not in the demo */}
+            <LogoutButton style={styles.logout_button} />
+          </FadeInView>
+        </View>
       </ScrollView>
       <DemoTourSheet visible={tour.visible} role="owner" onClose={tour.close} />
     </View>
@@ -282,6 +304,21 @@ const styles = themedStyles((COLORS) => ({
   },
   rows: {
     marginTop: SPACING.lg,
+  },
+  // landscape: wider content, two columns, and the rows start level with the hero
+  content_landscape: {
+    maxWidth: landscape_content_max_width,
+  },
+  columns: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: SPACING.xl,
+  },
+  column: {
+    flex: 1,
+  },
+  rows_landscape: {
+    marginTop: 0,
   },
   new_order_button: {
     marginHorizontal: 0,

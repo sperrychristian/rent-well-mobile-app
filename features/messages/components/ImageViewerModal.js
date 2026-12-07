@@ -2,6 +2,7 @@ import { Modal, Pressable, Image, Text } from 'react-native';
 import { SPACING, FONTS } from '../../../constants/theme';
 import { useReduceMotion } from '../../../components/ui/useReduceMotion';
 import { themedStyles } from '../../../util/themedStyles';
+import { modal_orientations } from '../../../util/orientation';
 
 // the full size photo, tap anywhere to close
 // props: url (null hides it), onClose
@@ -11,6 +12,7 @@ function ImageViewerModal(props) {
   return (
     <Modal
       visible={!!props.url}
+      supportedOrientations={modal_orientations}
       transparent
       animationType={reduce_motion ? 'none' : 'fade'}
       onRequestClose={props.onClose}

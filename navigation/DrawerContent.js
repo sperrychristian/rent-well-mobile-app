@@ -2,6 +2,7 @@ import { View, Text, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { CommonActions } from '@react-navigation/native';
 import { DrawerContentScrollView } from '@react-navigation/drawer';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Wordmark from '../components/ui/Wordmark';
 import SectionHeader from '../components/ui/SectionHeader';
 import LogoutButton from '../features/auth/components/LogoutButton';
@@ -83,13 +84,19 @@ function DrawerContent(props) {
     });
   }
 
+  // my paddingBottom replaces the library's, which had the bottom inset in it, so I add the inset back here
+  // (the left side keeps the library's notch padding on its own, paddingStart wins over paddingHorizontal)
+  const insets = useSafeAreaInsets();
   const sections = [
     { title: 'Main', screens: hubs[role].tabs, is_tabs: true },
     ...hubs[role].drawer,
   ];
 
   return (
-    <DrawerContentScrollView {...props} contentContainerStyle={styles.content}>
+    <DrawerContentScrollView
+      {...props}
+      contentContainerStyle={[styles.content, { paddingBottom: SPACING.xl + insets.bottom }]}
+    >
       <View style={styles.top}>
         <Wordmark size="small" align="left" tagline={null} />
         <Text style={styles.role}>{roleLabel(role, demo_mode)}</Text>

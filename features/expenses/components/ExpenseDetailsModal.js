@@ -8,6 +8,7 @@ import { formatCurrency } from '../../../util/formatCurrency';
 import { useReduceMotion } from '../../../components/ui/useReduceMotion';
 import ReceiptImage from '../../../components/ReceiptImage';
 import { themedStyles } from '../../../util/themedStyles';
+import { modal_orientations } from '../../../util/orientation';
 
 function ExpenseDetailsModal(props) {
   // with Reduce Motion on the sheet just appears, no slide or fade
@@ -29,6 +30,7 @@ function ExpenseDetailsModal(props) {
   return (
     <Modal
       visible={props.visible}
+      supportedOrientations={modal_orientations}
       animationType={reduce_motion ? 'none' : 'slide'}
       onRequestClose={handleClose}
     >

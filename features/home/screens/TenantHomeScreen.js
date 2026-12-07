@@ -26,6 +26,7 @@ import { COLORS, SPACING, TYPE, SIZES } from '../../../constants/theme';
 import { themedStyles } from '../../../util/themedStyles';
 import { useRefreshOnFocus } from '../../../navigation/useRefreshOnFocus';
 import { withDataScreen } from '../../../components/ui/DataScreen';
+import { useIsLandscape, landscape_content_max_width } from '../../../util/orientation';
 
 // the tenant's home: message the landlord or report something that needs fixing
 // the Hearth pass: the wordmark and your initials, then what you owe right now as one big number with the
@@ -34,6 +35,13 @@ function TenantHomeScreen(props) {
   // Firebase has no live updates, so this screen reloads quietly when it comes back into view
   useRefreshOnFocus(props.navigation, ['tenants', 'ledger', 'orders', 'messages']);
   const insets = useSafeAreaInsets();
+  // milestone 3: in landscape the hero and the rows sit side by side instead of one long column
+  const is_landscape = useIsLandscape();
+  // the side insets keep the content clear of the notch when the phone is on its side
+  const side_padding = {
+    paddingLeft: SIZES.screen_padding + insets.left,
+    paddingRight: SIZES.screen_padding + insets.right,
+  };
   const { user } = useAuth();
   const { unread_total } = useMessages();
   const { active_count, demo_mode, orders } = useWorkOrders();
@@ -86,7 +94,7 @@ function TenantHomeScreen(props) {
   if (is_read_only) {
     const last = my_ended_tenancies[0];
     return (
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
+      <ScrollView style={styles.scroll} contentContainerStyle={[styles.container, side_padding]}>
         {/* only shows while the demo is running, with the switch to the landlord side */}
         <DemoBanner />
         <HomeTopBar name={name} onProfile={() => props.navigation.navigate('Settings')} />
@@ -148,106 +156,121 @@ function TenantHomeScreen(props) {
   }
 
   return (
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={[
+        styles.container,
+        side_padding,
+        is_landscape && styles.container_landscape,
+      ]}
+    >
       {/* only shows while the demo is running, with the switch to the landlord side */}
       <DemoBanner />
       <HomeTopBar name={name} onProfile={() => props.navigation.navigate('Settings')} />
       {/* the hero: the big title, a hello, where they live, and the two numbers they care about */}
       {/* the fintech pass: a hello, an indigo summary card with their requests in progress, two key numbers,
           the two things tenants do most, then the rest */}
-      <FadeInView index={0}>
-        {/* where they live now, once GET /me has answered */}
-        {my_active_tenancies.length > 0 && (
-          <View style={styles.place_row}>
-            <Ionicons name="location-outline" size={SIZES.icon_small} color={COLORS.text_muted} />
-            <Text style={styles.place}>
-              {my_active_tenancies
-                .map((tenancy) => placeLabel(tenancy.property_name, tenancy.unit_label))
-                .join(' · ')}
-            </Text>
-          </View>
-        )}
-        <SummaryBlock
-          label={due_now > 0 ? 'Due now' : 'Your balance'}
-          value={formatCents(Math.max(due_now, 0))}
-          caption={
-            next_rent
-              ? 'Next rent ' +
-                formatCents(next_rent.amount_cents) +
-                ' on ' +
-                shortDate(next_rent.date)
-              : 'No rent scheduled'
-          }
-        />
-        <HeroNote
-          text={note.text}
-          tone={note.tone}
-          icon={note.icon}
-          accessibilityHint="Opens Payments and Rent"
-          onPress={() => props.navigation.navigate('Payments')}
-        />
-        {lease_line ? (
-          <HeroNote text={lease_line.text} tone={lease_line.tone} icon="document-text-outline" />
-        ) : null}
-      </FadeInView>
+      <View
+        style={is_landscape ? styles.columns : null}
+        testID={is_landscape ? 'home-landscape' : 'home-portrait'}
+      >
+        <FadeInView index={0} style={is_landscape ? styles.column : null}>
+          {/* where they live now, once GET /me has answered */}
+          {my_active_tenancies.length > 0 && (
+            <View style={styles.place_row}>
+              <Ionicons name="location-outline" size={SIZES.icon_small} color={COLORS.text_muted} />
+              <Text style={styles.place}>
+                {my_active_tenancies
+                  .map((tenancy) => placeLabel(tenancy.property_name, tenancy.unit_label))
+                  .join(' · ')}
+              </Text>
+            </View>
+          )}
+          <SummaryBlock
+            label={due_now > 0 ? 'Due now' : 'Your balance'}
+            value={formatCents(Math.max(due_now, 0))}
+            caption={
+              next_rent
+                ? 'Next rent ' +
+                  formatCents(next_rent.amount_cents) +
+                  ' on ' +
+                  shortDate(next_rent.date)
+                : 'No rent scheduled'
+            }
+          />
+          <HeroNote
+            text={note.text}
+            tone={note.tone}
+            icon={note.icon}
+            accessibilityHint="Opens Payments and Rent"
+            onPress={() => props.navigation.navigate('Payments')}
+          />
+          {lease_line ? (
+            <HeroNote text={lease_line.text} tone={lease_line.tone} icon="document-text-outline" />
+          ) : null}
+        </FadeInView>
 
-      <FadeInView index={1} style={styles.rows}>
-        <ListRow
-          icon="card-outline"
-          title="Payments"
-          subtitle={rent.text}
-          subtitle_tone={rent.tone === 'danger' ? 'danger' : undefined}
-          accessibilityLabel={'Payments and rent, ' + rent.text}
-          divider
-          onPress={() => props.navigation.navigate('Payments')}
-        />
-        <ListRow
-          icon="list-outline"
-          title="My Requests"
-          subtitle={
-            in_progress
-              ? in_progress + (in_progress === 1 ? ' request' : ' requests') + ' in progress'
-              : total_requests === 0
-                ? 'Nothing reported yet'
-                : 'See what you reported and where it is at'
-          }
-          accessibilityLabel="My requests"
-          divider
-          onPress={() => props.navigation.navigate('MyRequests')}
-        />
-        {/* still saves on this phone only, it moves to the server in a later phase */}
-        <ListRow
-          icon="construct-outline"
-          title="Report an Issue"
-          subtitle="Something broken or leaking"
-          accessibilityLabel="Report an issue"
-          divider
-          onPress={() => props.navigation.navigate('NewWorkOrder')}
-        />
-        <ListRow
-          icon="chatbubble-outline"
-          title="Message Landlord"
-          subtitle={unread_total ? unread_total + ' unread' : 'All caught up'}
-          accessibilityLabel={'Messages' + (unread_total ? ', ' + unread_total + ' unread' : '')}
-          divider
-          onPress={() => props.navigation.navigate('Messages')}
-        />
-        {/* their rent due dates, lease end, and repair dates on one month */}
-        <ListRow
-          icon="calendar-outline"
-          title="Calendar"
-          subtitle="Rent due dates and your lease"
-          divider
-          onPress={() => props.navigation.navigate('Calendar')}
-        />
-        {/* read only, the landlord sets and renews the lease */}
-        <ListRow
-          icon="document-outline"
-          title="Your Lease"
-          subtitle={lease_subtitle}
-          accessibilityLabel={'Your lease, ' + lease_subtitle}
-        />
-      </FadeInView>
+        <FadeInView
+          index={1}
+          style={is_landscape ? [styles.column, styles.rows_landscape] : styles.rows}
+        >
+          <ListRow
+            icon="card-outline"
+            title="Payments"
+            subtitle={rent.text}
+            subtitle_tone={rent.tone === 'danger' ? 'danger' : undefined}
+            accessibilityLabel={'Payments and rent, ' + rent.text}
+            divider
+            onPress={() => props.navigation.navigate('Payments')}
+          />
+          <ListRow
+            icon="list-outline"
+            title="My Requests"
+            subtitle={
+              in_progress
+                ? in_progress + (in_progress === 1 ? ' request' : ' requests') + ' in progress'
+                : total_requests === 0
+                  ? 'Nothing reported yet'
+                  : 'See what you reported and where it is at'
+            }
+            accessibilityLabel="My requests"
+            divider
+            onPress={() => props.navigation.navigate('MyRequests')}
+          />
+          {/* still saves on this phone only, it moves to the server in a later phase */}
+          <ListRow
+            icon="construct-outline"
+            title="Report an Issue"
+            subtitle="Something broken or leaking"
+            accessibilityLabel="Report an issue"
+            divider
+            onPress={() => props.navigation.navigate('NewWorkOrder')}
+          />
+          <ListRow
+            icon="chatbubble-outline"
+            title="Message Landlord"
+            subtitle={unread_total ? unread_total + ' unread' : 'All caught up'}
+            accessibilityLabel={'Messages' + (unread_total ? ', ' + unread_total + ' unread' : '')}
+            divider
+            onPress={() => props.navigation.navigate('Messages')}
+          />
+          {/* their rent due dates, lease end, and repair dates on one month */}
+          <ListRow
+            icon="calendar-outline"
+            title="Calendar"
+            subtitle="Rent due dates and your lease"
+            divider
+            onPress={() => props.navigation.navigate('Calendar')}
+          />
+          {/* read only, the landlord sets and renews the lease */}
+          <ListRow
+            icon="document-outline"
+            title="Your Lease"
+            subtitle={lease_subtitle}
+            accessibilityLabel={'Your lease, ' + lease_subtitle}
+          />
+        </FadeInView>
+      </View>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + SPACING.md }]}>
         <LogoutButton style={styles.logout_button} />
@@ -311,6 +334,21 @@ const styles = themedStyles((COLORS) => ({
   },
   rows: {
     marginTop: SPACING.lg,
+  },
+  // landscape: wider content, two columns, and the rows start level with the hero
+  container_landscape: {
+    maxWidth: landscape_content_max_width,
+  },
+  columns: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: SPACING.xl,
+  },
+  column: {
+    flex: 1,
+  },
+  rows_landscape: {
+    marginTop: 0,
   },
   footer: {
     flex: 1,

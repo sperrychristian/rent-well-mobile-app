@@ -108,7 +108,17 @@ function PropertiesMapScreen(props) {
         </View>
       ) : null}
 
-      <View style={[styles.panel, { paddingBottom: insets.bottom + SPACING.md }]}>
+      {/* the map itself runs edge to edge in either orientation, the card keeps clear of the notch */}
+      <View
+        style={[
+          styles.panel,
+          {
+            paddingBottom: insets.bottom + SPACING.md,
+            paddingLeft: SIZES.screen_padding + insets.left,
+            paddingRight: SIZES.screen_padding + insets.right,
+          },
+        ]}
+      >
         {selected ? (
           <>
             <View style={styles.panel_top}>

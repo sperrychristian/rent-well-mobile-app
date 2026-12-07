@@ -7,6 +7,7 @@ import { COLORS, SPACING, TYPE } from '../../../constants/theme';
 import { list_styles } from '../../../components/ui/listStyles';
 import { useReduceMotion } from '../../../components/ui/useReduceMotion';
 import { themedStyles } from '../../../util/themedStyles';
+import { modal_orientations } from '../../../util/orientation';
 
 // a small form with one name box, used for adding a room or an item
 // Alert.prompt only works on iOS, so this works on both
@@ -28,6 +29,7 @@ function NameModal(props) {
   return (
     <Modal
       visible={props.visible}
+      supportedOrientations={modal_orientations}
       transparent
       animationType={reduce_motion ? 'none' : 'fade'}
       onRequestClose={props.onClose}

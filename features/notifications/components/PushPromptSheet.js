@@ -7,6 +7,7 @@ import Button from '../../../components/ui/Button';
 import { useReduceMotion } from '../../../components/ui/useReduceMotion';
 import { COLORS, SPACING, TYPE, SIZES } from '../../../constants/theme';
 import { themedStyles } from '../../../util/themedStyles';
+import { modal_orientations } from '../../../util/orientation';
 
 // Phase 5: the short "why" before the system's notification prompt, shown once per account after sign in
 // the system prompt only comes up if Turn On is tapped, Not Now leaves it for Settings, Notifications
@@ -23,6 +24,7 @@ function PushPromptSheet(props) {
   return (
     <Modal
       visible={props.visible}
+      supportedOrientations={modal_orientations}
       transparent
       animationType={reduce_motion ? 'none' : 'slide'}
       onRequestClose={props.onLater}
