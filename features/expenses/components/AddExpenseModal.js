@@ -107,6 +107,7 @@ function AddExpenseModal(props) {
     }
   }
 
+  // takes one receipt photo off the form
   function removeReceipt(index) {
     setReceipts((current) => current.filter((uri, uri_index) => uri_index !== index));
   }
@@ -167,6 +168,7 @@ function AddExpenseModal(props) {
     });
   }
 
+  // Cancel just closes the form, nothing was saved yet
   function handleCancel() {
     props.onClose();
   }

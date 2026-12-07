@@ -90,6 +90,7 @@ export function buildExpensesCsv(expenses, order_titles, options) {
   return lines.join('\n');
 }
 
+// builds the expenses CSV for a year and opens the share sheet with it
 export async function shareExpensesCsv(expenses, year, order_titles, options) {
   const csv = buildExpensesCsv(expenses, order_titles, options);
   await shareCsvText(csv, 'rent-well-expenses-' + year + '.csv', 'Export expenses');
@@ -133,6 +134,7 @@ export function buildYearEndCsv(year, data, mileage_rate, options) {
   return lines.join('\n');
 }
 
+// builds the year-end summary CSV and opens the share sheet with it
 export async function shareYearEndCsv(year, data, mileage_rate, options) {
   const csv = buildYearEndCsv(year, data, mileage_rate, options);
   await shareCsvText(csv, 'rent-well-year-end-' + year + '.csv', 'Export year-end summary');

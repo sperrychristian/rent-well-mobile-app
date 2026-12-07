@@ -40,6 +40,7 @@ export const server_payment_methods = [
 // the phone's old payment words, "Card" was always a credit or debit card
 const extra_payment_values = { Card: 'credit_card' };
 
+// the server's value for a category label, the phone-only categories fall back to other
 export function categoryValue(label) {
   const found = server_categories.find((item) => item.label === label);
   if (found) {
@@ -48,11 +49,13 @@ export function categoryValue(label) {
   return extra_category_values[label] || 'other';
 }
 
+// the label the app shows for a category value from the server
 export function categoryLabel(value) {
   const found = server_categories.find((item) => item.value === value);
   return found ? found.label : 'Other';
 }
 
+// the server's value for a payment method label, null when none was picked
 export function paymentValue(label) {
   if (!label) {
     return null;
@@ -64,6 +67,7 @@ export function paymentValue(label) {
   return extra_payment_values[label] || 'other';
 }
 
+// the label the app shows for a payment method value from the server
 export function paymentLabel(value) {
   const found = server_payment_methods.find((item) => item.value === value);
   return found ? found.label : 'Other';

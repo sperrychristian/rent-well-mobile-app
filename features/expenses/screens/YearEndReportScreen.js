@@ -15,6 +15,7 @@ import { useRefreshOnFocus } from '../../../navigation/useRefreshOnFocus';
 import { withDataScreen } from '../../../components/ui/DataScreen';
 import { useExpenses } from '../../../store/ExpensesContext';
 
+// one year's expenses and mileage by property, ready to hand to an accountant as a CSV
 function YearEndReportScreen(props) {
   // Firebase has no live updates, so this screen reloads quietly when it comes back into view
   useRefreshOnFocus(props.navigation, ['expenses', 'cloud']);
@@ -42,6 +43,7 @@ function YearEndReportScreen(props) {
   // worked out again every render so it always matches the saved expenses and trips
   const data = buildYearEndData(year, expenses, trips, mileage_rate);
 
+  // shares the year's CSV, or says there's nothing in that year to export
   async function exportReport() {
     if (data.expense_count === 0 && data.miles === 0) {
       Alert.alert('Nothing to export', 'There are no expenses or trips for ' + year + '.');

@@ -78,6 +78,7 @@ function monthTitle(month_key) {
 // at this font scale and up the quick actions stack one per row (iOS Larger Text starts past 1.3)
 export const quick_stack_scale = 1.35;
 
+// the landlord's expenses: totals, categories, budgets, filters, search, and the add, edit, and export actions
 function ExpensesScreen(props) {
   // Firebase has no live updates, so this screen reloads quietly when it comes back into view
   useRefreshOnFocus(props.navigation, ['expenses', 'cloud']);
@@ -208,6 +209,7 @@ function ExpensesScreen(props) {
     setSearchText('');
   }
 
+  // opens the add form with no receipts attached
   function openNewForm() {
     setEditingId(null);
     setPrefillReceipts([]);
@@ -230,11 +232,13 @@ function ExpensesScreen(props) {
     setFormOpen(true);
   }
 
+  // opens the form on one saved expense to edit it
   function openEditForm(expense_id) {
     setEditingId(expense_id);
     setFormOpen(true);
   }
 
+  // closes the form and forgets which expense it was editing
   function closeForm() {
     setFormOpen(false);
     setEditingId(null);
@@ -346,6 +350,7 @@ function ExpensesScreen(props) {
     undo_timer.current = setTimeout(() => setDeletedExpense(null), 6000);
   }
 
+  // puts the deleted expense back while the undo toast is still up
   function undoDelete() {
     if (deleted_expense) {
       restoreExpense(deleted_expense);
@@ -377,6 +382,7 @@ function ExpensesScreen(props) {
     }
   }
 
+  // saves the monthly budgets and closes their sheet
   function saveBudgets(new_budgets) {
     setBudgets(new_budgets);
     setBudgetsOpen(false);

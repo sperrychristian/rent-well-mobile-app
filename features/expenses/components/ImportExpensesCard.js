@@ -21,6 +21,7 @@ function ImportExpensesCard() {
     return null;
   }
 
+  // uploads the old phone expenses once, says how many went up, and keeps the ones that failed for another try
   async function upload() {
     const result = await importLegacy();
     setLastFailures(result.failures || []);

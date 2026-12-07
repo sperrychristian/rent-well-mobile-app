@@ -50,6 +50,7 @@ export function sumBilled(list) {
   return sumAmounts(list.filter((expense) => expense.billed_to_tenant));
 }
 
+// how much of these expenses tenants already paid back
 export function sumRecovered(list) {
   return list.reduce((sum, expense) => sum + (expense.recovered || 0), 0);
 }

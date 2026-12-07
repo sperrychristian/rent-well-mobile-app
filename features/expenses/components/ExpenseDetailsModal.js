@@ -10,6 +10,7 @@ import ReceiptImage from '../../../components/ReceiptImage';
 import { themedStyles } from '../../../util/themedStyles';
 import { modal_orientations } from '../../../util/orientation';
 
+// one expense read only: amount, category, vendor, notes, and its receipts, tap a photo to see it big
 function ExpenseDetailsModal(props) {
   // with Reduce Motion on the sheet just appears, no slide or fade
   const reduce_motion = useReduceMotion();
