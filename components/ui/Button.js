@@ -47,6 +47,7 @@ const heights = {
   large: SIZES.button_large,
 };
 
+// the one pill button every screen uses, with its variant colors, sizes, and a spinner while loading
 function Button(props) {
   const look = variants[props.variant] || variants.primary;
   const size = props.size || 'medium';

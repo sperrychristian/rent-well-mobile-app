@@ -19,6 +19,7 @@ export function toneColors(tone) {
   return tone_colors[tone] || tone_colors.neutral;
 }
 
+// a tone's soft fill and text color with an icon, so a status is never shown by color alone
 function tinted(tone, icon) {
   const colors = toneColors(tone);
   return { fill: colors.tint, text: colors.text, icon: icon };
@@ -99,6 +100,7 @@ export function initialsFor(name) {
 // (the fintech pass made those soft tints with their dark text for the initials)
 const avatar_tones = ['brand', 'accent', 'success', 'info', 'warning'];
 
+// the same name always gets the same avatar color, I add up its letters instead of picking at random
 export function avatarTone(name) {
   const text = String(name || '');
   let total = 0;

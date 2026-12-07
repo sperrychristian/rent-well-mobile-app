@@ -309,6 +309,7 @@ function MainDrawer() {
 // it's used when the same navigator (same mode and role) mounts again in the other scheme
 const kept_navigation = { key: null, scheme: null, state: undefined };
 
+// I remember where the navigator was, so a theme change that remounts it can put the person back on the same screen
 function keepNavigationState(navigator_key, scheme, state) {
   kept_navigation.key = navigator_key;
   kept_navigation.scheme = scheme;
@@ -320,6 +321,7 @@ export function forgetNavigationState() {
   keepNavigationState(null, null, undefined);
 }
 
+// hands back the kept state only when the theme changed and the account didn't, so a new login always starts fresh
 function keptNavigationState(navigator_key, scheme) {
   if (kept_navigation.key !== navigator_key || kept_navigation.scheme === scheme) {
     return undefined;
@@ -545,6 +547,7 @@ export default function App() {
   );
 }
 
+// the app under the providers: it holds the splash until the fonts and theme are ready, then draws the navigator
 function AppContent() {
   // the dark mode pass: the splash also waits for the saved Appearance, so the first screen is the right theme
   const theme = useTheme();

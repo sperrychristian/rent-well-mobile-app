@@ -68,6 +68,7 @@ function DrawerContent(props) {
   const tab_state = focused.name === tabs_route && focused.state ? focused.state : null;
   const current_tab = tab_state ? tab_state.routes[tab_state.index].name : hubs[role].tabs[0];
 
+  // a tab picked from the drawer: close the drawer on the tab bar, then open that tab by name
   function pickTab(route_name) {
     props.navigation.dispatch({
       ...CommonActions.reset(menuPickState(state, tabs_route)),
@@ -77,6 +78,7 @@ function DrawerContent(props) {
     props.navigation.navigate(route_name);
   }
 
+  // a drawer section picked from the menu: reset the drawer to it so back goes where people expect
   function pickSection(route_name) {
     props.navigation.dispatch({
       ...CommonActions.reset(menuPickState(state, route_name)),

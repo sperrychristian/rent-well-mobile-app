@@ -14,6 +14,7 @@ import { themedStyles } from '../util/themedStyles';
 // inset of 0, so their headers don't leave a second gap
 export const maintenance_banner_ms = 60 * 1000;
 
+// the one line the banner shows, offline wins over maintenance since it's the one the person can fix
 export function bannerText(offline, maintenance) {
   if (offline) {
     return "You're offline. Saved lists still show, changes need a connection.";
@@ -24,6 +25,7 @@ export function bannerText(offline, maintenance) {
   return '';
 }
 
+// a thin banner at the top that listens for losing the network and for the API's maintenance answer
 function ConnectionBanner(props) {
   const [offline, setOffline] = useState(false);
   const [maintenance, setMaintenance] = useState(false);

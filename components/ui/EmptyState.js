@@ -24,6 +24,7 @@ const illustration_icons = {
   empty_mileage: 'car-outline',
 };
 
+// what an empty list shows: a muted icon, a title, a sentence, and the one button that adds the first item
 function EmptyState(props) {
   const icon = illustration_icons[props.illustration] || props.icon || 'leaf-outline';
   return (

@@ -10,6 +10,7 @@ import { themedStyles } from '../../util/themedStyles';
 // or a save failed but there's still data to show
 // withDataScreen(Screen, { stores: ['cloud'], label: 'Loading documents' }) gives back the wrapped screen
 export function withDataScreen(Screen, options) {
+  // the wrapped screen: a spinner while its stores load, the error with Try Again, or the screen itself
   function DataScreen(props) {
     const data = useScreenData(options.stores);
     if (data.status === 'loading') {

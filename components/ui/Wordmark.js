@@ -17,6 +17,7 @@ const sizes = {
   small: { icon: 20, name: 22, line: 28, gap: SPACING.xs + SPACING.xxs },
 };
 
+// the Rent Well name with the green line house, sized and aligned for wherever it sits
 function Wordmark(props) {
   const size = sizes[props.size] || sizes.large;
   const tagline = props.tagline === undefined ? 'Property management made simple' : props.tagline;

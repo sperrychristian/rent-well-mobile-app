@@ -80,6 +80,7 @@ function AuthForm(props) {
         'confirm_password',
       ];
 
+  // I move the cursor to the next box so Next on the keyboard walks through the form
   function focusBox(field) {
     const box = boxes[field];
     if (box) {
@@ -87,6 +88,7 @@ function AuthForm(props) {
     }
   }
 
+  // the ref and return key for one box, the last box says Done instead of Next
   function keyProps(field) {
     const index = order.indexOf(field);
     const is_last = index === order.length - 1;

@@ -13,6 +13,7 @@ import { themedStyles } from '../../util/themedStyles';
 // counter_warning is the share of the limit where the counter turns amber
 export const counter_warning = 0.9;
 
+// the lecture's Input: a label, the text box, and the error, helper, or counter line under it
 function Input(props) {
   const { is_dark } = useTheme();
   const config = props.textInputConfig || {};

@@ -32,6 +32,7 @@ function pickerStart(props) {
   return stringToDate(start);
 }
 
+// a date box that takes typed YYYY-MM-DD and also opens the phone's own date picker
 function DateInput(props) {
   const { is_dark } = useTheme();
   const [show_ios_picker, setShowIosPicker] = useState(false);

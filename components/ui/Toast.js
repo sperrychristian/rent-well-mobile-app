@@ -14,6 +14,7 @@ const ToastContext = createContext(null);
 
 const show_ms = 2600;
 
+// holds the one toast on screen, so any screen can call useToast().show without its own state
 export function ToastProvider(props) {
   const reduce_motion = useReduceMotion();
   // the insets come from the nearest safe area provider when there is one, otherwise a plain gap

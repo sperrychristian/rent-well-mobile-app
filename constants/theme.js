@@ -186,14 +186,17 @@ const palettes = { light: LIGHT_COLORS, dark: DARK_COLORS };
 // which palette is showing, the theme provider sets it before anything draws (light until then)
 let active_scheme = 'light';
 
+// switches which palette COLORS reads from, ThemeContext calls this when Appearance changes
 export function setActiveScheme(scheme) {
   active_scheme = scheme === 'dark' ? 'dark' : 'light';
 }
 
+// which palette is on right now, 'light' or 'dark'
 export function activeScheme() {
   return active_scheme;
 }
 
+// the color table for one scheme, for code that needs a palette without switching the active one
 export function paletteFor(scheme) {
   return palettes[scheme === 'dark' ? 'dark' : 'light'];
 }
