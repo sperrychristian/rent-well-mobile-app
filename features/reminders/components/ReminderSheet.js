@@ -93,6 +93,7 @@ function ReminderSheet(props) {
     };
   }, [props.tenancy_id, kind]);
 
+  // switching the kind loads that kind's suggested text
   function pickKind(next) {
     if (next !== kind) {
       setLoading(true);
@@ -100,6 +101,7 @@ function ReminderSheet(props) {
     }
   }
 
+  // sends the reminder, an empty message isn't allowed
   async function send() {
     const trimmed = text.trim();
     if (trimmed.length === 0) {

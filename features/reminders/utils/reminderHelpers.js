@@ -30,10 +30,12 @@ export function formatLongDate(date_text) {
   return long_months[Number(date_text.slice(5, 7)) - 1] + ' ' + Number(date_text.slice(8, 10));
 }
 
+// the first word of a name, or "there" so the greeting still reads right
 export function firstName(full_name) {
   return (full_name || '').trim().split(/\s+/)[0] || 'there';
 }
 
+// cuts text down to max_length with an ellipsis
 function truncate(text, max_length) {
   return text.length > max_length ? text.slice(0, max_length - 1).trimEnd() + '…' : text;
 }
@@ -124,6 +126,7 @@ export function shortSentDate(iso) {
   return long_months[date.getMonth()].slice(0, 3) + ' ' + date.getDate();
 }
 
+// tells the owner when the 24 hours are up and the next reminder can go
 export function canSendLine(iso) {
   const date = new Date(iso);
   const hours = date.getHours();

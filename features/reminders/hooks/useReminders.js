@@ -16,17 +16,20 @@ export function useReminders() {
   const messages = useMessages();
   const is_demo = tenants.is_demo;
 
+  // the demo's reminder log for one tenancy
   function demoLog(tenancy_id) {
     const data = local.demo_tenant_data;
     return (data && data.reminders && data.reminders[tenancy_id]) || [];
   }
 
+  // the ledger and payment instructions the demo needs to write a reminder
   function demoInputs(tenancy_id) {
     const ledger = ledger_store.getLedger(tenancy_id);
     const instructions = ledger ? ledger_store.instructionsFor(ledger.property_id) : '';
     return { ledger, instructions: instructions || '' };
   }
 
+  // the suggested text and whether it can go yet, from the server or the demo rules
   async function preview(tenancy_id, kind) {
     if (is_demo) {
       const inputs = demoInputs(tenancy_id);
