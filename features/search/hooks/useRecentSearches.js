@@ -35,6 +35,7 @@ export function useRecentSearches(user_id, demo_mode) {
     };
   }, [key, saves]);
 
+  // keeps the recents on screen, and saves them too unless it's the demo
   function save(next) {
     setRecents(next);
     if (saves) {
@@ -44,6 +45,7 @@ export function useRecentSearches(user_id, demo_mode) {
     }
   }
 
+  // adds a search to the top of the recents
   function remember(query) {
     const next = addRecentSearch(latest.current, query);
     if (next !== latest.current) {
@@ -51,6 +53,7 @@ export function useRecentSearches(user_id, demo_mode) {
     }
   }
 
+  // clears every recent search
   function clear() {
     save([]);
     if (saves) {

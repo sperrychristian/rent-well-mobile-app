@@ -23,6 +23,7 @@ export const search_sections = [
 export const max_recent_searches = 8;
 export const min_query_length = 2;
 
+// "Maple St, Unit 2", skipping whatever part is missing
 function placeText(property_name, unit_label) {
   return [property_name, unit_label].filter(Boolean).join(', ');
 }
@@ -147,6 +148,7 @@ export function buildSearchItems(data) {
   return items;
 }
 
+// lowercase and trimmed, so matching ignores case and stray spaces
 function normalize(text) {
   return String(text || '')
     .toLowerCase()
