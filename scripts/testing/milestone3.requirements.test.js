@@ -345,18 +345,30 @@ describe('Part 1, notes: clean files and comments', () => {
 });
 
 describe('Part 2: build and distribution settings', () => {
+  // these three stay red until I run the EAS steps myself (docs/RELEASE_STEPS.md), so each one says
+  // exactly what's still a placeholder instead of a bare toMatch failure
   test('the EAS project id is set', () => {
     const id = app_json.extra && app_json.extra.eas && app_json.extra.eas.projectId;
-    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id || '')) {
+      throw new Error(
+        'PLACEHOLDER: app.json expo.extra.eas.projectId is "' +
+          id +
+          '". Run `npx eas-cli@latest init` (docs/RELEASE_STEPS.md, step 2) to put the real project id in.',
+      );
+    }
   });
 
   test('the preview profile builds an Android APK', () => {
-    expect(
+    const build_type =
       eas_json.build &&
-        eas_json.build.preview &&
-        eas_json.build.preview.android &&
-        eas_json.build.preview.android.buildType,
-    ).toBe('apk');
+      eas_json.build.preview &&
+      eas_json.build.preview.android &&
+      eas_json.build.preview.android.buildType;
+    if (build_type !== 'apk') {
+      throw new Error(
+        'eas.json build.preview.android.buildType is "' + build_type + '", it should be "apk".',
+      );
+    }
   });
 
   test('the preview build points at a real https backend, not a placeholder', () => {
@@ -365,8 +377,13 @@ describe('Part 2: build and distribution settings', () => {
       eas_json.build.preview &&
       eas_json.build.preview.env &&
       eas_json.build.preview.env.EXPO_PUBLIC_API_BASE_URL;
-    expect(url).toMatch(/^https:\/\//);
-    expect(url).not.toMatch(/REPLACE|example\.com/);
+    if (!/^https:\/\//.test(url || '') || /REPLACE|CHANGE-ME|example\.com/i.test(url)) {
+      throw new Error(
+        'PLACEHOLDER: eas.json build.preview.env.EXPO_PUBLIC_API_BASE_URL is "' +
+          url +
+          '". Deploy rent-well-api and put its https address here (docs/RELEASE_STEPS.md, "Set the real API address").',
+      );
+    }
   });
 
   test('the app has an Android package name and an update channel', () => {
