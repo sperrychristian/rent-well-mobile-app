@@ -49,6 +49,7 @@ function event(fields) {
   };
 }
 
+// "12 Maple St, Unit 2", leaving out whichever part is missing
 function placeText(property_name, unit_label) {
   return [property_name, unit_label].filter(Boolean).join(', ');
 }
@@ -228,14 +229,17 @@ export function monthGrid(month) {
   return weeks;
 }
 
+// the YYYY-MM after this one, for the grid's next arrow
 export function nextMonth(month) {
   return shiftMonth(month, 1);
 }
 
+// the YYYY-MM before this one, for the grid's back arrow
 export function previousMonth(month) {
   return shiftMonth(month, -1);
 }
 
+// the month's heading, like "December 2026"
 export function monthLabel(month) {
   return monthTitle(month);
 }

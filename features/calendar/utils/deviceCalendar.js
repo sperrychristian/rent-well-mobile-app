@@ -26,6 +26,7 @@ export async function askCalendarPermission() {
   return { granted: result.granted, can_ask: result.canAskAgain !== false };
 }
 
+// opens Rent Well's page in the phone's Settings, for turning calendar access back on
 export function openPhoneSettings() {
   return Linking.openSettings();
 }
@@ -76,6 +77,7 @@ async function targetCalendarId() {
   return writable ? writable.id : null;
 }
 
+// the events already added to the phone, so adding again never makes doubles (memory only in the demo)
 async function loadCreated(user_id, demo_mode) {
   if (demo_mode) {
     return { ...demo_created };
@@ -89,6 +91,7 @@ async function loadCreated(user_id, demo_mode) {
   }
 }
 
+// remembers which events are on the phone now, per account, and only in memory for the demo
 async function saveCreated(created, user_id, demo_mode) {
   if (demo_mode) {
     Object.assign(demo_created, created);

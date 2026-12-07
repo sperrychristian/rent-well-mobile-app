@@ -86,6 +86,7 @@ function CalendarScreen(props) {
   const weeks = monthGrid(month);
   const day_events = by_date[selected] || [];
 
+  // selects a day, and moves the grid when the day is in another month
   function pickDay(date) {
     setSelected(date);
     if (monthOf(date) !== month) {
@@ -93,6 +94,7 @@ function CalendarScreen(props) {
     }
   }
 
+  // jumps back to this month with today picked
   function goToday() {
     setMonth(monthOf(today));
     setSelected(today);

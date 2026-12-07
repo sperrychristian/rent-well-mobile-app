@@ -17,6 +17,7 @@ export function useDeviceCalendar(user_id, demo_mode) {
   const [pending, setPending] = useState(null);
   const [busy, setBusy] = useState(false);
 
+  // opens the confirm sheet for these events, or says there's nothing to add
   async function start(entries) {
     if (entries.length === 0) {
       toast.show('Nothing coming up to add', 'calendar-outline');
@@ -31,10 +32,12 @@ export function useDeviceCalendar(user_id, demo_mode) {
     setPending({ entries: entries, needs_permission: needs_permission });
   }
 
+  // closes the sheet without adding anything
   function cancel() {
     setPending(null);
   }
 
+  // when calendar access is off for good, I explain it and offer the way to Settings
   function explainDenied() {
     Alert.alert(
       'Calendar access is off',
@@ -46,6 +49,7 @@ export function useDeviceCalendar(user_id, demo_mode) {
     );
   }
 
+  // asks for calendar access only now, then adds the events and says how many went in
   async function confirm() {
     const entries = pending ? pending.entries : [];
     setPending(null);
