@@ -103,6 +103,7 @@ function NotificationsScreen() {
     setSaving('');
   }
 
+  // asks for push permission, registers the phone if allowed, then shows the new state
   async function turnOn() {
     if (await askPermission()) {
       await registerThisPhone();
@@ -110,6 +111,7 @@ function NotificationsScreen() {
     loadPermission();
   }
 
+  // asks the API to send a test push to this account's phones and says how many it reached
   async function sendTest() {
     setTesting(true);
     try {

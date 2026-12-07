@@ -39,6 +39,7 @@ export const after_sign_in_delay_ms = 600;
 // a tap that came in signed out (or before the saved session was read), opened after sign in
 let held_tap = null;
 
+// the push tap waiting for a sign in, if there is one
 export function heldPushTap() {
   return held_tap;
 }
@@ -84,6 +85,7 @@ function PushManager() {
   // a tap is handled once, even when the cold start answer and the listener both pass it along
   const handled = useRef(new Set());
 
+  // opens the screen a tapped push is about, or holds it until someone signs in
   function openTap(data) {
     const now = latest.current;
     if (now.demo_mode || !data) {
@@ -100,6 +102,7 @@ function PushManager() {
     openPushTarget(routeForPush(data, now.user.role));
   }
 
+  // reloads only the stores a push changed, quietly, so the screen updates without a spinner
   function reloadFor(data) {
     const now = latest.current;
     if (!now.user) {
@@ -179,6 +182,7 @@ function PushManager() {
     let active = true;
     const stop_logout = addLogoutTask('push', unregisterThisPhone);
 
+    // registers the phone if push is allowed, or shows the explanation once if it was never asked
     async function check(may_ask) {
       const state = await permissionState();
       if (!active) {
@@ -222,6 +226,7 @@ function PushManager() {
     }
   }, [user_id, unread_total]);
 
+  // closes the explanation, remembers it was shown, and only then shows the system prompt if they said yes
   async function finishAsking(allow) {
     setAsking(false);
     if (user_id) {
