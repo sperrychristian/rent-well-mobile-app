@@ -62,6 +62,7 @@ function OnboardingCard(props) {
   const target = rentTarget(ledger_store.ledgers);
   const done_count = steps.filter((step) => step.done).length;
 
+  // each setup step opens the screen or sheet that already does that job
   function openStep(step) {
     if (step.key === 'property') {
       props.navigation.navigate('Properties');
@@ -72,6 +73,7 @@ function OnboardingCard(props) {
     }
   }
 
+  // saves the rent schedule from the setup checklist, so that step ticks off
   async function saveSchedule(value) {
     await ledger_store.setRentSchedule(target.tenancy_id, value);
     setScheduleOpen(false);

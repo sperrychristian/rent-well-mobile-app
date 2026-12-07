@@ -7,6 +7,7 @@ import { storageKey } from '../../../util/storageKeys';
 // no user (signed out or the demo) never reads or writes anything
 const dismissed_key = 'rent_well_onboarding_dismissed';
 
+// whether this account hid the setup checklist, null until the saved answer is read
 export function useOnboardingDismissed(user_id) {
   const [dismissed, setDismissed] = useState(null);
 
@@ -31,6 +32,7 @@ export function useOnboardingDismissed(user_id) {
     };
   }, [user_id]);
 
+  // hides the setup checklist for good on this account
   function dismiss() {
     setDismissed(true);
     if (user_id) {

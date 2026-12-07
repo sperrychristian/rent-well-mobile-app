@@ -19,6 +19,7 @@ const trust_items = [
   { icon: 'receipt-outline', label: 'Expenses', tone: 'brand' },
 ];
 
+// the first screen signed out: the wordmark, Log In, Sign Up, and Try the Demo, side by side on a wide screen
 function WelcomeScreen(props) {
   const { exitDemo } = useWorkOrders();
   const insets = useSafeAreaInsets();

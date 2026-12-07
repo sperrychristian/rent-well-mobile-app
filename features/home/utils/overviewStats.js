@@ -59,6 +59,7 @@ const month_names = [
   'Dec',
 ];
 
+// "Dec" for a YYYY-MM key, or '' for anything that isn't a month
 export function shortMonth(key) {
   const month = parseInt(String(key).slice(5, 7), 10);
   return month >= 1 && month <= 12 ? month_names[month - 1] : '';

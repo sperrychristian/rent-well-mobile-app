@@ -6,6 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 // gives back { visible, open, close }, auto (true on the homes) opens it once if it hasn't been seen
 export const demo_tour_key = 'rent_well_demo_tour_seen';
 
+// shows the demo tour the first time on this phone, and Settings can open it again any time
 export function useDemoTour(auto) {
   const [visible, setVisible] = useState(false);
 
@@ -26,6 +27,7 @@ export function useDemoTour(auto) {
     };
   }, [auto]);
 
+  // closes the tour and remembers it was seen, so it doesn't pop up every demo
   function close() {
     setVisible(false);
     AsyncStorage.setItem(demo_tour_key, 'yes').catch(() => {});
