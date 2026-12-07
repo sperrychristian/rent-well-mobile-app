@@ -112,6 +112,7 @@ export function TenantsProvider(props) {
     }
   }
 
+  // loads the tenant's own rentals and read-only state
   async function loadMe(key, quiet) {
     try {
       const api_me = await getMe();
@@ -135,6 +136,7 @@ export function TenantsProvider(props) {
     }
   }
 
+  // reloads whatever this account needs, the landlord's bundle or the tenant's own
   function reloadForSession(quiet) {
     if (is_real_owner) {
       return loadOwnerData(session_key, quiet);
@@ -201,6 +203,7 @@ export function TenantsProvider(props) {
     view = { ...empty_owner_data, status: 'ready' };
   }
 
+  // pull to refresh, with the spinner
   async function refresh() {
     setRefreshing(true);
     await reloadForSession(false);
@@ -242,6 +245,7 @@ export function TenantsProvider(props) {
     loadOwnerData(session_key, true);
   }
 
+  // deletes a property, in the demo or on the server
   async function deleteProperty(property_id) {
     if (mode === 'demo') {
       runDemo((data) => demoDeleteProperty(data, property_id, local.orders, new Date()));
@@ -268,6 +272,7 @@ export function TenantsProvider(props) {
     return invite;
   }
 
+  // revokes an invite so its code stops working
   async function revokeInvite(invite_id) {
     if (mode === 'demo') {
       return runDemo((data) => demoRevokeInvite(data, invite_id, new Date())).invite;
@@ -394,6 +399,7 @@ export function TenantsProvider(props) {
     return { tenant: tenant, recent_work_orders: recent.slice(0, 10) };
   }
 
+  // one tenant by id
   function getTenantById(tenant_id) {
     return view.tenants.find((tenant) => tenant.id === tenant_id);
   }

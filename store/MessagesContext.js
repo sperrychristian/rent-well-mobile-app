@@ -58,6 +58,7 @@ export function MessagesProvider(props) {
   );
 }
 
+// I keep the conversations here, from the server or the demo's sample threads
 function MessagesStore(props) {
   const mode = props.mode;
   const my_user_id = props.my_user_id;
@@ -97,10 +98,12 @@ function MessagesStore(props) {
     viewer_ref.current = viewer_id;
   }, [viewer_id]);
 
+  // tells every open thread about a new message or read receipt
   function emit(event) {
     listeners.current.forEach((listener) => listener(event));
   }
 
+  // lets a thread listen for events, and hands back the way to stop
   function subscribe(listener) {
     listeners.current.add(listener);
     return () => listeners.current.delete(listener);
@@ -129,6 +132,7 @@ function MessagesStore(props) {
     }
   }
 
+  // a new message updates the inbox, and reloads it when it's from a conversation I don't have yet
   function handleNewMessage(message) {
     const known = conversations_ref.current.some(
       (conversation) => conversation.id === message.conversationId,
@@ -163,6 +167,7 @@ function MessagesStore(props) {
     emit({ type: 'message:new', message: message });
   }
 
+  // a read receipt updates the seen marker and the unread count
   function handleRead(read_event) {
     setConversations((current) => {
       const updated = applyRead(current, read_event, my_user_id);
@@ -410,6 +415,7 @@ function MessagesStore(props) {
     return is_demo ? key : getAttachmentUrl(key);
   }
 
+  // forgets a photo's signed link so the next view asks for a fresh one
   function forgetAttachmentUrl(key) {
     forgetUrl(key);
   }
@@ -427,6 +433,7 @@ function MessagesStore(props) {
     }, thread_poll_ms);
   }
 
+  // stops checking the open thread for new messages
   function stopPolling() {
     if (poll_timer.current) {
       clearInterval(poll_timer.current);
@@ -449,6 +456,7 @@ function MessagesStore(props) {
     }
   }
 
+  // leaves the thread's room when its screen closes
   function closeThread(conversation_id) {
     if (open_conversation.current === conversation_id) {
       open_conversation.current = null;
@@ -476,6 +484,7 @@ function MessagesStore(props) {
         .map(tenantSide)
     : conversations;
 
+  // one conversation by id from the ones this person can see
   function getConversation(conversation_id) {
     return visible_conversations.find((conversation) => conversation.id === conversation_id);
   }

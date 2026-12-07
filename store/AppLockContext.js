@@ -87,6 +87,7 @@ export function AppLockProvider(props) {
     }
   }, [covering]);
 
+  // lets them back in once the lock screen passes
   function unlock() {
     setLocked(false);
     setColdPending(false);
@@ -137,6 +138,7 @@ export function AppLockProvider(props) {
   );
 }
 
+// the lock state and actions, it throws outside the provider so a missing wrapper shows up right away
 export function useAppLock() {
   const value = useContext(AppLockContext);
   if (!value) {

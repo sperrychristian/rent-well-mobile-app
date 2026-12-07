@@ -51,6 +51,7 @@ export function homeRouteFor(user) {
   return user && user.role === 'tenant' ? 'TenantHome' : 'Dashboard';
 }
 
+// I keep the signed-in user and session here and hand out log in, sign up, and log out
 export function AuthProvider(props) {
   // restoring until the saved session has been read, then signed_in or signed_out
   const [status, setStatus] = useState('restoring');
@@ -154,6 +155,7 @@ export function AuthProvider(props) {
   }, []);
 
   useEffect(() => {
+    // signs out if Apple says this account's credential was revoked
     async function checkAppleCredential() {
       try {
         const apple_user = await AsyncStorage.getItem(apple_user_key);
@@ -261,6 +263,7 @@ export function AuthProvider(props) {
     return { user: applySession(result.session) };
   }
 
+  // opens Google sign in and trades its token for a Rent Well session
   async function signInWithGoogle() {
     let google;
     try {
@@ -274,6 +277,7 @@ export function AuthProvider(props) {
     return socialOutcome(await googleSignIn(google.idToken), 'google');
   }
 
+  // opens Sign in with Apple and trades its credential for a Rent Well session
   async function signInWithApple() {
     let credential;
     try {
@@ -313,6 +317,7 @@ export function AuthProvider(props) {
     }
   }
 
+  // drops a half-finished Google or Apple sign up
   function cancelSocialSignUp() {
     setPendingSocial(null);
   }

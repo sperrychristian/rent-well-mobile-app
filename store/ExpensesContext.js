@@ -33,6 +33,7 @@ function cacheKey(user_id) {
   return 'rent_well_expenses_cache_' + user_id;
 }
 
+// a real-mode landlord gets the server's expenses, everyone else keeps the phone's
 export function ExpensesProvider(props) {
   const { user } = useAuth();
   const local = useLocalWorkOrders();
@@ -48,6 +49,7 @@ export function ExpensesProvider(props) {
   );
 }
 
+// the landlord's expenses from the server, cached per user, with optimistic saves
 function RemoteExpensesStore(props) {
   const user_id = props.user.id;
   const local = useLocalWorkOrders();
@@ -60,6 +62,7 @@ function RemoteExpensesStore(props) {
   const [importing, setImporting] = useState(null);
   const list_ref = useRef([]);
 
+  // keeps the ref and the state in step so rollbacks see the latest list
   function keep(next) {
     list_ref.current = next;
     setExpenses(next);
@@ -134,6 +137,7 @@ function RemoteExpensesStore(props) {
     return property_id;
   }
 
+  // adds an expense right away on screen, then on the server, and rolls back if it fails
   async function addExpense(order_id, fields) {
     const property_id = propertyIdOrAlert(fields.property);
     if (property_id === undefined) {
@@ -166,6 +170,7 @@ function RemoteExpensesStore(props) {
     }
   }
 
+  // edits an expense right away on screen, then on the server, and rolls back if it fails
   async function updateExpense(expense_id, changes) {
     const before = list_ref.current.find((item) => item.id === expense_id);
     if (!before) {
@@ -192,6 +197,7 @@ function RemoteExpensesStore(props) {
     }
   }
 
+  // removes an expense right away on screen, then on the server, and puts it back if it fails
   async function deleteExpense(expense_id) {
     const before = list_ref.current;
     keep(before.filter((item) => item.id !== expense_id));

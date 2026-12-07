@@ -291,6 +291,7 @@ export function WorkOrdersProvider(props) {
     return { created: created, updated_rules: updated_rules };
   }
 
+  // adds any recurring expenses that came due since the last open
   function applyDue(rules) {
     const result = generateDue(rules);
     if (result.created.length > 0) {
@@ -402,22 +403,27 @@ export function WorkOrdersProvider(props) {
     );
   }
 
+  // moves an order to In Progress with today's date
   function startWorkOrder(order_id) {
     updateOrder(order_id, { status: 'In Progress', started_at: todayString() });
   }
 
+  // moves an order to Resolved with today's date
   function resolveWorkOrder(order_id) {
     updateOrder(order_id, { status: 'Resolved', resolved_at: todayString() });
   }
 
+  // changes an order's priority
   function setPriority(order_id, priority) {
     updateOrder(order_id, { priority: priority });
   }
 
+  // saves the notes on an order
   function setNotes(order_id, notes) {
     updateOrder(order_id, { notes: notes });
   }
 
+  // saves the contractor and estimate on an order
   function setContractorInfo(order_id, contractor, estimate) {
     updateOrder(order_id, { contractor: contractor, estimate: estimate });
   }
@@ -487,6 +493,7 @@ export function WorkOrdersProvider(props) {
     setExpenses((current_expenses) => [...current_expenses, new_expense]);
   }
 
+  // edits one expense
   function updateExpense(expense_id, changes) {
     setExpenses((current_expenses) =>
       current_expenses.map((expense) =>
@@ -495,6 +502,7 @@ export function WorkOrdersProvider(props) {
     );
   }
 
+  // deletes one expense
   function deleteExpense(expense_id) {
     setExpenses((current_expenses) =>
       current_expenses.filter((expense) => expense.id !== expense_id),
@@ -510,16 +518,19 @@ export function WorkOrdersProvider(props) {
     );
   }
 
+  // adds a mileage trip
   function addTrip(trip) {
     setTrips((current_trips) => [...current_trips, { ...trip, id: makeId() }]);
   }
 
+  // edits a mileage trip
   function updateTrip(trip_id, changes) {
     setTrips((current_trips) =>
       current_trips.map((trip) => (trip.id === trip_id ? { ...trip, ...changes } : trip)),
     );
   }
 
+  // deletes a mileage trip
   function deleteTrip(trip_id) {
     setTrips((current_trips) => current_trips.filter((trip) => trip.id !== trip_id));
   }
@@ -539,12 +550,14 @@ export function WorkOrdersProvider(props) {
     applyDue([...recurring_rules, new_rule]);
   }
 
+  // pauses or resumes a recurring expense
   function toggleRecurringRule(rule_id) {
     setRecurringRules((current_rules) =>
       current_rules.map((rule) => (rule.id === rule_id ? { ...rule, active: !rule.active } : rule)),
     );
   }
 
+  // deletes a recurring expense rule, the expenses it made stay
   function deleteRecurringRule(rule_id) {
     setRecurringRules((current_rules) => current_rules.filter((rule) => rule.id !== rule_id));
   }
@@ -564,6 +577,7 @@ export function WorkOrdersProvider(props) {
     setDocuments((current_documents) => [...current_documents, new_document]);
   }
 
+  // edits a document's details
   function updateDocument(document_id, changes) {
     setDocuments((current_documents) =>
       current_documents.map((document) =>
@@ -624,10 +638,12 @@ export function WorkOrdersProvider(props) {
     return checklists.find((checklist) => checklist.id === checklist_id && !checklist.completed);
   }
 
+  // edits one checklist item
   function updateChecklistItem(checklist_id, room_id, item_id, changes) {
     editRooms(checklist_id, (rooms) => updateItemIn(rooms, room_id, item_id, changes));
   }
 
+  // adds an item to a checklist room
   function addChecklistItem(checklist_id, room_id, name) {
     editRooms(checklist_id, (rooms) => addItemTo(rooms, room_id, makeItem(name, makeId)));
   }
@@ -651,6 +667,7 @@ export function WorkOrdersProvider(props) {
     editRooms(checklist_id, (rooms) => [...rooms, makeRoom(name, [], makeId)]);
   }
 
+  // deletes a room and its item photos, unless the checklist is signed
   function deleteChecklistRoom(checklist_id, room_id) {
     const checklist = openChecklist(checklist_id);
     if (!checklist) {
@@ -685,6 +702,7 @@ export function WorkOrdersProvider(props) {
     );
   }
 
+  // one order by id, with its expenses attached
   function getOrder(order_id) {
     return orders_with_expenses.find((order) => order.id === order_id);
   }

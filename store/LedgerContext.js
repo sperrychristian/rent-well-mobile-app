@@ -135,6 +135,7 @@ function splitTenantLedgers(ledgers) {
 }
 
 let demo_count = 0;
+// a unique id for something made in the demo
 function makeDemoId() {
   demo_count++;
   return 'demo-ledger-' + Date.now() + '-' + demo_count;
@@ -180,6 +181,7 @@ function DemoLedgerStore(props) {
     return receipt ? { ...value, receipt_key: null, receipt_uri: receipt.uri } : value;
   }
 
+  // records a payment or claim in the demo ledger with the server's rules
   async function createIn(tenancy_id, value, receipt, as_role) {
     const now = new Date().toISOString();
     return run((current) =>
@@ -327,6 +329,7 @@ function RemoteLedgerStore(props) {
     ledgers_ref.current = ledgers;
   }, [ledgers]);
 
+  // swaps the server's updated ledger into the list
   function upsert(api_ledger) {
     const ledger = fromApiLedger(api_ledger);
     ledgers_ref.current = replaceLedger(ledgers_ref.current, ledger);
@@ -505,6 +508,7 @@ function RemoteLedgerStore(props) {
 
   const split = splitTenantLedgers(ledgers);
 
+  // the payment instructions for a property, the ones saved here win
   function instructionsFor(property_id) {
     if (saved_instructions[property_id] !== undefined) {
       return saved_instructions[property_id];

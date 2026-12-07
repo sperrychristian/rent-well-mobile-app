@@ -46,6 +46,7 @@ export function ThemeProvider(props) {
   // the palette everything reads has to switch before the children draw, so it happens right here
   setActiveScheme(scheme);
 
+  // saves System, Light, or Dark for this phone
   function setPreference(next) {
     const value = appearance_options.includes(next) ? next : 'system';
     setPreferenceState(value);

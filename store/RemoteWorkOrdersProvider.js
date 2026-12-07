@@ -53,6 +53,7 @@ export function RemoteWorkOrdersProvider(props) {
   );
 }
 
+// the signed-in account's work orders from the server, cached and optimistic
 function RemoteStore(props) {
   const user = props.user;
   const local = props.local;
@@ -73,6 +74,7 @@ function RemoteStore(props) {
     orders_ref.current = orders;
   }, [orders]);
 
+  // merges the server's copy of one order into the list
   function upsert(api_order) {
     const order = fromApiWorkOrder(api_order);
     setOrders((current) => mergeWorkOrders(current, [order]));
@@ -194,6 +196,7 @@ function RemoteStore(props) {
     }
   }
 
+  // moves an order to In Progress
   function startWorkOrder(order_id) {
     return changeOrder(
       order_id,
@@ -202,6 +205,7 @@ function RemoteStore(props) {
     );
   }
 
+  // moves an order to Resolved
   function resolveWorkOrder(order_id) {
     return changeOrder(
       order_id,
@@ -210,6 +214,7 @@ function RemoteStore(props) {
     );
   }
 
+  // changes an order's priority
   function setPriority(order_id, priority) {
     return changeOrder(
       order_id,
@@ -218,6 +223,7 @@ function RemoteStore(props) {
     );
   }
 
+  // saves the landlord's notes on an order
   function setNotes(order_id, notes) {
     return changeOrder(
       order_id,
@@ -226,6 +232,7 @@ function RemoteStore(props) {
     );
   }
 
+  // saves the contractor and estimate on an order
   function setContractorInfo(order_id, contractor, estimate) {
     return changeOrder(
       order_id,
@@ -304,6 +311,7 @@ function RemoteStore(props) {
     [local.properties, orders],
   );
 
+  // one order by id, with its expenses attached
   function getOrder(order_id) {
     return orders_with_expenses.find((order) => order.id === order_id);
   }
