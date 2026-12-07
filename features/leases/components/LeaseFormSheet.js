@@ -31,6 +31,7 @@ function LeaseFormSheet(props) {
   const [form_error, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // checks the lease boxes with the same rules as the server, then saves the whole lease
   async function submit() {
     const checked = checkLeaseForm(
       {

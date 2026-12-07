@@ -16,6 +16,7 @@ function RenewLeaseSheet(props) {
   const [form_error, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // checks the new end date and the optional new rent, then renews
   async function submit() {
     const rent_cents = rent_text.trim() === '' ? null : parseAmountToCents(rent_text);
     const checked = checkRenewForm(

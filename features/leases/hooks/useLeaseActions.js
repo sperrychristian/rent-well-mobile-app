@@ -9,11 +9,13 @@ export function useLeaseActions() {
   const tenants = useTenants();
   const ledger_store = useLedger();
 
+  // the tenancy's rent schedule if it has one, renewing with a new rent needs to know
   function currentSchedule(tenancy_id) {
     const ledger = ledger_store.getLedger ? ledger_store.getLedger(tenancy_id) : null;
     return ledger && ledger.schedule ? ledger.schedule : null;
   }
 
+  // renews the lease, then brings the rent ledger up to date with the new rent
   async function renew(tenancy_id, value) {
     const schedule = currentSchedule(tenancy_id);
     await tenants.renewLease(tenancy_id, value, !!schedule);

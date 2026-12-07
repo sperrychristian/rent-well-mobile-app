@@ -52,6 +52,7 @@ function LeasesScreen(props) {
     past.forEach((row) => items.push({ key: row.tenancy.id, row }));
   }
 
+  // draws one row of the list, either a section header or a lease with its status and days left
   function renderItem({ item, index }) {
     if (item.header) {
       return <SectionHeader title={item.header} count={item.count} />;

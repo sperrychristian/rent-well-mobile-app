@@ -8,6 +8,7 @@ function twoDigits(number) {
   return String(number).padStart(2, '0');
 }
 
+// true only for a YYYY-MM-DD string
 function isDate(text) {
   return typeof text === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(text);
 }
@@ -23,6 +24,7 @@ export function daysBetween(from, to) {
   return Math.round((end - start) / 86400000);
 }
 
+// the YYYY-MM-DD some days later (or earlier), done in UTC so daylight saving can't shift it
 export function addDaysTo(date_text, days) {
   const parts = date_text.split('-').map(Number);
   const date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + days));

@@ -10,12 +10,14 @@ function demoError(status, code) {
   return parseApiError(status, { error: { code: code, message: code } });
 }
 
+// the same VALIDATION_ERROR the server sends, so the demo's form errors read the same
 function validationError(message) {
   return parseApiError(400, {
     error: { code: 'VALIDATION_ERROR', message: message, details: [{ path: '', message }] },
   });
 }
 
+// the tenancy for a lease change, or the server's NOT_FOUND or TENANCY_ENDED error
 function findTenancy(data, tenancy_id) {
   const tenancy = data.tenancies.find((item) => item.id === tenancy_id);
   if (!tenancy) {
@@ -40,10 +42,12 @@ function snapshot(lease) {
   };
 }
 
+// a date more than 20 years from today is almost always a typo, the server turns those away too
 function tooFar(date_text, today) {
   return date_text && Math.abs(daysBetween(today, date_text)) > 365 * 20 + 5;
 }
 
+// a copy of the lease history with one event added at the end
 function withEvent(data, tenancy_id, event) {
   const events = (data.lease_events && data.lease_events[tenancy_id]) || [];
   return { ...(data.lease_events || {}), [tenancy_id]: [...events, event] };
