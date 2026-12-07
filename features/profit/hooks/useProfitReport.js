@@ -30,6 +30,7 @@ function localInputs(tenants, ledger_store, expenses) {
   };
 }
 
+// works the report out on the phone, for every property or just the one picked
 function localReport(year, property_id, inputs) {
   if (!property_id) {
     return buildProfitReport({ year: Number(year), ...inputs });
@@ -150,6 +151,7 @@ export function useTaxSummary() {
   const tenants = useTenants();
   const ledger_store = useLedger();
 
+  // works the tax summary out on the phone from what's already loaded
   function localSummary(year) {
     return buildTaxSummary({
       year: Number(year),

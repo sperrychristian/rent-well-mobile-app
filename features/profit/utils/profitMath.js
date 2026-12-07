@@ -11,6 +11,7 @@ export function monthsOfYear(year) {
   return Array.from({ length: 12 }, (_, index) => year + '-' + String(index + 1).padStart(2, '0'));
 }
 
+// the last day of a YYYY-MM month, like 2026-02-28
 function lastDayOf(month) {
   const [year, number] = month.split('-').map(Number);
   const days = new Date(Date.UTC(year, number, 0)).getUTCDate();
@@ -23,6 +24,7 @@ export function isCollectedRentMoney(payment) {
   return payment.status === 'succeeded' && payment.applies_to === 'rent';
 }
 
+// adds up the rent that landed between two dates
 export function rentCollectedCents(payments, first_day, last_day) {
   return payments
     .filter(
@@ -38,6 +40,7 @@ export function rentCollectedCents(payments, first_day, last_day) {
     );
 }
 
+// adds up the expenses spent between two dates
 function expensesCents(expenses, first_day, last_day) {
   return expenses
     .filter((expense) => expense.spent_on >= first_day && expense.spent_on <= last_day)
@@ -150,6 +153,7 @@ function taxBlock(year, payments, expenses) {
   };
 }
 
+// the Schedule E style summary for a year, per property and for everything together
 export function buildTaxSummary(options) {
   const { year, properties, payments, expenses } = options;
   const by_id = new Map(properties.map((property) => [property.id, property]));
@@ -197,6 +201,7 @@ const tax_csv_header = [
   'amount',
 ];
 
+// the CSV rows for one block of the tax summary, income first, then each category
 function blockRows(year, scope, property, block) {
   const row = (line, category, label, amount_cents) => [
     year,
@@ -299,6 +304,7 @@ function fromApiRow(row) {
   };
 }
 
+// turns the server's camelCase profit report into the app's shape
 export function fromApiProfitReport(api_report) {
   return {
     year: api_report.year,
@@ -311,6 +317,7 @@ export function fromApiProfitReport(api_report) {
   };
 }
 
+// turns one camelCase tax block from the server into the app's shape
 function fromApiTaxBlock(block) {
   return {
     income_cents: block.incomeCents,
@@ -326,6 +333,7 @@ function fromApiTaxBlock(block) {
   };
 }
 
+// turns the server's camelCase tax summary into the app's shape
 export function fromApiTaxSummary(api_summary) {
   return {
     year: api_summary.year,

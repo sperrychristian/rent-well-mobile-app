@@ -9,6 +9,7 @@ export async function shareTaxCsv(csv, year) {
   await shareCsvText(csv, 'tax-summary-' + year + '.csv', 'Share tax summary');
 }
 
+// writes the summary to a .txt file in the cache and opens the share sheet
 export async function shareTaxText(text, year) {
   const file = new File(Paths.cache, 'tax-summary-' + year + '.txt');
   if (file.exists) {

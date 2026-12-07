@@ -11,6 +11,7 @@ import { themedStyles } from '../../../util/themedStyles';
 // props: months ([{ month, net_cents }], 12 of them), label (what the chart is for, like "All properties")
 const chart_height = SIZES.thumb * 3;
 
+// I draw one bar per month, green above the zero line for profit and below it for a loss
 function ProfitChart(props) {
   const { width } = useWindowDimensions();
   const chart_width = Math.min(width, SIZES.content_max_width) - SIZES.screen_padding * 2;

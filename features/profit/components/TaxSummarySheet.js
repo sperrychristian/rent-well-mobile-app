@@ -18,6 +18,7 @@ function TaxSummarySheet(props) {
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState('');
 
+  // shares the tax summary as a CSV or a text file, and shows the message if it fails
   async function share(kind) {
     setBusy(kind);
     setError('');
