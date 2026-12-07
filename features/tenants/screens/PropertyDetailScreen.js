@@ -35,6 +35,7 @@ function PropertyDetailScreen(props) {
   // assignment 14: where it is, null until the owner pins it in the property form
   const spot = coordinatesOf(property);
 
+  // saves the payment instructions for this property
   async function saveInstructions(text) {
     await ledger_store.setPaymentInstructions(property_id, text);
     setEditingInstructions(false);

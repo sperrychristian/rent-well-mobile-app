@@ -43,6 +43,7 @@ export function propertyCoordinates(item) {
   return coordinates || { latitude: null, longitude: null };
 }
 
+// true when two pins are the same spot, or both missing
 export function sameCoordinates(a, b) {
   if (!a || !b) {
     return !a && !b;

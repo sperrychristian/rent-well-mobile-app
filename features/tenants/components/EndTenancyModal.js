@@ -31,6 +31,7 @@ function EndTenancyModal(props) {
   }
   const place = placeLabel(props.tenancy.property_name, props.tenancy.unit_label);
 
+  // checks the end date and note first, then asks before ending the tenancy
   function handleEnd() {
     const problem =
       checkEndDate(ended_at, props.tenancy.started_at, todayString()) ||
@@ -54,6 +55,7 @@ function EndTenancyModal(props) {
     );
   }
 
+  // ends the tenancy, and keeps the sheet open with the message if it fails
   async function runEnd() {
     setBusy(true);
     try {

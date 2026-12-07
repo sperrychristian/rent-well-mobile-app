@@ -94,6 +94,7 @@ function TenantLeaseScreen(props) {
   const is_active = tenancy.status === 'active';
   const has_lease = lease.lease_status !== 'none';
 
+  // sets or edits the lease, then closes the sheet
   async function saveLease(value) {
     await actions.setLease(tenancy.id, value);
     setSheet(null);
@@ -101,6 +102,7 @@ function TenantLeaseScreen(props) {
     toast.show('Lease saved', 'checkmark-circle-outline');
   }
 
+  // renews the lease, then closes the sheet
   async function renewLease(value) {
     await actions.renewLease(tenancy.id, value);
     setSheet(null);

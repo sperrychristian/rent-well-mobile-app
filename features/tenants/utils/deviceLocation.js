@@ -8,6 +8,7 @@ import { coordinatesOf, formatAddress } from './propertyLocation';
 // how long I wait for a GPS fix or the geocoder before giving up, so the button never spins forever
 const location_timeout_ms = 15000;
 
+// gives up after ms so a slow GPS never leaves the button spinning
 function withTimeout(promise, ms) {
   let timer;
   const timeout = new Promise((resolve, reject) => {

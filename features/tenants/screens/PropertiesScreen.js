@@ -73,6 +73,7 @@ function PropertiesScreen(props) {
     });
   }, [props.navigation]);
 
+  // opens the property form fresh, empty to add or filled in to edit
   function openForm(property) {
     setFormKey((current) => current + 1);
     setEditing(property);

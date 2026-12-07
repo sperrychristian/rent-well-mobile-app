@@ -53,6 +53,7 @@ export function fromApiTenancy(api_tenancy) {
   };
 }
 
+// turns the server's camelCase tenant into the app's shape, with active and past homes
 export function fromApiTenant(api_tenant) {
   const active = (api_tenant.activeTenancies || []).map(fromApiTenancy);
   return {

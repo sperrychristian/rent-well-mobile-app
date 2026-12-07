@@ -52,6 +52,7 @@ function PastRequestsScreen() {
     );
   }
 
+  // reloads the shared work orders on pull to refresh
   function reload() {
     if (refreshOrders) {
       refreshOrders();

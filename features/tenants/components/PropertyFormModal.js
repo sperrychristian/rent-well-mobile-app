@@ -94,6 +94,7 @@ function PropertyFormModal(props) {
     setFinding(false);
   }
 
+  // takes the pin off, it leaves the map once they save
   function removeLocation() {
     setCoordinates(null);
     setLocationNotice(null);

@@ -36,6 +36,7 @@ function PlaceModal(props) {
   const suggestions = unitSuggestions(properties, props.invites || [], property_id);
   const picked = properties.find((property) => property.id === property_id);
 
+  // checks the property and unit first, then asks before moving or assigning
   function handleConfirm() {
     const problem = checkPlace(props.tenant, property_id, unit_label, props.moving_tenancy);
     setError(problem || '');
@@ -58,6 +59,7 @@ function PlaceModal(props) {
     ]);
   }
 
+  // moves or assigns the tenant, and keeps the sheet open with the message if it fails
   async function runConfirm() {
     setBusy(true);
     try {

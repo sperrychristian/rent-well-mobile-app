@@ -83,15 +83,18 @@ function TenantsScreen(props) {
       tenant.ended_tenancies.some((tenancy) => tenancy.property_id === only_property_id),
   );
 
+  // the property's name for an id, or empty when it's gone
   function propertyName(property_id) {
     const property = properties.find((item) => item.id === property_id);
     return property ? property.name : '';
   }
 
+  // opens one tenant's detail by id
   function openTenant(tenant_id) {
     props.navigation.navigate('TenantDetail', { tenantId: tenant_id });
   }
 
+  // shares an invite code through the share sheet
   async function shareCode(invite) {
     try {
       await Share.share({ message: inviteShareText(invite, propertyName(invite.propertyId)) });
@@ -100,6 +103,7 @@ function TenantsScreen(props) {
     }
   }
 
+  // asks before revoking an invite, since the code stops working
   function confirmRevoke(invite) {
     Alert.alert(
       'Revoke invite?',
@@ -158,6 +162,7 @@ function TenantsScreen(props) {
     );
   }
 
+  // one tappable tenant row with their name and where they live
   function tenantRow(tenant, tenancy, key) {
     return (
       <Pressable

@@ -118,12 +118,14 @@ function TenantDetailScreen(props) {
     ? activeCount(shared_orders)
     : tenant.open_work_order_count;
 
+  // opens the move, assign, or end sheet fresh for one tenancy
   function openForm(kind, tenancy) {
     setFormKey((current) => current + 1);
     setFormTenancy(tenancy);
     setForm(kind);
   }
 
+  // closes whichever sheet is open
   function closeForm() {
     setForm(null);
   }
@@ -137,12 +139,14 @@ function TenantDetailScreen(props) {
     }
   }
 
+  // assigns this tenant to another home, then reloads the detail
   async function handleAssign(property_id, unit_label) {
     await assignTenant(tenant.id, property_id, unit_label);
     closeForm();
     setLoadCount((current) => current + 1);
   }
 
+  // moves this tenancy to another property or unit, then reloads the detail
   async function handleMove(property_id, unit_label) {
     await moveTenancy(form_tenancy.id, { property_id: property_id, unit_label: unit_label });
     closeForm();

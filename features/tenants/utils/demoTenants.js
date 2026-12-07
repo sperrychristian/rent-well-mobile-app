@@ -15,6 +15,7 @@ import { coordinatesOf, propertyCoordinates } from './propertyLocation';
 
 const code_letters = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
+// a random 8 letter invite code, like the server makes
 export function makeInviteCode() {
   let code = '';
   for (let index = 0; index < 8; index++) {
@@ -28,6 +29,7 @@ function demoError(status, code) {
   return parseApiError(status, { error: { code: code, message: code } });
 }
 
+// the server's VALIDATION_ERROR with this message
 function validationError(message) {
   return parseApiError(400, {
     error: {
@@ -52,6 +54,7 @@ export function inviteStatus(invite, now) {
   return 'pending';
 }
 
+// the property if it's there and not deleted, or the server's NOT_FOUND
 function liveProperty(data, property_id) {
   const property = data.properties.find((item) => item.id === property_id && !item.deleted);
   if (!property) {
@@ -163,6 +166,7 @@ export function demoAddProperty(data, fields, makeId) {
   return { data: { ...data, properties: [...data.properties, property] }, property: property };
 }
 
+// edits a property with the server's checks, including the map pin
 export function demoUpdateProperty(data, property_id, fields) {
   liveProperty(data, property_id);
   // assignment 14: half a pair or a spot off the planet is turned away, same as the server's rule
@@ -231,6 +235,7 @@ export function demoCreateInvite(data, fields, now, makeId, makeCode) {
   return { data: { ...data, invites: [invite, ...data.invites] }, invite: invite };
 }
 
+// the invite with this id, or the server's NOT_FOUND
 function findInvite(data, invite_id) {
   const invite = data.invites.find((item) => item.id === invite_id);
   if (!invite) {
@@ -306,6 +311,7 @@ function checkDuplicate(data, tenant_id, property_id, unit_label, skip_id) {
   }
 }
 
+// throws the server's validation error for a bad unit label
 function checkUnit(unit_label) {
   const message = checkUnitLabel(unit_label || '');
   if (message) {
@@ -313,6 +319,7 @@ function checkUnit(unit_label) {
   }
 }
 
+// throws INVALID_END_DATE when the end date breaks the rules
 function checkDate(ended_at, tenancy, today) {
   if (checkEndDate(ended_at, localDateString(tenancy.started_at), today)) {
     throw demoError(400, 'INVALID_END_DATE');
