@@ -17,6 +17,7 @@ import { themedStyles } from '../../../util/themedStyles';
 import { useRefreshOnFocus } from '../../../navigation/useRefreshOnFocus';
 import { withDataScreen } from '../../../components/ui/DataScreen';
 
+// the mileage log: trips by year, the rate per mile, and the deduction they add up to
 function MileageScreen(props) {
   // Firebase has no live updates, so this screen reloads quietly when it comes back into view
   useRefreshOnFocus(props.navigation, ['cloud']);
@@ -52,6 +53,7 @@ function MileageScreen(props) {
   const total_miles = sumMiles(year_trips);
   const editing_trip = trips.find((trip) => trip.id === editing_id);
 
+  // saves the rate per mile once it's a real positive number
   function saveRate() {
     const parsed_rate = parseFloat(rate_text);
     if (isNaN(parsed_rate) || parsed_rate <= 0) {
@@ -62,16 +64,19 @@ function MileageScreen(props) {
     Alert.alert('Saved', 'Mileage rate updated.');
   }
 
+  // opens the trip form empty
   function openNewForm() {
     setEditingId(null);
     setFormOpen(true);
   }
 
+  // opens the trip form on one saved trip
   function openEditForm(trip_id) {
     setEditingId(trip_id);
     setFormOpen(true);
   }
 
+  // closes the trip form and forgets which trip it was editing
   function closeForm() {
     setFormOpen(false);
     setEditingId(null);
