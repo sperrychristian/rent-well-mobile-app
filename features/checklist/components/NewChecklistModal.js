@@ -31,6 +31,7 @@ function NewChecklistModal(props) {
   const [tenant, setTenant] = useState('');
   const [move_in_id, setMoveInId] = useState(null);
 
+  // picks Move-In or Move-Out, and a move-in clears the starting move-in since it can't have one
   function chooseType(option) {
     setType(option);
     // a move-in can't start from another move-in
@@ -50,6 +51,7 @@ function NewChecklistModal(props) {
     setTenant(move_in.tenant || '');
   }
 
+  // makes the checklist once a property is picked or typed in
   function handleCreate() {
     if (property.trim() === '') {
       Alert.alert('Add a property', 'Pick a property or type one in.');

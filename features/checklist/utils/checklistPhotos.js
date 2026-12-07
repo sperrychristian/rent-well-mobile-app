@@ -27,6 +27,7 @@ export async function saveChecklistPhoto(source_uri, in_demo) {
   return stored_name;
 }
 
+// deletes a checklist photo's file if it's there, a missing file is fine
 export function deleteChecklistPhoto(stored_name, in_demo) {
   if (!stored_name) {
     return;

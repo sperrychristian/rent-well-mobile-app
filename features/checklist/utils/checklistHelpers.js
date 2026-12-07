@@ -7,6 +7,7 @@ import { conditions } from '../data/checklistTemplates';
 export const checklist_disclaimer =
   'This checklist is a record of the unit condition, not legal advice. Check your local rules on inspections and deposits.';
 
+// a new unchecked item with no condition, note, or photos yet
 export function makeItem(name, makeId) {
   return {
     id: makeId(),
@@ -20,6 +21,7 @@ export function makeItem(name, makeId) {
   };
 }
 
+// a new room with a fresh item for each name in the template
 export function makeRoom(name, item_names, makeId) {
   return {
     id: makeId(),
@@ -33,6 +35,7 @@ export function copyTemplate(template, makeId) {
   return template.rooms.map((room) => makeRoom(room.name, room.items, makeId));
 }
 
+// names match without caring about case or extra spaces, so "Kitchen" and "kitchen " are one room
 function sameName(a, b) {
   return a.trim().toLowerCase() === b.trim().toLowerCase();
 }
@@ -66,6 +69,7 @@ export function buildMoveOutRooms(move_in_rooms, move_out_template, makeId) {
   return rooms;
 }
 
+// how many items in one room are done, out of how many
 export function roomProgress(room) {
   return {
     done: room.items.filter((item) => item.done).length,
@@ -73,6 +77,7 @@ export function roomProgress(room) {
   };
 }
 
+// the same count across every room, for the overall progress bar
 export function checklistProgress(checklist) {
   return checklist.rooms.reduce(
     (sum, room) => {
@@ -93,10 +98,12 @@ export function conditionGotWorse(before, after) {
   return after_rank > before_rank;
 }
 
+// true when this item is in worse shape now than at move-in
 export function itemGotWorse(item) {
   return conditionGotWorse(item.move_in_condition, item.condition);
 }
 
+// how many items got worse since move-in, for the flag on a move-out
 export function worseCount(checklist) {
   let count = 0;
   checklist.rooms.forEach((room) => {
@@ -105,6 +112,7 @@ export function worseCount(checklist) {
   return count;
 }
 
+// the list for the chosen filter: All, In progress, or Complete
 export function filterChecklists(checklists, filter) {
   if (filter === 'In progress') {
     return checklists.filter((checklist) => !checklist.completed);
@@ -138,12 +146,14 @@ export function updateItemIn(rooms, room_id, item_id, changes) {
   );
 }
 
+// a copy of the rooms with one item added to one room, never changing the old list
 export function addItemTo(rooms, room_id, item) {
   return rooms.map((room) =>
     room.id === room_id ? { ...room, items: [...room.items, item] } : room,
   );
 }
 
+// a copy of the rooms with one item taken out of one room
 export function removeItemFrom(rooms, room_id, item_id) {
   return rooms.map((room) =>
     room.id === room_id

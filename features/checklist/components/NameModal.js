@@ -18,6 +18,7 @@ function NameModal(props) {
   const reduce_motion = useReduceMotion();
   const [name, setName] = useState('');
 
+  // a room or item needs a name, so an empty box gets a nudge instead of a blank row
   function handleSave() {
     if (name.trim() === '') {
       Alert.alert('Add a name', 'Type a name first.');

@@ -24,6 +24,7 @@ import { themedStyles } from '../../../util/themedStyles';
 import { useRefreshOnFocus } from '../../../navigation/useRefreshOnFocus';
 import { withDataScreen } from '../../../components/ui/DataScreen';
 
+// one checklist: rooms and items with progress, editing until it's signed, then read only
 function ChecklistDetailScreen(props) {
   // Firebase has no live updates, so this screen reloads quietly when it comes back into view
   useRefreshOnFocus(props.navigation, ['cloud']);
@@ -67,26 +68,31 @@ function ChecklistDetailScreen(props) {
   const item_room = item_ids ? checklist.rooms.find((room) => room.id === item_ids.room_id) : null;
   const open_item = item_room ? item_room.items.find((item) => item.id === item_ids.item_id) : null;
 
+  // opens an item's sheet, with a new key so the boxes start from the saved item
   function openItem(room_id, item_id) {
     setFormKey((current) => current + 1);
     setItemIds({ room_id: room_id, item_id: item_id });
     setItemOpen(true);
   }
 
+  // checks or unchecks an item right from the list
   function toggleDone(room_id, item) {
     updateChecklistItem(checklist.id, room_id, item.id, { done: !item.done });
   }
 
+  // saves the item sheet's changes and closes it
   function saveItem(changes) {
     updateChecklistItem(checklist.id, item_ids.room_id, item_ids.item_id, changes);
     setItemOpen(false);
   }
 
+  // closes the sheet first, then deletes the item and its photos
   function deleteItem() {
     setItemOpen(false);
     deleteChecklistItem(checklist.id, item_ids.room_id, item_ids.item_id);
   }
 
+  // opens the sign-off sheet fresh
   function openSign() {
     setFormKey((current) => current + 1);
     setSignOpen(true);
@@ -98,6 +104,7 @@ function ChecklistDetailScreen(props) {
     setNameTarget(target);
   }
 
+  // adds the named room, or the named item to its room, then closes the name box
   function saveName(name) {
     if (name_target.kind === 'room') {
       addChecklistRoom(checklist.id, name);
@@ -107,6 +114,7 @@ function ChecklistDetailScreen(props) {
     setNameTarget(null);
   }
 
+  // I ask before deleting a room, since its items and photos go too
   function confirmDeleteRoom(room) {
     Alert.alert('Delete room?', 'This removes ' + room.name + ', its items, and their photos.', [
       { text: 'Cancel', style: 'cancel' },
@@ -118,11 +126,13 @@ function ChecklistDetailScreen(props) {
     ]);
   }
 
+  // signs the checklist, which locks it from more edits
   function handleSign(signed_by, signed_on) {
     signChecklist(checklist.id, signed_by, signed_on);
     setSignOpen(false);
   }
 
+  // shares the text summary, and says so if the share sheet couldn't open
   async function handleExport() {
     try {
       await shareChecklistText(checklist);
@@ -143,6 +153,7 @@ function ChecklistDetailScreen(props) {
     props.navigation.push('ChecklistDetail', { checklistId: new_id });
   }
 
+  // I ask before deleting the whole checklist, it can't be undone
   function confirmDelete() {
     Alert.alert(
       'Delete checklist?',

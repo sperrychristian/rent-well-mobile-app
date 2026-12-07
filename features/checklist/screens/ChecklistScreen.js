@@ -18,6 +18,7 @@ import { withDataScreen } from '../../../components/ui/DataScreen';
 
 const status_filters = ['All', 'In progress', 'Complete'];
 
+// every move-in and move-out checklist, filtered by status, with a button to start one
 function ChecklistScreen(props) {
   // Firebase has no live updates, so this screen reloads quietly when it comes back into view
   useRefreshOnFocus(props.navigation, ['cloud']);
@@ -48,11 +49,13 @@ function ChecklistScreen(props) {
     (checklist) => checklist.type === 'Move-In' && checklist.completed,
   );
 
+  // opens the new checklist sheet with empty boxes
   function openNewForm() {
     setFormKey((current) => current + 1);
     setNewOpen(true);
   }
 
+  // makes the checklist and opens it right away
   function handleCreate(fields) {
     const new_id = addChecklist(fields);
     setNewOpen(false);

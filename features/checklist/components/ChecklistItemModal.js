@@ -78,6 +78,7 @@ function ChecklistItemModal(props) {
     setCondition(condition === option ? null : option);
   }
 
+  // saves the picked photo into the checklist folder and remembers it was new, so Cancel can delete it
   async function keepPhoto(asset) {
     try {
       const stored_name = await saveChecklistPhoto(asset.uri, props.in_demo);
@@ -118,6 +119,7 @@ function ChecklistItemModal(props) {
     }
   }
 
+  // takes a photo off the item, the file itself goes when the item is saved
   function removePhoto(stored_name) {
     setPhotos((current) => current.filter((name) => name !== stored_name));
   }
@@ -142,6 +144,7 @@ function ChecklistItemModal(props) {
     props.onSave({ done: done, condition: condition, note: note.trim(), photos: photos });
   }
 
+  // I ask before deleting, since the item's photos go with it
   function confirmDelete() {
     Alert.alert('Delete item?', 'This removes "' + props.item.name + '" and its photos.', [
       { text: 'Cancel', style: 'cancel' },
