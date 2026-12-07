@@ -31,6 +31,7 @@ import { useRefreshOnFocus } from '../../../navigation/useRefreshOnFocus';
 const priority_rank = { Emergency: 0, Normal: 1, Low: 2 };
 const sort_options = ['Newest', 'Oldest', 'Priority'];
 
+// the owner's work order list with search, filters, and sort
 function WorkOrdersScreen(props) {
   // Firebase has no live updates, so this screen reloads quietly when it comes back into view
   useRefreshOnFocus(props.navigation, ['orders']);
@@ -114,6 +115,7 @@ function WorkOrdersScreen(props) {
   const search_lower = search_text.trim().toLowerCase();
   // any filter or search narrowing the list, and Clear Filters to put them all back
   const filters_on = search_lower !== '' || property_filter !== 'All' || !!only_property_id;
+  // resets the search and every filter
   function clearFilters() {
     setSearchText('');
     setPropertyFilter('All');

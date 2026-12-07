@@ -88,6 +88,7 @@ function WorkOrderDetailScreen(props) {
   return <WorkOrderDetailContent {...props} key={order_id} />;
 }
 
+// the work order detail once it's loaded: status, info, photos, notes, and expenses
 function WorkOrderDetailContent(props) {
   const insets = useSafeAreaInsets();
   // the header sits above this screen now, so the keyboard lift has to count its height too
@@ -175,6 +176,7 @@ function WorkOrderDetailContent(props) {
     }
   }
 
+  // saves the landlord's notes on this order
   async function saveNotes() {
     if (await tryAction(() => setNotes(order_id, notes_text.trim()))) {
       Alert.alert('Saved', 'Notes updated.');
@@ -226,6 +228,7 @@ function WorkOrderDetailContent(props) {
     );
   }
 
+  // adds an expense linked to this order and closes the form
   function saveExpense(expense) {
     addExpense(order_id, expense);
     setShowExpenseForm(false);

@@ -22,6 +22,7 @@ export const priority_colors = themed((COLORS) => ({
   'Low': COLORS.priority_low,
 }));
 
+// one work order in the list: title, place, status, priority, and what's been spent on it
 function WorkOrderCard(props) {
   const order = props.order;
   const expenses = order.expenses || [];

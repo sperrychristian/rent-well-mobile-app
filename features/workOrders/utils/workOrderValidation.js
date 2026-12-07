@@ -16,14 +16,17 @@ export const name_max = 100;
 
 const valid = { isValid: true, errorText: '' };
 
+// a failed check with the message to show
 function invalid(errorText) {
   return { isValid: false, errorText: errorText };
 }
 
+// any value as trimmed text, null and undefined become empty
 function cleanText(value) {
   return String(value === null || value === undefined ? '' : value).trim();
 }
 
+// a title is required and has a length limit
 export function validateTitle(value) {
   const title = cleanText(value);
   if (title === '') {
@@ -38,6 +41,7 @@ export function validateTitle(value) {
   return valid;
 }
 
+// a description is required and has a length limit
 export function validateDescription(value) {
   const description = cleanText(value);
   if (description === '') {
@@ -58,6 +62,7 @@ export function validateDescription(value) {
   return valid;
 }
 
+// the priority has to be one of the options
 export function validatePriority(value) {
   if (!priority_options.includes(value)) {
     return invalid('Pick how urgent it is.');
@@ -165,6 +170,7 @@ export function validateTenantName(value) {
   return valid;
 }
 
+// the demo's typed property can't be empty
 export function validatePropertyText(value) {
   if (cleanText(value) === '') {
     return invalid('Pick the property or type it in.');
@@ -172,6 +178,7 @@ export function validatePropertyText(value) {
   return valid;
 }
 
+// real mode needs a property picked from the list
 export function validatePropertyId(value) {
   if (!value) {
     return invalid('Choose which property this work order is for.');
@@ -179,6 +186,7 @@ export function validatePropertyId(value) {
   return valid;
 }
 
+// the unit is optional but has a length limit
 export function validateUnit(value) {
   if (cleanText(value).length > unit_max) {
     return invalid('Keep the unit to ' + unit_max + ' characters or fewer.');

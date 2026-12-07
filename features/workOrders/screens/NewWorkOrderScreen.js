@@ -122,6 +122,7 @@ function NewWorkOrderScreen(props) {
 
   const onDirtyChange = useCallback((value) => setIsDirty(value), []);
 
+  // leaves the form, the discard prompt catches unsaved changes
   function cancelHandler() {
     props.navigation.goBack();
   }

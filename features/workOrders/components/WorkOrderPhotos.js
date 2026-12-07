@@ -39,6 +39,7 @@ function WorkOrderPhotos(props) {
     ]);
   }
 
+  // takes one photo off the list
   function removePhoto(index) {
     props.onChangePhotos(photos.filter((photo, photo_index) => photo_index !== index));
   }
@@ -67,10 +68,12 @@ function WorkOrderPhotos(props) {
     }
   }
 
+  // opens the camera for one photo
   async function takePhoto() {
     handlePicked(await pickPhotos('camera'));
   }
 
+  // opens the photo library
   async function choosePhoto() {
     // real mode can pick several at once, up to what's left of the 5
     handlePicked(

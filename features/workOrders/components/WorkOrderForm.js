@@ -63,6 +63,7 @@ const screen_order = [
   'date',
 ];
 
+// the estimate as text for the box, or empty when there isn't one
 function startingEstimate(defaultValues) {
   if (!defaultValues || defaultValues.estimate === null || defaultValues.estimate === undefined) {
     return '';
@@ -71,12 +72,14 @@ function startingEstimate(defaultValues) {
   return centsToInputText(Math.round(Number(defaultValues.estimate) * 100));
 }
 
+// the photo the form starts with when editing, or null
 function startingPhotoUri(defaultValues) {
   return defaultValues && defaultValues.photo && defaultValues.photo.uri
     ? defaultValues.photo.uri
     : null;
 }
 
+// the shared add and edit form, every field kept in one inputs state with its own check
 function WorkOrderForm(props) {
   const defaultValues = props.defaultValues;
   const today = props.today || todayString();
@@ -177,11 +180,13 @@ function WorkOrderForm(props) {
     inputChangeHandler('unit', tenancy && tenancy.unit_label ? tenancy.unit_label : '');
   }
 
+  // picking another property clears the tenant, since they belong to the old one
   function choosePropertyId(property_id) {
     inputChangeHandler('propertyId', property_id);
     inputChangeHandler('tenantUserId', null);
   }
 
+  // jumps to a field, used to land on the first one with an error
   function focusField(field) {
     const input = field_refs.current[field];
     if (input && input.focus) {

@@ -148,10 +148,12 @@ function RequestDetailScreen(props) {
     }
   }
 
+  // opens the camera to add a photo to this request
   async function takePhoto() {
     handlePicked(await pickPhotos('camera'));
   }
 
+  // opens the library to add photos, up to what's left of the limit
   async function choosePhotos() {
     handlePicked(
       await pickPhotos('library', { allowsMultipleSelection: true, selectionLimit: room }),

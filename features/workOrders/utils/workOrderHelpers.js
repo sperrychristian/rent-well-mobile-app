@@ -3,6 +3,7 @@
 export const max_photos_per_order = 10;
 export const max_photos_per_upload = 5;
 
+// pads a number to two digits, like 07
 function twoDigits(number) {
   return String(number).padStart(2, '0');
 }
@@ -59,6 +60,7 @@ export function fromApiWorkOrder(api_order) {
   };
 }
 
+// sorts newest first, with the id as a tie breaker
 function newestFirst(a, b) {
   const by_time = (b.created_at_iso || '').localeCompare(a.created_at_iso || '');
   return by_time || (b.id < a.id ? -1 : b.id > a.id ? 1 : 0);
@@ -72,6 +74,7 @@ export function mergeWorkOrders(existing, incoming) {
   return [...by_id.values()].sort(newestFirst);
 }
 
+// swaps in the updated order and leaves the rest alone
 export function replaceWorkOrder(orders, updated) {
   return orders.map((order) => (order.id === updated.id ? updated : order));
 }
@@ -117,6 +120,7 @@ export function openCount(orders) {
   return orders.filter((order) => order.status === 'Open').length;
 }
 
+// how many orders aren't resolved yet
 export function activeCount(orders) {
   return orders.filter((order) => order.status !== 'Resolved').length;
 }
