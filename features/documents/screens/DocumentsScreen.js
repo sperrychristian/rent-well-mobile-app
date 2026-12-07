@@ -37,6 +37,7 @@ import { withDataScreen } from '../../../components/ui/DataScreen';
 
 const sort_options = ['Newest', 'Name'];
 
+// the landlord's documents by property: search, sort, lease expiry tags, add, open, edit, delete
 function DocumentsScreen() {
   const focus_navigation = useNavigation();
   // Firebase has no live updates, so this screen reloads quietly when it comes back into view
@@ -121,6 +122,7 @@ function DocumentsScreen() {
     setSearchText('');
   }
 
+  // opens the add form empty, with Lease picked since that's the usual first document
   function openNewForm() {
     setEditingId(null);
     setPrefillFile(null);
@@ -152,20 +154,24 @@ function DocumentsScreen() {
     setFormOpen(true);
   }
 
+  // closes the form and forgets which document it was editing
   function closeForm() {
     setFormOpen(false);
     setEditingId(null);
   }
 
+  // opens one document's detail sheet
   function openDetail(document_id) {
     setDetailId(document_id);
     setDetailOpen(true);
   }
 
+  // closes the detail sheet
   function closeDetail() {
     setDetailOpen(false);
   }
 
+  // opens the edit form only after the detail sheet is gone, since two sheets can't be open at once
   function openPendingEdit() {
     if (!pending_edit.current) {
       return;
@@ -186,6 +192,7 @@ function DocumentsScreen() {
     }
   }
 
+  // I ask before deleting, since the file goes too
   function confirmDelete() {
     const document = detail_document;
     if (!document) {

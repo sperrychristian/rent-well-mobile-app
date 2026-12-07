@@ -78,6 +78,7 @@ export async function saveDocumentFile(source_uri, file_name, in_demo) {
   return stored_name;
 }
 
+// deletes a document's file if it's there, a missing file is fine
 export function deleteDocumentFile(stored_name, in_demo) {
   if (!stored_name) {
     return;

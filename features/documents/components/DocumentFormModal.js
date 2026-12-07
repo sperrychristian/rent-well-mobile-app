@@ -86,6 +86,7 @@ function DocumentFormModal(props) {
     }
   }
 
+  // picks a file to attach, and a cancel just keeps what was there
   async function chooseFile() {
     try {
       const picked = await pickDocument();

@@ -25,6 +25,7 @@ export function guessMimeType(file_name) {
   return types[extensionOf(file_name)] || 'application/octet-stream';
 }
 
+// true for photos, so the detail sheet can show a preview
 export function isImage(mime_type) {
   return (mime_type || '').startsWith('image/');
 }
