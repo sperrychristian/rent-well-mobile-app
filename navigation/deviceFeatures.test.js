@@ -99,6 +99,8 @@ describe('the demo, offline', () => {
     expect(focusedRoute()).toBe('PropertyDetail');
     expect(navigation_ref.getCurrentRoute().params).toEqual({ propertyId: 'demo-prop-cedar' });
     expect(screen.getByTestId('property-map')).toBeTruthy();
+    // milestone 3: the weather card shows the demo forecast, still with no request to Open-Meteo
+    expect(screen.getByTestId('weather-card')).toBeTruthy();
     // the demo never touches the network
     expect(fetch_spy).not.toHaveBeenCalled();
     fetch_spy.mockRestore();

@@ -13,6 +13,7 @@ import { themedStyles } from '../../../util/themedStyles';
 import { useRefreshOnFocus } from '../../../navigation/useRefreshOnFocus';
 import { withDataScreen } from '../../../components/ui/DataScreen';
 import { coordinatesOf, coordinateLabel } from '../utils/propertyLocation';
+import WeatherCard from '../components/WeatherCard';
 
 // stub for the assignment: it gets only the property's id and looks the property up in the shared tenants data
 // (the demo's local copy or the server's), and if it isn't there it just shows the id instead of crashing
@@ -109,6 +110,9 @@ function PropertyDetailScreen(props) {
           )}
         </Card>
       ) : null}
+
+      {/* milestone 3: the forecast at the property, it hides itself when there's no pin */}
+      {property ? <WeatherCard property={property} /> : null}
 
       {property ? (
         <Card>

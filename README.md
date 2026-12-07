@@ -33,6 +33,9 @@ is my own API, [rent-well-api](../rent-well-api) (Express and Postgres), in a si
   - camera and photo library on work orders (`expo-image-picker`)
   - location and maps for properties (`expo-location`, `react-native-maps`): pin a property, a map of every
     property, and a small map on Property Overview
+- **Weather (Open-Meteo):** Property Overview shows the weather at a pinned property: now, wind, and five
+  days (`util/weather.js`, `usePropertyWeather`, `WeatherCard`). No key needed. The demo shows a fixed
+  made-up forecast and never goes online.
 - **Also:** search, a calendar with "Add to my calendar", dark mode, documents, move-in and move-out
   checklists, rent reminders, a first-run setup checklist, and a demo tour.
 
