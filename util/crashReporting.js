@@ -14,7 +14,7 @@ export function sentryDsn() {
 const private_keys =
   /token|password|secret|authorization|cookie|email|name|phone|address|nonce|code/i;
 
-// blanks out tokens, passwords, and emails before a report leaves the phone
+// blanks out private fields (tokens, passwords, emails, names, addresses) before a report leaves the phone
 function scrubValue(value, depth) {
   if (depth > 6 || value === null || value === undefined) {
     return value;
