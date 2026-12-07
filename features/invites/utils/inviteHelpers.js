@@ -8,6 +8,7 @@ export function isPending(invite, now) {
   return invite.usedAt === null && Date.parse(invite.expiresAt) > current.getTime();
 }
 
+// only the invites that can still be used right now
 export function pendingInvites(invites, now) {
   return invites.filter((invite) => isPending(invite, now));
 }

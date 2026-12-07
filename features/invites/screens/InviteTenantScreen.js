@@ -25,6 +25,7 @@ import { useRefreshOnFocus } from '../../../navigation/useRefreshOnFocus';
 import { useNavigation } from '@react-navigation/native';
 import ScreenState from '../../../components/ui/ScreenState';
 
+// the landlord makes an invite code for a tenant, shares it, and sees the ones still waiting
 function InviteTenantScreen() {
   const focus_navigation = useNavigation();
   // Firebase has no live updates, so this screen reloads quietly when it comes back into view
@@ -65,15 +66,18 @@ function InviteTenantScreen() {
         : null;
   const show_property_form = adding_property || properties.length === 0;
 
+  // Try Again on the error loads the properties and invites again
   function retry() {
     refresh();
   }
 
+  // the property's name for an invite, or '' if it was deleted
   function propertyName(id) {
     const property = properties.find((item) => item.id === id);
     return property ? property.name : '';
   }
 
+  // adds a property right here, so a brand new landlord can invite without leaving the screen
   async function handleAddProperty() {
     const errors = {};
     if (property_name.trim() === '' || property_name.trim().length > 120) {
@@ -100,6 +104,7 @@ function InviteTenantScreen() {
     setBusy(false);
   }
 
+  // checks the fields, makes the invite, and shows its code to share
   async function handleCreateInvite() {
     const errors = {};
     if (!property_id) {
@@ -132,6 +137,7 @@ function InviteTenantScreen() {
     setBusy(false);
   }
 
+  // opens the share sheet with the code and how to sign up
   async function shareInvite(invite) {
     try {
       await Share.share({ message: inviteShareText(invite, propertyName(invite.propertyId)) });
