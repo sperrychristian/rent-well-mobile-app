@@ -16,11 +16,13 @@ export const api_settings = {
 // things outside the request that want to hear about it: 'read_only' when a former tenant tried to write
 const listeners = new Set();
 
+// lets a screen listen for read_only and maintenance, and hands back the way to stop
 export function onApiEvent(listener) {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
 
+// tells every listener, one broken listener can't stop the rest
 function emit(event_name, payload) {
   listeners.forEach((listener) => {
     try {
@@ -31,6 +33,7 @@ function emit(event_name, payload) {
   });
 }
 
+// waits ms before the next try
 function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -119,6 +122,7 @@ function isRetryable(method, error) {
   return method === 'GET' && (error.code === 'NETWORK_ERROR' || error.code === 'TIMEOUT');
 }
 
+// sends the request, and tries a GET again after a network blip or a 5xx
 async function sendWithRetry(method, url, body, token, settings) {
   const delays = settings.retry === false ? [] : api_settings.retry_delays_ms;
   for (let attempt = 0; ; attempt++) {

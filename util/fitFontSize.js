@@ -72,6 +72,7 @@ export function useFitFontSize(text, base_style, steps, max_multiplier) {
   const { fontScale } = useWindowDimensions();
   const font_scale = Math.min(fontScale > 0 ? fontScale : 1, max_multiplier || 1);
 
+  // measures the width so the number can step down to fit
   function onLayout(event) {
     const next_width = Math.floor(event.nativeEvent.layout.width);
     if (next_width !== width) {

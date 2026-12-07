@@ -27,6 +27,7 @@ let status = 'off';
 // the tests hand in a pretend io
 let make_socket = io;
 
+// swaps in a fake socket for tests
 export function setSocketFactory(factory) {
   make_socket = factory || io;
 }
@@ -55,6 +56,7 @@ export function dispatchSocketEvent(event_name, payload) {
   });
 }
 
+// updates the connection status and tells the listeners
 function setStatus(next) {
   if (status !== next) {
     status = next;
@@ -67,10 +69,12 @@ export function socketStatus() {
   return status;
 }
 
+// true while the socket is connected
 export function isSocketConnected() {
   return status === 'connected';
 }
 
+// joins a conversation's room so its messages come in live
 function emitJoin(conversation_id) {
   try {
     socket.emit('conversation:join', { conversationId: conversation_id }, (ack) => {
@@ -160,6 +164,7 @@ export function updateSocketToken(token) {
   }
 }
 
+// closes the socket, on log out
 export function disconnectSocket() {
   if (socket) {
     try {
@@ -184,6 +189,7 @@ export function joinConversation(conversation_id) {
   }
 }
 
+// leaves the conversation's room when the thread closes
 export function leaveConversation(conversation_id) {
   if (joined_conversation_id === conversation_id) {
     joined_conversation_id = null;

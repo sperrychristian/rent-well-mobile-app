@@ -18,6 +18,7 @@ export const max_photo_width = 1600;
 export const photo_quality = 0.7;
 const allowed_types = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'];
 
+// an ApiError for a failed upload
 function uploadError(code, message, status) {
   return new ApiError(status || 0, code, message);
 }
@@ -190,6 +191,7 @@ const url_cache = new Map();
 // a url is thrown out this long before it runs out, so an image never starts loading a dead link
 const url_margin_ms = 30 * 1000;
 
+// a signed link for an uploaded photo, cached until it's close to expiring
 export async function getAttachmentUrl(key) {
   if (!isAttachmentKey(key)) {
     return key;
@@ -207,6 +209,7 @@ export async function getAttachmentUrl(key) {
   return url;
 }
 
+// forgets a photo's cached link so the next view asks for a fresh one
 export function forgetAttachmentUrl(key) {
   if (key) {
     url_cache.delete(key);

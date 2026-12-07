@@ -4,6 +4,7 @@
 // options: signed (put a + in front of positive amounts, for changes like +$40.00), cents (false drops the .00)
 export const minus_sign = '−';
 
+// a dollar amount like $1,234.56, numbers or numeric text both work
 export function formatCurrency(value, options) {
   const settings = options || {};
   const number = typeof value === 'string' ? Number(value) : value;

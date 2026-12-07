@@ -30,6 +30,7 @@ export function unregisterPushToken(token) {
   return api.delete('/push-tokens', { body: { token: token } });
 }
 
+// which push notifications this account wants
 export async function getNotificationPreferences() {
   return fromApiPreferences(await api.get('/me/notification-preferences'));
 }

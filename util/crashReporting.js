@@ -5,6 +5,7 @@ import * as Sentry from '@sentry/react-native';
 
 let started = false;
 
+// the Sentry DSN from .env, empty means crash reports stay off
 export function sentryDsn() {
   return (process.env.EXPO_PUBLIC_SENTRY_DSN || '').trim();
 }
@@ -13,6 +14,7 @@ export function sentryDsn() {
 const private_keys =
   /token|password|secret|authorization|cookie|email|name|phone|address|nonce|code/i;
 
+// blanks out tokens, passwords, and emails before a report leaves the phone
 function scrubValue(value, depth) {
   if (depth > 6 || value === null || value === undefined) {
     return value;

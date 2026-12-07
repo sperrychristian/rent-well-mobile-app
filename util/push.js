@@ -45,6 +45,7 @@ export function pushUnavailableReason(options) {
   return null;
 }
 
+// true when this phone can get push notifications
 export function isPushSupported(options) {
   return pushUnavailableReason(options) === null;
 }
@@ -155,6 +156,7 @@ export async function unregisterThisPhone() {
   }
 }
 
+// the push token this phone registered, or null
 export function registeredToken() {
   return registered_token;
 }
@@ -182,6 +184,7 @@ export function pushDataOf(notification_or_response) {
   return content && content.data ? content.data : null;
 }
 
+// the id of a push, from the notification or the tap on it
 export function pushIdOf(notification_or_response) {
   const notification =
     notification_or_response && notification_or_response.notification

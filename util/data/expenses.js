@@ -2,6 +2,7 @@
 // these hand back the server's camelCase Expense, features/expenses/utils/expenseApi.js maps it
 import { api } from '../api';
 
+// the path for one expense
 const path_for = (expense_id) => '/expenses/' + encodeURIComponent(expense_id);
 
 // one page, filters is { propertyId, category, from, to, limit, cursor } and empty ones are skipped
@@ -15,11 +16,13 @@ export async function getExpenses(filters) {
   };
 }
 
+// creates an expense and hands back the server's copy
 export async function createExpense(body) {
   const data = await api.post('/expenses', body);
   return data.expense;
 }
 
+// edits an expense and hands back the server's copy
 export async function updateExpense(expense_id, body) {
   const data = await api.patch(path_for(expense_id), body);
   return data.expense;

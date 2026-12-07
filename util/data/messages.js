@@ -3,8 +3,10 @@
 // the user id arguments are left over from the Firebase version, the server knows who I am from the token
 import { api } from '../api';
 
+// the path for one conversation
 const path_for = (conversation_id) => '/conversations/' + encodeURIComponent(conversation_id);
 
+// every conversation this account is in
 export async function getConversations() {
   const data = await api.get('/conversations');
   return data.conversations || [];
@@ -29,6 +31,7 @@ export async function sendMessage(conversation_id, sender_id, body, metadata, at
   return data.message;
 }
 
+// marks a conversation read up to now
 export async function markConversationRead(conversation_id) {
   return api.post(path_for(conversation_id) + '/read');
 }

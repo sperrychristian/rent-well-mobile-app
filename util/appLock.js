@@ -32,10 +32,12 @@ let holding = false;
 // the one place a push tap wanted to go, the newest tap wins
 let held = null;
 
+// holds navigation while the lock screen is up
 export function setNavigationHold(value) {
   holding = !!value;
 }
 
+// true while navigation is held for the lock
 export function navigationHeld() {
   return holding;
 }

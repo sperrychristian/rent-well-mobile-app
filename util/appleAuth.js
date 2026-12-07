@@ -18,6 +18,7 @@ export function makeRawNonce() {
     .join('');
 }
 
+// the SHA-256 of the nonce, which is what Apple puts in its token
 export async function hashNonce(raw_nonce) {
   return Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, raw_nonce, {
     encoding: Crypto.CryptoEncoding.HEX,
@@ -37,6 +38,7 @@ export async function isAppleAvailable(options) {
   }
 }
 
+// the error for when they close the Apple sheet
 function cancelledError() {
   const error = new Error('Cancelled');
   error.code = apple_cancelled;
@@ -98,6 +100,7 @@ export async function isAppleCredentialRevoked(apple_user) {
   }
 }
 
+// true when the error just means they closed the Apple sheet
 export function isAppleCancel(error) {
   return !!error && error.code === apple_cancelled;
 }
@@ -107,6 +110,7 @@ export function isAppleRelayEmail(email) {
   return typeof email === 'string' && /@privaterelay\.appleid\.com$/i.test(email.trim());
 }
 
+// shows "Hidden by Apple" in place of a private relay address
 export function displayEmail(email) {
   return isAppleRelayEmail(email) ? 'Hidden by Apple' : email || '';
 }

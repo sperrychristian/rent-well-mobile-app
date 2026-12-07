@@ -2,11 +2,13 @@
 // (the stores are reloaded by PushManager, this is for the few screens that load their own, like Get paid)
 const listeners = new Set();
 
+// lets a screen listen for pushes that arrive while the app is open
 export function onPushReceived(listener) {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
 
+// tells every listener about a push, one broken listener can't stop the rest
 export function emitPushReceived(data) {
   listeners.forEach((listener) => {
     try {

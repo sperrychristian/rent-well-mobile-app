@@ -16,6 +16,7 @@ export function fromApiIdentities(data) {
   };
 }
 
+// which sign-in methods are linked to this account
 export async function getIdentities() {
   return fromApiIdentities(await api.get('/me/identities'));
 }

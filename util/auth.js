@@ -200,6 +200,7 @@ function socialResult(data) {
   return { session: sessionFrom(data) };
 }
 
+// trades a Google id token for a Rent Well session
 export async function googleSignIn(id_token) {
   return socialResult(await authenticate('google', { idToken: id_token }));
 }

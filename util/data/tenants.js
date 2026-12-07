@@ -3,6 +3,7 @@
 // (fromApiTenant, fromApiProperty, fromApiTenancy), and the server runs every rule (TENANCY_EXISTS and the rest)
 import { api } from '../api';
 
+// a base path with an encoded id on the end
 const id_path = (base, id) => base + '/' + encodeURIComponent(id);
 
 // ----- properties -----
@@ -58,6 +59,7 @@ export async function revokeInvite(invite_id) {
   return data.invite;
 }
 
+// sends the invite again with a new code, the old one is revoked
 export async function resendInvite(invite_id) {
   const data = await api.post(id_path('/invites', invite_id) + '/resend');
   return { invite: data.invite, revoked_invite: data.revokedInvite };

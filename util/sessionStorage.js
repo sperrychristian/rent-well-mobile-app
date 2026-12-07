@@ -10,6 +10,7 @@ import { auth_session_key } from './storageKeys';
 // asked once per launch, the answer can't change while the app runs
 let secure_check = null;
 
+// true when SecureStore works here, it doesn't on web or in tests
 async function canUseSecureStore() {
   if (Platform.OS === 'web') {
     return false;

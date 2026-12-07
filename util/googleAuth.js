@@ -9,6 +9,7 @@ export const google_cancelled = 'GOOGLE_CANCELLED';
 let library = null;
 let configured = false;
 
+// the Google client ids from .env
 export function googleClientIds() {
   return {
     web: (process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '').trim(),
@@ -22,6 +23,7 @@ export function setGoogleLibrary(fake) {
   configured = false;
 }
 
+// loads the Google sign in package only when it's needed, since Expo Go doesn't have it
 function loadLibrary() {
   if (library) {
     return library;
@@ -34,6 +36,7 @@ function loadLibrary() {
   return library;
 }
 
+// true when running in Expo Go
 function isExpoGo() {
   return !!Constants && Constants.executionEnvironment === 'storeClient';
 }
@@ -51,6 +54,7 @@ export function isGoogleAvailable(options) {
   return !!loadLibrary();
 }
 
+// sets up Google sign in the first time it's used
 function configureOnce() {
   if (configured) {
     return;
@@ -60,6 +64,7 @@ function configureOnce() {
   configured = true;
 }
 
+// a plain message for Google's error codes
 function friendlyError(code) {
   const error = new Error(
     code === 'PLAY_SERVICES_NOT_AVAILABLE'
@@ -127,6 +132,7 @@ export async function signOutOfGoogle() {
   }
 }
 
+// true when the error just means they closed the Google sheet
 export function isGoogleCancel(error) {
   return !!error && error.code === google_cancelled;
 }

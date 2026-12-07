@@ -5,7 +5,9 @@
 // works out a real balance, and rent and late fees are billed by the server's ledger job, not the phone)
 import { api } from '../api';
 
+// the path for one tenancy
 const tenancy_path = (tenancy_id) => '/tenancies/' + encodeURIComponent(tenancy_id);
+// the path for one payment
 const payment_path = (payment_id) => '/payments/' + encodeURIComponent(payment_id);
 
 // owner: one tenancy's whole ledger
@@ -38,6 +40,7 @@ export async function addCharge(tenancy_id, charge) {
   return data.charge;
 }
 
+// voids a charge with the reason
 export async function voidCharge(charge_id, reason) {
   const data = await api.post('/charges/' + encodeURIComponent(charge_id) + '/void', {
     reason: reason,
@@ -63,16 +66,19 @@ export function getPayment(payment_id) {
   return api.get(payment_path(payment_id));
 }
 
+// the landlord confirms a tenant's claim
 export async function confirmPayment(payment_id) {
   const data = await api.post(payment_path(payment_id) + '/confirm');
   return data.payment;
 }
 
+// the landlord rejects a tenant's claim with the reason
 export async function rejectPayment(payment_id, reason) {
   const data = await api.post(payment_path(payment_id) + '/reject', { reason: reason });
   return data.payment;
 }
 
+// voids a payment with the reason
 export async function voidPayment(payment_id, reason) {
   const data = await api.post(payment_path(payment_id) + '/void', { reason: reason });
   return data.payment;

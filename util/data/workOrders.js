@@ -4,6 +4,7 @@
 import { api } from '../api';
 import { ApiError } from '../apiHelpers';
 
+// the path for one work order
 const path_for = (work_order_id) => '/work-orders/' + encodeURIComponent(work_order_id);
 
 // one page, newest first, filters is { status, property_id, cursor, limit }
@@ -37,6 +38,7 @@ export async function getAllWorkOrders(filters) {
   return all;
 }
 
+// one work order from the server
 export async function getWorkOrder(work_order_id) {
   const data = await api.get(path_for(work_order_id));
   return data.workOrder;
@@ -101,10 +103,12 @@ export function updateWorkOrderStatus(work_order_id, status) {
   return patchWorkOrder(work_order_id, { status: status });
 }
 
+// changes a work order's priority
 export function updateWorkOrderPriority(work_order_id, priority) {
   return patchWorkOrder(work_order_id, { priority: priority });
 }
 
+// saves the landlord's notes on a work order
 export function updateWorkOrderNotes(work_order_id, notes) {
   return patchWorkOrder(work_order_id, { ownerNotes: notes });
 }

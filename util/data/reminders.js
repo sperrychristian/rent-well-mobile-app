@@ -3,6 +3,7 @@
 // thread and pushes the tenant, so the phone just previews, edits, and sends
 import { api } from '../api';
 
+// the reminders path for one tenancy
 const reminders_path = (tenancy_id) =>
   '/tenancies/' + encodeURIComponent(tenancy_id) + '/reminders';
 

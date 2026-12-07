@@ -2,6 +2,7 @@
 // the server works out the lease status and keeps the timeline, features/leases/utils/leaseHelpers.js maps them
 import { api } from '../api';
 
+// the lease path for one tenancy
 const lease_path = (tenancy_id) => '/tenancies/' + encodeURIComponent(tenancy_id) + '/lease';
 
 // the lease block plus its timeline, oldest event first

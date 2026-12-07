@@ -1,6 +1,7 @@
 // profit and the Schedule E tax summary on rent-well-api (API.md, Reports), owner only
 import { api } from '../api';
 
+// the server's profit report for a year, for every property or just one
 export async function getProfitReport(year, property_id) {
   const data = await api.get('/reports/profit', {
     query: { year: year, propertyId: property_id },

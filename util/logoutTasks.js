@@ -15,6 +15,7 @@ export function addLogoutTask(name, task) {
   };
 }
 
+// gives a log out task a few seconds, then moves on without it
 function withTimeout(promise) {
   let timer = null;
   const limit = new Promise((resolve) => {
@@ -23,6 +24,7 @@ function withTimeout(promise) {
   return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
 }
 
+// runs every log out task at once, a failing one never stops the log out
 export async function runLogoutTasks() {
   const running = Array.from(tasks.entries()).map(async ([name, task]) => {
     try {

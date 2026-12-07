@@ -17,10 +17,12 @@ export function setAuthToken(token, expires_at) {
   current = { token: token || null, expires_at: Number(expires_at) || 0 };
 }
 
+// forgets the token on log out
 export function clearAuthToken() {
   current = { token: null, expires_at: 0 };
 }
 
+// the token every request sends right now
 export function currentAuthToken() {
   return current.token;
 }
@@ -31,6 +33,7 @@ export function setTokenRefresher(refresh) {
   refresher = refresh || null;
 }
 
+// true when the token is missing or close enough to expiring to refresh it first
 export function needsRefresh(expires_at, now) {
   return !expires_at || expires_at - (now === undefined ? Date.now() : now) <= refresh_margin_ms;
 }
