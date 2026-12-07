@@ -67,16 +67,20 @@ function PushManager() {
 
   // the newest values for the listeners, which are set up once
   const latest = useRef({});
-  latest.current = {
-    status: auth ? auth.status : 'restoring',
-    user: signed_in ? user : null,
-    demo_mode: demo_mode,
-    orders: orders,
-    messages: messages,
-    ledger: ledger,
-    tenants: tenants,
-    reloadUser: auth ? auth.reloadUser : null,
-  };
+  // I refresh it in an effect instead of during render (React doesn't allow writing a ref while rendering),
+  // and it's declared before the listener effects below, so it still runs first after every render
+  useEffect(() => {
+    latest.current = {
+      status: auth ? auth.status : 'restoring',
+      user: signed_in ? user : null,
+      demo_mode: demo_mode,
+      orders: orders,
+      messages: messages,
+      ledger: ledger,
+      tenants: tenants,
+      reloadUser: auth ? auth.reloadUser : null,
+    };
+  });
   // a tap is handled once, even when the cold start answer and the listener both pass it along
   const handled = useRef(new Set());
 

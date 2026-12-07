@@ -417,7 +417,8 @@ describe('headerTitle', () => {
 
 describe('the diagram is up to date with the map', () => {
   // if the map changes without running npm run diagram, these fail
-  const folder = path.join(root, 'assignment', 'navigation');
+  // milestone 3: the diagram lives in docs/navigation now
+  const folder = path.join(root, 'docs', 'navigation');
   const svg = fs.readFileSync(path.join(folder, 'navigation-diagram.svg'), 'utf8');
   const mermaid = fs.readFileSync(path.join(folder, 'navigation.mmd'), 'utf8');
   const unescape = (text) => text.replace(/&amp;/g, '&');

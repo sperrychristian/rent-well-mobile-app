@@ -82,7 +82,7 @@ App.js          fonts, the providers, and every screen registered on its navigat
 components/     shared UI (ui/ is the design system, forms/ the form inputs, Auth/ the auth screens' parts)
 constants/      theme.js (colors, type, spacing) and config.js (reads the .env values)
 data/           older seed and option lists for work orders, expenses, and documents
-docs/           progress log, decisions, manual steps, release notes, design guide, assignment write-ups
+docs/           progress log, decisions, manual steps, release notes, design guide, the navigation diagram
 features/       one folder per feature (screens/, components/, utils/, data/ inside each)
 navigation/     navigationMap.js (every screen, its params and edges), header options, the hub router
 screens/        index.js re-exports every screen
@@ -90,7 +90,6 @@ scripts/        drawing the icons and diagrams, and testing/fakeApi.js (the in-m
 store/          the React Context providers (auth, work orders, tenants, ledger, messages, and more)
 util/           the API client, the data modules in util/data/, uploads, sockets, push, helpers
 assets/         icons, splash, and images
-assignment/     the course assignment screenshots and the navigation diagram
 ```
 
 ## Setup and run
@@ -236,7 +235,7 @@ npm run format:check   # Prettier
 
 **How to run:** `npm install`, then `npx expo start -c`, and open it in Expo Go or a simulator (the drawer uses `react-native-gesture-handler` and Reanimated, which Expo Go already includes). With no backend running, tap **Try the Demo**, then **Demo as Landlord** or **Demo as Tenant**. The tab bar is at the bottom, the menu button (top left) opens the drawer, and every detail screen has a back arrow.
 
-**The structure:** a root native stack holds the signed-out screens, `Main` (a drawer), and every detail screen. The drawer's first screen is a bottom tab bar. `ASSIGNMENT_STRUCTURE.md` explains why in a few sentences.
+**The structure:** a root native stack holds the signed-out screens, `Main` (a drawer), and every detail screen. The drawer's first screen is a bottom tab bar.
 
 | Role | Tabs | Drawer |
 | --- | --- | --- |
@@ -244,12 +243,12 @@ npm run format:check   # Prettier
 | Tenant | My Home, Payments, Repairs, Messages | Past Requests, Calendar, Settings |
 
 **The diagram** (one page with a swimlane per role, drawn from `navigation/navigationMap.js` with `npm run diagram`):
-- image: [assignment/navigation/navigation-diagram.png](assignment/navigation/navigation-diagram.png)
-- PDF: [assignment/navigation/navigation-diagram.pdf](assignment/navigation/navigation-diagram.pdf)
+- image: [docs/navigation/navigation-diagram.png](docs/navigation/navigation-diagram.png)
+- PDF: [docs/navigation/navigation-diagram.pdf](docs/navigation/navigation-diagram.pdf)
 - The tab bar and the drawer are drawn as labeled groups, and every arrow into a detail screen is labeled with the id it passes.
-- `ASSIGNMENT_NAV.md` has the full write-up (every screen, where it lives, header buttons, back behavior).
+- `docs/sperry_project_guide.md` has the full navigation guide (every screen, its params, and how to reach it).
 
-![Navigation diagram](assignment/navigation/navigation-diagram.png)
+![Navigation diagram](docs/navigation/navigation-diagram.png)
 
 **Code:**
 - `App.js` registers every screen on its navigator: `Stack.Screen`, `Drawer.Screen`, or `Tab.Screen`. The header titles and the shared styles for the stack, the tab bar, and the drawer are in `navigation/screenOptions.js`.
@@ -301,7 +300,7 @@ npm run format:check   # Prettier
 
 One validated form adds and edits a work order, built like the lecture's ManageExpense: `components/forms/Input.js`, `features/workOrders/components/WorkOrderForm.js`, and `features/workOrders/screens/NewWorkOrderScreen.js`, with the rules in `features/workOrders/utils/workOrderValidation.js`.
 
-- What it collects and the rules: [ASSIGNMENT_FORM.md](ASSIGNMENT_FORM.md)
+- The rules and their limits are in `workOrderValidation.js`, one rule per field.
 - To try it: in the demo, open Work Orders and tap the add button (landlord), or Report an Issue (tenant). The pencil on a work order opens the same form to edit it.
 - The tests: `features/workOrders/utils/workOrderValidation.test.js`, `features/workOrders/components/WorkOrderForm.test.js`, `features/workOrders/screens/NewWorkOrderScreen.test.js`, and `navigation/workOrderForm.test.js`
 
@@ -309,7 +308,6 @@ One validated form adds and edits a work order, built like the lecture's ManageE
 
 Work orders are the shared state. One `WorkOrdersProvider` (React Context, `store/WorkOrdersContext.js`) wraps the whole navigator in `App.js`, and every screen reads it with `useWorkOrders()`, so a status change on Work Order Detail shows at once on the Work Orders list, the Home subtitle, the tab badge, a tenant's profile, and the tenant's own Repairs list.
 
-- The short explanation: [ASSIGNMENT_STATE.md](ASSIGNMENT_STATE.md)
 - Which screens change it and which show it: [docs/shared-state.md](docs/shared-state.md)
 - The tests that prove it: `navigation/sharedState.test.js` (the real navigators), `store/apiProviders.test.js` and `navigation/apiFlows.test.js` (real mode against the fake API)
 
@@ -317,7 +315,7 @@ Work orders are the shared state. One `WorkOrdersProvider` (React Context, `stor
 
 I audited the tenant "Report an Issue" screen (`features/workOrders/screens/NewWorkOrderScreen.js`, it was `screens/NewWorkOrderScreen.js` when I did the audit) on two device sizes and in two orientations, then fixed what broke.
 
-**Devices tested:** iPhone 18 Pro and iPad (iOS simulator), portrait and landscape on each.
+**Devices tested:** iPhone 18 Pro and iPad (iOS simulator), portrait and landscape on each. The before and after screenshots are on the `assignment-final` tag.
 
 1. **Safe area insets:** The app hid the navigation header then, so nothing kept the screen clear of the notch, status bar, or home indicator, and the title was pressed against the top. I used `useSafeAreaInsets` from `react-native-safe-area-context` and added each inset to the screen's normal padding. The top and bottom insets clear the status bar and home indicator, and the left and right insets keep content away from the notch in landscape.
 2. **Keyboard handling:** The form was a plain `View`, so the keyboard could cover the Details field and the Submit button with no way to scroll to them. I wrapped the form in a `KeyboardAvoidingView` with a `ScrollView` inside, so the screen makes room for the keyboard and every field can be reached. `keyboardShouldPersistTaps="handled"` lets a tap on a chip or button work on the first try while the keyboard is open.
@@ -325,15 +323,8 @@ I audited the tenant "Report an Issue" screen (`features/workOrders/screens/NewW
 4. **Platform.OS:** I used `Platform.OS` for the `KeyboardAvoidingView` behavior. iOS does not resize the app when the keyboard opens, so it needs `padding`, while Android already moves the content up on its own, so the behavior is left unset there (this follows the Expo keyboard handling guide).
 5. **Other changes:** Before these three fixes, I made two smaller changes: a first version of the top inset fix for the title, and a fix for the property chip row, which was stretching to fill the spare height and making the chips too tall (setting `flexGrow: 0` on it keeps it only as tall as the chips).
 
-| Condition | Before | After |
-| --- | --- | --- |
-| Phone portrait | ![](assignment/screenshots/before/phone-portrait.png) | ![](assignment/screenshots/after/phone-portrait.png) |
-| Phone landscape | ![](assignment/screenshots/before/phone-landscape.png) | ![](assignment/screenshots/after/phone-landscape.png) |
-| iPad portrait | ![](assignment/screenshots/before/ipad-portrait.png) | ![](assignment/screenshots/after/ipad-portrait.png) |
-| iPad landscape | ![](assignment/screenshots/before/ipad-landscape.png) | ![](assignment/screenshots/after/ipad-landscape.png) |
-
 ### Earlier backend: Firebase (milestone 2 and Assignment 12)
 
 Before the Express API, real mode used the Firebase Realtime Database over REST and Firebase Auth. That
-code lives only on the `milestone-2-firebase` and `assignment-12-auth` branches now. Write-ups:
-[ASSIGNMENT_AUTH.md](ASSIGNMENT_AUTH.md) and [docs/project_journal.md](docs/project_journal.md).
+code lives only on the `milestone-2-firebase` and `assignment-12-auth` branches now (with their
+write-ups). The journal is [docs/project_journal.md](docs/project_journal.md).

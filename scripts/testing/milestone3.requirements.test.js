@@ -10,7 +10,16 @@ const path = require('path');
 const { navigation_map } = require('../../navigation/navigationMap');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const SOURCE_DIRS = ['components', 'constants', 'data', 'features', 'navigation', 'screens', 'store', 'util'];
+const SOURCE_DIRS = [
+  'components',
+  'constants',
+  'data',
+  'features',
+  'navigation',
+  'screens',
+  'store',
+  'util',
+];
 
 // reads a file under the project root as text, or '' when it is missing
 function readText(relative_path) {
@@ -26,7 +35,11 @@ function listSourceFiles() {
       const relative = path.join(dir, entry.name);
       if (entry.isDirectory()) {
         if (entry.name !== 'node_modules') walk(relative);
-      } else if (/\.js$/.test(entry.name) && !/\.test\.js$/.test(entry.name) && !/Harness\.js$/.test(entry.name)) {
+      } else if (
+        /\.js$/.test(entry.name) &&
+        !/\.test\.js$/.test(entry.name) &&
+        !/Harness\.js$/.test(entry.name)
+      ) {
         found.push(relative);
       }
     }
@@ -54,9 +67,11 @@ function listDataOperations() {
 }
 
 describe('Part 1, requirement 1: at least six interlinked data-driven screens', () => {
-  const built_screens = Object.entries(navigation_map).filter(([, screen]) => screen.status === 'built');
+  const built_screens = Object.entries(navigation_map).filter(
+    ([, screen]) => screen.status === 'built',
+  );
   const data_driven = built_screens.filter(([, screen]) =>
-    /store\/|util\/data|util\/auth|useScreenData|Context/.test(readText(screen.file))
+    /store\/|util\/data|util\/auth|useScreenData|Context/.test(readText(screen.file)),
   );
 
   test('there are at least six built screens that read from or write to the backend through my own data code', () => {
@@ -64,12 +79,16 @@ describe('Part 1, requirement 1: at least six interlinked data-driven screens', 
   });
 
   test('no placeholder or stub screens are left', () => {
-    const stubs = Object.entries(navigation_map).filter(([, screen]) => screen.status === 'stub').map(([name]) => name);
+    const stubs = Object.entries(navigation_map)
+      .filter(([, screen]) => screen.status === 'stub')
+      .map(([name]) => name);
     expect(stubs).toEqual([]);
   });
 
   test('every screen file in the navigation map exists', () => {
-    const missing = Object.values(navigation_map).filter((screen) => !fs.existsSync(path.join(ROOT, screen.file)));
+    const missing = Object.values(navigation_map).filter(
+      (screen) => !fs.existsSync(path.join(ROOT, screen.file)),
+    );
     expect(missing.map((screen) => screen.file)).toEqual([]);
   });
 });
@@ -99,7 +118,9 @@ describe('Part 1, requirement 3: React Navigation with at least two navigator ty
   });
 
   test('screens pass parameters to each other', () => {
-    const edges_with_params = Object.values(navigation_map).flatMap((screen) => screen.edges || []).filter((edge) => edge.param);
+    const edges_with_params = Object.values(navigation_map)
+      .flatMap((screen) => screen.edges || [])
+      .filter((edge) => edge.param);
     expect(edges_with_params.length).toBeGreaterThan(0);
   });
 
@@ -114,7 +135,9 @@ describe('Part 1, requirement 4: authentication with secure token storage', () =
   test('there is a signup screen, a login screen, and screens only reachable once signed in', () => {
     expect(navigation_map.Login).toBeDefined();
     expect(navigation_map.RegisterOwner || navigation_map.RegisterTenant).toBeDefined();
-    const protected_screens = Object.values(navigation_map).filter((screen) => screen.role === 'owner' || screen.role === 'tenant');
+    const protected_screens = Object.values(navigation_map).filter(
+      (screen) => screen.role === 'owner' || screen.role === 'tenant',
+    );
     expect(protected_screens.length).toBeGreaterThan(0);
   });
 
@@ -125,13 +148,17 @@ describe('Part 1, requirement 4: authentication with secure token storage', () =
 
 describe('Part 1, requirements 5 and 6: app-wide state and persistence across restarts', () => {
   test('the app uses the Context API for shared state', () => {
-    const contexts = source_files.filter((file) => /^store\//.test(file) && /createContext/.test(source_text[file]));
+    const contexts = source_files.filter(
+      (file) => /^store\//.test(file) && /createContext/.test(source_text[file]),
+    );
     expect(contexts.length).toBeGreaterThanOrEqual(2);
     expect(/Provider/.test(source_text['App.js'])).toBe(true);
   });
 
   test('the signed-in session is restored when the app opens again', () => {
-    expect(/restore|loadSession|getSession|readSession/i.test(source_text['store/AuthContext.js'])).toBe(true);
+    expect(
+      /restore|loadSession|getSession|readSession/i.test(source_text['store/AuthContext.js']),
+    ).toBe(true);
   });
 });
 
@@ -146,7 +173,7 @@ describe('Part 1, requirement 7: at least two native device capabilities', () =>
     calendar: 'expo-calendar',
   };
   const used = Object.entries(capabilities).filter(([, pkg]) =>
-    source_files.some((file) => source_text[file].includes("'" + pkg + "'"))
+    source_files.some((file) => source_text[file].includes("'" + pkg + "'")),
   );
 
   test('at least two native capabilities are installed and used in the code', () => {
@@ -163,7 +190,8 @@ describe('Part 1, requirement 7: at least two native device capabilities', () =>
 
 describe('Part 1, requirement 8: at least one third-party API besides my own backend', () => {
   // hosts that are my own backend, the app stores, or payment and sign-in links, not a data API
-  const not_third_party = /localhost|127\.0\.0\.1|10\.0\.2\.2|192\.168\.|example\.com|expo\.dev|stripe\.com|apple\.com|google\.com|github\.com|w3\.org|reactnavigation\.org|reactnative\.dev|sentry\.io|schemas\./;
+  const not_third_party =
+    /localhost|127\.0\.0\.1|10\.0\.2\.2|192\.168\.|example\.com|expo\.dev|stripe\.com|apple\.com|google\.com|github\.com|w3\.org|reactnavigation\.org|reactnative\.dev|sentry\.io|schemas\./;
   const files_with_third_party = source_files.filter((file) => {
     const urls = source_text[file].match(/https?:\/\/[^\s'"`)]+/g) || [];
     return urls.some((url) => !not_third_party.test(url));
@@ -175,21 +203,37 @@ describe('Part 1, requirement 8: at least one third-party API besides my own bac
 
   test('a screen actually uses it', () => {
     const modules = files_with_third_party.map((file) => path.basename(file, '.js'));
-    const screens = source_files.filter((file) => /features\/.*\/(screens|components)\//.test(file));
-    const used_by_screen = screens.some((file) => modules.some((name) => new RegExp("from '[^']*" + name + "'").test(source_text[file])));
+    const screens = source_files.filter((file) =>
+      /features\/.*\/(screens|components)\//.test(file),
+    );
+    const used_by_screen = screens.some((file) =>
+      modules.some((name) => new RegExp("from '[^']*" + name + "'").test(source_text[file])),
+    );
     expect(used_by_screen).toBe(true);
   });
 });
 
 describe('Part 1, requirement 9: at least two libraries not covered in the course', () => {
   const candidates = [
-    'expo-haptics', 'expo-local-authentication', 'expo-calendar', 'expo-image-manipulator', 'expo-notifications',
-    'expo-sharing', 'expo-document-picker', '@react-native-community/datetimepicker', 'socket.io-client',
-    'react-native-svg', 'expo-clipboard', 'react-native-maps', '@react-native-community/netinfo',
+    'expo-haptics',
+    'expo-local-authentication',
+    'expo-calendar',
+    'expo-image-manipulator',
+    'expo-notifications',
+    'expo-sharing',
+    'expo-document-picker',
+    '@react-native-community/datetimepicker',
+    'socket.io-client',
+    'react-native-svg',
+    'expo-clipboard',
+    'react-native-maps',
+    '@react-native-community/netinfo',
   ];
   test('at least two such libraries are installed and imported in the code', () => {
-    const used = candidates.filter((pkg) =>
-      (package_json.dependencies || {})[pkg] && source_files.some((file) => source_text[file].includes("'" + pkg + "'"))
+    const used = candidates.filter(
+      (pkg) =>
+        (package_json.dependencies || {})[pkg] &&
+        source_files.some((file) => source_text[file].includes("'" + pkg + "'")),
     );
     expect(used.length).toBeGreaterThanOrEqual(2);
   });
@@ -202,8 +246,13 @@ describe('Part 1, requirement 10: validation, error handling, and loading states
   });
 
   test('screens show loading and error states for network work', () => {
-    const with_loading = source_files.filter((file) => /ActivityIndicator|isLoading|loading/.test(source_text[file]) && /features\//.test(file));
-    const with_error = source_files.filter((file) => /error/i.test(source_text[file]) && /features\//.test(file));
+    const with_loading = source_files.filter(
+      (file) =>
+        /ActivityIndicator|isLoading|loading/.test(source_text[file]) && /features\//.test(file),
+    );
+    const with_error = source_files.filter(
+      (file) => /error/i.test(source_text[file]) && /features\//.test(file),
+    );
     expect(with_loading.length).toBeGreaterThanOrEqual(5);
     expect(with_error.length).toBeGreaterThanOrEqual(5);
   });
@@ -216,7 +265,8 @@ describe('Part 1, requirement 11: adaptive interface, both orientations', () => 
   });
 
   test('layouts react to the window size and use safe areas, keyboard avoidance, and platform styling', () => {
-    const count = (pattern) => source_files.filter((file) => pattern.test(source_text[file])).length;
+    const count = (pattern) =>
+      source_files.filter((file) => pattern.test(source_text[file])).length;
     expect(count(/useWindowDimensions/)).toBeGreaterThanOrEqual(3);
     expect(count(/useSafeAreaInsets|SafeAreaView/)).toBeGreaterThanOrEqual(3);
     expect(count(/KeyboardAvoidingView/)).toBeGreaterThanOrEqual(3);
@@ -227,15 +277,29 @@ describe('Part 1, requirement 11: adaptive interface, both orientations', () => 
 describe('Part 1, notes: clean files and comments', () => {
   test('no leftover assignment files, build output, or stray screenshots at the project root', () => {
     const entries = fs.readdirSync(ROOT);
-    const extras = entries.filter((name) =>
-      /^(dist|assignment|assignments)$/.test(name) || /^ASSIGNMENT_.*\.md$/.test(name) || /\.(png|jpe?g)$/i.test(name) || /^Screenshot/.test(name)
+    const extras = entries.filter(
+      (name) =>
+        /^(dist|assignment|assignments)$/.test(name) ||
+        /^ASSIGNMENT_.*\.md$/.test(name) ||
+        /\.(png|jpe?g)$/i.test(name) ||
+        /^Screenshot/.test(name),
     );
     expect(extras).toEqual([]);
   });
 
   test('every dependency in package.json is actually used', () => {
-    const everything = Object.values(source_text).join('\n') + readText('app.json') + readText('app.config.js') + readText('jest.setup.js') + readText('index.js');
-    const unused = Object.keys(package_json.dependencies || {}).filter((pkg) => !everything.includes(pkg));
+    const everything =
+      Object.values(source_text).join('\n') +
+      readText('app.json') +
+      readText('app.config.js') +
+      readText('jest.setup.js') +
+      readText('index.js');
+    // react-native-screens is never imported by my code, but the native stack needs it as a peer dependency,
+    // so removing it would break navigation. It's the one package allowed here without an import
+    const needed_by_other_packages = ['react-native-screens'];
+    const unused = Object.keys(package_json.dependencies || {}).filter(
+      (pkg) => !everything.includes(pkg) && !needed_by_other_packages.includes(pkg),
+    );
     expect(unused).toEqual([]);
   });
 
@@ -244,7 +308,9 @@ describe('Part 1, notes: clean files and comments', () => {
     const all_text = Object.entries(source_text);
     const unused = component_files.filter((file) => {
       const base = path.basename(file, '.js');
-      return !all_text.some(([other, text]) => other !== file && new RegExp("['/]" + base + "['\"]").test(text));
+      return !all_text.some(
+        ([other, text]) => other !== file && new RegExp("['/]" + base + '[\'"]').test(text),
+      );
     });
     expect(unused).toEqual([]);
   });
@@ -265,7 +331,10 @@ describe('Part 1, notes: clean files and comments', () => {
       });
     }
     const covered = total === 0 ? 1 : (total - missing.length) / total;
-    if (covered < 0.9) console.log('functions with no comment above them (first 40):\n' + missing.slice(0, 40).join('\n'));
+    if (covered < 0.9)
+      console.log(
+        'functions with no comment above them (first 40):\n' + missing.slice(0, 40).join('\n'),
+      );
     expect(covered).toBeGreaterThanOrEqual(0.9);
   });
 });
@@ -277,11 +346,20 @@ describe('Part 2: build and distribution settings', () => {
   });
 
   test('the preview profile builds an Android APK', () => {
-    expect(eas_json.build && eas_json.build.preview && eas_json.build.preview.android && eas_json.build.preview.android.buildType).toBe('apk');
+    expect(
+      eas_json.build &&
+        eas_json.build.preview &&
+        eas_json.build.preview.android &&
+        eas_json.build.preview.android.buildType,
+    ).toBe('apk');
   });
 
   test('the preview build points at a real https backend, not a placeholder', () => {
-    const url = eas_json.build && eas_json.build.preview && eas_json.build.preview.env && eas_json.build.preview.env.EXPO_PUBLIC_API_BASE_URL;
+    const url =
+      eas_json.build &&
+      eas_json.build.preview &&
+      eas_json.build.preview.env &&
+      eas_json.build.preview.env.EXPO_PUBLIC_API_BASE_URL;
     expect(url).toMatch(/^https:\/\//);
     expect(url).not.toMatch(/REPLACE|example\.com/);
   });
@@ -293,7 +371,11 @@ describe('Part 2: build and distribution settings', () => {
 });
 
 describe('Part 3: the project guide', () => {
-  const guide_name = fs.existsSync(path.join(ROOT, 'docs')) ? fs.readdirSync(path.join(ROOT, 'docs')).find((name) => /_project_guide\.(md|pdf|docx)$/i.test(name)) : undefined;
+  const guide_name = fs.existsSync(path.join(ROOT, 'docs'))
+    ? fs
+        .readdirSync(path.join(ROOT, 'docs'))
+        .find((name) => /_project_guide\.(md|pdf|docx)$/i.test(name))
+    : undefined;
 
   test('docs/lastname_project_guide exists', () => {
     expect(guide_name).toBeTruthy();
@@ -301,7 +383,14 @@ describe('Part 3: the project guide', () => {
 
   test('the guide has every required section and sample accounts for each role', () => {
     const text = guide_name && /\.md$/i.test(guide_name) ? readText('docs/' + guide_name) : '';
-    for (const heading of ['App Access', 'Application Summary', 'Navigation Guide', 'Data Operations', 'User Credentials and Roles', 'Project Requirements']) {
+    for (const heading of [
+      'App Access',
+      'Application Summary',
+      'Navigation Guide',
+      'Data Operations',
+      'User Credentials and Roles',
+      'Project Requirements',
+    ]) {
       expect(text).toContain(heading);
     }
     expect((text.match(/Sample User Account/g) || []).length).toBeGreaterThanOrEqual(2);

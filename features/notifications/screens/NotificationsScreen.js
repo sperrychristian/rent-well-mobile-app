@@ -42,27 +42,42 @@ function NotificationsScreen() {
   const [saving, setSaving] = useState('');
   const [testing, setTesting] = useState(false);
 
-  async function loadPermission() {
-    setPermission(await permissionState({ is_demo: !real }));
+  // the state is set in the .then callback, so the effect below never sets state while it runs (the React
+  // Compiler lint rule), and it behaves the same as awaiting it
+  function loadPermission() {
+    return permissionState({ is_demo: !real }).then(setPermission);
   }
 
+  // the fetch on its own, with no spinner first, so the first load can run from the effect (status already
+  // starts at 'loading' in real mode). The state is set in callbacks, same reason as loadPermission
+  function fetchPreferences() {
+    if (!real) {
+      return Promise.resolve();
+    }
+    return getNotificationPreferences().then(
+      (loaded) => {
+        setPreferences(loaded);
+        setStatus('ready');
+      },
+      (error) => {
+        setErrorMessage(error.message);
+        setStatus('error');
+      },
+    );
+  }
+
+  // Try Again: show the spinner, then fetch
   async function loadPreferences() {
     if (!real) {
       return;
     }
     setStatus('loading');
-    try {
-      setPreferences(await getNotificationPreferences());
-      setStatus('ready');
-    } catch (error) {
-      setErrorMessage(error.message);
-      setStatus('error');
-    }
+    await fetchPreferences();
   }
 
   useEffect(() => {
     loadPermission();
-    loadPreferences();
+    fetchPreferences();
     // coming back from iOS Settings shows the new permission right away
     const subscription = AppState.addEventListener('change', (next) => {
       if (next === 'active') {

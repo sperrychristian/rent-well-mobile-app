@@ -16,7 +16,8 @@ import { COLORS } from '../constants/theme.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
-const out_folder = path.join(root, 'assignment', 'navigation');
+// milestone 3: the diagram moved to docs/navigation when the assignment folder was cleaned out
+const out_folder = path.join(root, 'docs', 'navigation');
 
 // tabloid landscape is 17 by 11 inches, so the drawing keeps that shape
 const page_width = 3400;
@@ -824,6 +825,6 @@ if (chrome) {
 } else {
   console.log(
     'Chrome was not found, so only the svg was made. Fallback: npx @mermaid-js/mermaid-cli -i ' +
-      'assignment/navigation/navigation.mmd -o assignment/navigation/navigation-diagram.pdf',
+      'docs/navigation/navigation.mmd -o docs/navigation/navigation-diagram.pdf',
   );
 }

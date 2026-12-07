@@ -6,8 +6,8 @@
 
 A `*` after a name means the screen is fully implemented: the layout is complete, and it reads or writes
 the Firebase Realtime Database with loading and error handling. The full coverage matrix (what each
-screen reads, writes, and shows while loading, on an error, and when empty) is in
-[progress-log-milestone2.md](progress-log-milestone2.md#screen-coverage-matrix). 32 of the 35
+screen reads, writes, and shows while loading, on an error, and when empty) is
+`navigation/screenCoverage.js`. 32 of the 35
 screens are fully implemented.
 
 **Signed out**
@@ -79,8 +79,8 @@ screens are fully implemented.
 The navigators are built in `App.js` from one map of every screen (`navigation/navigationMap.js`), and
 every header uses the shared options in `navigation/screenOptions.js`. Only ids travel between screens
 as route parameters (for example `workOrderId`, `tenancyId`, `conversationId`). The diagram is
-[assignment/navigation/navigation-diagram.png](../assignment/navigation/navigation-diagram.png) (also
-as a [PDF](../assignment/navigation/navigation-diagram.pdf)).
+[docs/navigation/navigation-diagram.png](navigation/navigation-diagram.png) (also
+as a [PDF](navigation/navigation-diagram.pdf)).
 
 - **Root stack** (native stack)
   - Signed out: Welcome to Rent Well, Pick a Demo Role, Log In to Rent Well, Landlord Sign Up, Tenant
@@ -143,7 +143,7 @@ the tab it came from.
 - **The token.** It lives in `AuthContext`, is saved with SecureStore, goes on every database request as `?auth=`, and is refreshed when it's within 5 minutes of running out. A refresh that's turned down sends you to Log In.
 - **Rules.** `database.rules.json` now asks for a signed-in user (`auth != null`) with no end date. Per-user rules are still the next step, since the data would need regrouping by owner for the rules to check it.
 - **Signed out sees five screens.** Welcome, the demo chooser, Log In, and the two sign up screens are the only ones registered until someone logs in or starts the demo.
-- Log: [progress-log-auth.md](progress-log-auth.md). Write-up: [ASSIGNMENT_AUTH.md](../ASSIGNMENT_AUTH.md).
+- The detailed log and write-up live on the `assignment-12-auth` branch.
 
 ## 2026-12-02: back to my Express API, with social sign in, payments, and push
 

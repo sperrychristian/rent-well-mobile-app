@@ -1,6 +1,7 @@
 // the one place that says which screens exist and how you get between them
 // App.js reads the header titles from here, the tests check it against App.js and the code,
 // and the diagram in assignment/navigation is drawn from it, so none of them can drift apart
+// milestone 3: that diagram is in docs/navigation now
 
 // where the app opens, App.js picks one of these from the saved session and the mode
 export const initial_routes = {
@@ -310,7 +311,7 @@ export const navigation_map = {
     reachable_in: ['owner', 'demo_owner'],
     feature: 'tenants',
     file: 'features/tenants/screens/PropertyDetailScreen.js',
-    status: 'stub',
+    status: 'built',
     params: ['propertyId'],
     edges: [
       { to: 'Tenants', param: 'propertyId', via: 'button', label: 'Tenants here' },
@@ -639,7 +640,7 @@ export const navigation_map = {
     reachable_in: ['owner', 'tenant', 'demo_owner', 'demo_tenant'],
     feature: 'settings',
     file: 'features/settings/screens/SettingsScreen.js',
-    status: 'stub',
+    status: 'built',
     params: [],
     edges: [
       { to: 'Mileage', param: null, via: 'button', label: 'Mileage rate', roles: ['owner'] },
