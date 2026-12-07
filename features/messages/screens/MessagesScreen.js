@@ -14,6 +14,7 @@ import SkeletonList from '../../../components/ui/Skeleton';
 import { themedStyles } from '../../../util/themedStyles';
 import { useRefreshOnFocus } from '../../../navigation/useRefreshOnFocus';
 
+// the inbox: one row per conversation with the last message and the unread count
 function MessagesScreen(props) {
   // Firebase has no live updates, so this screen reloads quietly when it comes back into view
   useRefreshOnFocus(props.navigation, ['messages']);
@@ -41,6 +42,7 @@ function MessagesScreen(props) {
     }
   }, [tenant_conversation, props.navigation]);
 
+  // opens one conversation by its id
   function openThread(conversation_id) {
     props.navigation.navigate('MessageThread', { conversationId: conversation_id });
   }

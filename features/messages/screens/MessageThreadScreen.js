@@ -36,6 +36,7 @@ import ScreenState from '../../../components/ui/ScreenState';
 const max_photo_bytes = 10485760;
 const max_body_length = 2000;
 
+// one conversation: the messages, Seen, a photo or text to send, and the 8 second check when the socket is down
 function MessageThreadScreen(props) {
   const insets = useSafeAreaInsets();
   // the header sits above this screen now, so the keyboard lift has to count its height too
@@ -168,6 +169,7 @@ function MessageThreadScreen(props) {
     setLoadingOlder(false);
   }
 
+  // holds the picked photo for the next send, the server takes up to 10 MB
   function keepPhoto(asset) {
     if (asset.fileSize && asset.fileSize > max_photo_bytes) {
       Alert.alert('Photo too large', 'Pick a photo under 10 MB.');
@@ -176,6 +178,7 @@ function MessageThreadScreen(props) {
     setPhoto({ uri: asset.uri, mime_type: asset.mimeType || 'image/jpeg' });
   }
 
+  // takes a new photo for the message, after asking for the camera
   async function takePhoto() {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
@@ -188,6 +191,7 @@ function MessageThreadScreen(props) {
     }
   }
 
+  // picks a photo from the library for the message
   async function choosePhoto() {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
@@ -198,6 +202,7 @@ function MessageThreadScreen(props) {
     }
   }
 
+  // asks camera or library first, so one button covers both
   function pickPhoto() {
     Alert.alert('Add a photo', null, [
       { text: 'Camera', onPress: takePhoto },
@@ -206,6 +211,7 @@ function MessageThreadScreen(props) {
     ]);
   }
 
+  // sends the text and the photo, and keeps the draft if it fails so nothing typed is lost
   async function handleSend() {
     const body = messageBodyToSend(draft, !!photo);
     if (body === '' || sending) {

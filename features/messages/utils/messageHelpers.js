@@ -72,6 +72,7 @@ export function applyRead(conversations, read_event, my_user_id) {
   });
 }
 
+// every unread message across all conversations, for the tab badge
 export function totalUnread(conversations) {
   return conversations.reduce((sum, conversation) => sum + (conversation.unreadCount || 0), 0);
 }
@@ -88,6 +89,7 @@ export function lastSeenMessageId(messages, my_user_id, other_last_read_at) {
   return seen ? seen.id : null;
 }
 
+// pads a number to two digits, like 7 to "07"
 function twoDigits(number) {
   return String(number).padStart(2, '0');
 }
@@ -143,6 +145,7 @@ export function dayDividerLabel(messages, index, now) {
 // more than 5 minutes later, or on another day)
 const time_group_ms = 5 * 60000;
 
+// a time shows under a message unless the next one is from the same person a few minutes later
 export function showsTime(messages, index) {
   const message = messages[index];
   const newer = messages[index - 1];
@@ -160,6 +163,7 @@ export function showsTime(messages, index) {
 // an attachment still needs text since the server rejects an empty body, so a photo on its own gets this
 export const photo_only_body = 'Photo';
 
+// the text to send, trimmed, with a placeholder when it's only a photo since the server needs a body
 export function messageBodyToSend(text, has_photo) {
   const trimmed = text.trim();
   if (trimmed === '' && has_photo) {

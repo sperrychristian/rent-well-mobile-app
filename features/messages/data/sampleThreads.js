@@ -6,10 +6,12 @@ export const demo_user_id = 'demo-owner';
 // the landlord the demo tenant talks to, it's the same account as demo_user_id seen from the other side
 export const demo_landlord = { id: demo_user_id, name: 'Taylor Brooks', role: 'owner' };
 
+// a time some minutes before now, so the sample chats always look recent
 function minutesAgo(now, minutes) {
   return new Date(now.getTime() - minutes * 60000).toISOString();
 }
 
+// one sample message in the server's own shape
 function makeMessage(conversation_id, number, sender_id, body, created_at) {
   return {
     id: conversation_id + '-m' + number,
