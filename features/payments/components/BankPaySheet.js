@@ -28,6 +28,7 @@ function BankPaySheet(props) {
   const [busy, setBusy] = useState(false);
   const [idempotency_key] = useState(() => makeIdempotencyKey());
 
+  // checks the amount, starts the bank payment with this sheet's one idempotency key, and opens Stripe Checkout
   async function submit() {
     if (busy) {
       return;

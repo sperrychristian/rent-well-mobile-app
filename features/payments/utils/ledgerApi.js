@@ -4,10 +4,12 @@
 // that math in `server` (the same shape deriveLedger gives back) and the app never recomputes it
 import { rowStatusFor } from './ledgerMath';
 
+// money from the server must be whole cents, anything else becomes 0 instead of breaking the math
 function cents(value) {
   return Number.isSafeInteger(value) ? value : 0;
 }
 
+// the YYYY-MM-DD part of a date or timestamp from the server
 function dateOnly(value) {
   return typeof value === 'string' ? value.slice(0, 10) : '';
 }

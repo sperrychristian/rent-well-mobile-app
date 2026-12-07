@@ -33,6 +33,7 @@ import { themedStyles } from '../../../util/themedStyles';
 // the order rows sort in, what needs the landlord first
 const row_order = { overdue: 0, pending: 1, due: 2, credit: 3, paid: 4 };
 
+// "12 Maple St, Unit 2", or just the property when there's no unit
 function placeOf(ledger) {
   return ledger.unit_label ? ledger.property_name + ', ' + ledger.unit_label : ledger.property_name;
 }
@@ -126,10 +127,12 @@ function OwnerPaymentsView(props) {
   }, [ledgers, this_month]);
   const last_month = shiftMonth(this_month, 1);
 
+  // opens one tenancy's Rent Ledger by its id
   function openLedger(tenancy_id) {
     props.navigation.navigate('TenantLedger', { tenancyId: tenancy_id });
   }
 
+  // opens one Payment Record by its id
   function openPayment(payment_id) {
     props.navigation.navigate('PaymentDetail', { paymentId: payment_id });
   }

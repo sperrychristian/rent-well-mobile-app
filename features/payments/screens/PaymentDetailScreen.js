@@ -106,6 +106,7 @@ function PaymentDetailScreen(props) {
     : ledger.property_name;
   const timeline = timelineFor(payment);
 
+  // shares a plain text receipt for this payment
   async function share() {
     setSharing(true);
     try {

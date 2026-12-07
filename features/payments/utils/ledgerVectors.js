@@ -10,6 +10,7 @@ const schedule = {
   start_date: '2026-08-01',
 };
 
+// a $1,200 rent charge on the first of a month, for the hand-worked cases
 function rent(month) {
   return {
     id: 'rent-t1-' + month,
@@ -23,6 +24,7 @@ function rent(month) {
   };
 }
 
+// a confirmed bank payment, for the hand-worked cases
 function payment(id, amount_cents, paid_on, extra) {
   return {
     id: id,

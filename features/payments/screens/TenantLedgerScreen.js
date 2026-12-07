@@ -34,6 +34,7 @@ import { useRefreshOnFocus } from '../../../navigation/useRefreshOnFocus';
 import { withDataScreen } from '../../../components/ui/DataScreen';
 import { useFitFontSize, hero_steps } from '../../../util/fitFontSize';
 
+// "12 Maple St, Unit 2", or just the property when there's no unit
 function placeOf(ledger) {
   return ledger.unit_label ? ledger.property_name + ', ' + ledger.unit_label : ledger.property_name;
 }
@@ -86,6 +87,7 @@ function TenantLedgerScreen(props) {
     1.2,
   );
 
+  // opens one of the ledger's forms fresh, only one can be open at a time
   function openForm(name) {
     setFormKey((current) => current + 1);
     setOpenForm(name);
@@ -183,6 +185,7 @@ function TenantLedgerScreen(props) {
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 8);
 
+  // records a payment or refund and says how much went in
   async function savePayment(value, receipt) {
     const payment = await ledger_store.recordPayment(tenancy_id, value, receipt);
     setOpenForm(null);
@@ -195,12 +198,14 @@ function TenantLedgerScreen(props) {
     return payment;
   }
 
+  // adds a one-off charge to this ledger
   async function saveCharge(value) {
     await ledger_store.addCharge(tenancy_id, value);
     setOpenForm(null);
     toast.show('Charge added');
   }
 
+  // saves the rent schedule, which bills the next rent on its own
   async function saveSchedule(value) {
     await ledger_store.setRentSchedule(tenancy_id, value);
     setOpenForm(null);

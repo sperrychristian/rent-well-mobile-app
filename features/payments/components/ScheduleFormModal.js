@@ -31,6 +31,7 @@ function ScheduleFormModal(props) {
   const grace_ref = useRef(null);
   const fee_ref = useRef(null);
 
+  // checks the rent, due day, grace days, and late fee, then saves the schedule
   async function submit() {
     const checked = validateSchedule(
       {

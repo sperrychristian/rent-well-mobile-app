@@ -10,6 +10,7 @@ function demoError(status, code) {
   return parseApiError(status, { error: { code: code, message: code } });
 }
 
+// the ledger for a tenancy, or the server's NOT_FOUND
 function findLedger(ledgers, tenancy_id) {
   const ledger = ledgers.find((item) => item.tenancy_id === tenancy_id);
   if (!ledger) {
@@ -18,6 +19,7 @@ function findLedger(ledgers, tenancy_id) {
   return ledger;
 }
 
+// the ledger that holds this payment, or the server's NOT_FOUND
 function findPaymentLedger(ledgers, payment_id) {
   const ledger = ledgers.find((item) => (item.payments || []).some((p) => p.id === payment_id));
   if (!ledger) {
@@ -35,6 +37,7 @@ function save(ledgers, changed, today) {
   };
 }
 
+// one line of a payment's history: what happened, who did it, when, and why
 function event(type, by_role, at, reason) {
   return { type: type, at: at, by_role: by_role, reason: reason || '' };
 }
@@ -87,6 +90,7 @@ function changePayment(ledgers, payment_id, today, change) {
   return { ...result, payment: payments.find((item) => item.id === payment_id) };
 }
 
+// the landlord confirms a pending claim, only a pending one, like the server
 export function demoConfirmPayment(ledgers, payment_id, now, today) {
   return changePayment(ledgers, payment_id, today, (payment) => {
     if (payment.status !== 'pending_confirmation') {
@@ -100,6 +104,7 @@ export function demoConfirmPayment(ledgers, payment_id, now, today) {
   });
 }
 
+// the landlord rejects a pending claim with a reason the tenant will see
 export function demoRejectPayment(ledgers, payment_id, reason, now, today) {
   return changePayment(ledgers, payment_id, today, (payment) => {
     if (payment.status !== 'pending_confirmation') {
@@ -147,6 +152,7 @@ export function demoAddCharge(ledgers, tenancy_id, value, now, today, makeId) {
   return save(ledgers, { ...ledger, charges: [...ledger.charges, charge] }, today);
 }
 
+// voids a charge with a reason, so it stops counting but stays in the history
 export function demoVoidCharge(ledgers, charge_id, reason, now, today) {
   const ledger = ledgers.find((item) => (item.charges || []).some((c) => c.id === charge_id));
   if (!ledger) {

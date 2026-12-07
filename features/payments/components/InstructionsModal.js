@@ -14,6 +14,7 @@ function InstructionsModal(props) {
   const [form_error, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // saves the payment instructions, and keeps the sheet open with the message if it fails
   async function submit() {
     setBusy(true);
     setFormError('');

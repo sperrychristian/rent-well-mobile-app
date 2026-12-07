@@ -17,6 +17,7 @@ export function useLedgerReview() {
   const [asking, setAsking] = useState(null);
   const [busy_id, setBusyId] = useState(null);
 
+  // confirms a tenant's claim so it counts toward their balance
   async function confirm(payment) {
     setBusyId(payment.id);
     try {
@@ -30,10 +31,12 @@ export function useLedgerReview() {
     setBusyId(null);
   }
 
+  // opens the reason sheet for a reject or void, with a new key so it starts empty
   function ask(kind, item) {
     setAsking({ kind: kind, item: item, key: Date.now() });
   }
 
+  // sends the reject or void with the typed reason and says it's done
   async function submitReason(reason) {
     const item = asking.item;
     if (asking.kind === 'reject') {

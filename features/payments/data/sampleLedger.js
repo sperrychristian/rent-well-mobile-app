@@ -16,10 +16,12 @@ function dayIn(month, day) {
   return dateFrom(year, number, Math.min(Math.max(day, 1), 28));
 }
 
+// a noon UTC timestamp for a date, so it lands on the same day in any time zone
 function stamp(date) {
   return date + 'T12:00:00.000Z';
 }
 
+// one sample payment with sensible defaults and the history a real one would have
 function payment(id, fields) {
   const created = fields.created_at || stamp(fields.paid_on);
   const base = {
@@ -65,6 +67,7 @@ function payment(id, fields) {
   return { ...base, events: fields.events || events };
 }
 
+// a sample security deposit charge for one tenancy
 function depositCharge(tenancy_id, amount_cents, due_date) {
   return {
     id: 'deposit-' + tenancy_id,

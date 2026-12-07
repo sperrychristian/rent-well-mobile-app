@@ -27,6 +27,7 @@ import { themedStyles } from '../../../util/themedStyles';
 // how far back a rejected claim stays pinned at the top, after that it's just in the history
 const rejected_days = 60;
 
+// "12 Maple St, Unit 2", or just the property when there's no unit
 function placeOf(ledger) {
   return ledger.unit_label ? ledger.property_name + ', ' + ledger.unit_label : ledger.property_name;
 }
@@ -71,15 +72,18 @@ function TenantPaymentsView(props) {
   const [show_all, setShowAll] = useState(false);
   const [show_past, setShowPast] = useState(ledger_store.is_read_only);
 
+  // opens one Payment Record by its id
   function openPayment(payment_id) {
     props.navigation.navigate('PaymentDetail', { paymentId: payment_id });
   }
 
+  // copies the landlord's payment instructions so they can paste them into their bank app
   async function copyInstructions(text) {
     await Clipboard.setStringAsync(text);
     toast.show('Payment instructions copied', 'copy');
   }
 
+  // sends an I Paid claim, which waits for the landlord to confirm before it counts
   async function sendClaim(value, receipt) {
     await ledger_store.claimPayment(ledger.tenancy_id, value, receipt);
     setClaiming(false);

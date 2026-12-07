@@ -27,6 +27,7 @@ function ChargeFormModal(props) {
   const [busy, setBusy] = useState(false);
   const amount_ref = useRef(null);
 
+  // switching the kind also swaps the description, unless the owner already typed their own
   function pickKind(next) {
     if (description.trim() === '' || description === kind_words[kind]) {
       setDescription(kind_words[next]);
@@ -34,6 +35,7 @@ function ChargeFormModal(props) {
     setKind(next);
   }
 
+  // checks the charge with the same rules as the server, then adds it
   async function submit() {
     const checked = validateCharge({ kind, description, amount_text, due_date }, props.today);
     setErrors(checked.errors);

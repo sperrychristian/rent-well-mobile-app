@@ -20,6 +20,7 @@ function dayNumber(date) {
   return Math.round(Date.UTC(year, month - 1, day) / 86400000);
 }
 
+// the YYYY-MM-DD some days later (or earlier), on whole UTC days so daylight saving can't shift it
 export function addDays(date, days) {
   const moved = new Date((dayNumber(date) + days) * 86400000);
   return dateFrom(moved.getUTCFullYear(), moved.getUTCMonth() + 1, moved.getUTCDate());
@@ -30,6 +31,7 @@ export function daysBetween(from, to) {
   return dayNumber(to) - dayNumber(from);
 }
 
+// true only for a real calendar date like 2026-02-28, not 2026-02-30
 export function isDate(text) {
   if (typeof text !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(text)) {
     return false;
@@ -39,6 +41,7 @@ export function isDate(text) {
   return check.getUTCMonth() === month - 1 && check.getUTCDate() === day;
 }
 
+// the YYYY-MM a date falls in
 export function monthOf(date) {
   return date.slice(0, 7);
 }
@@ -122,10 +125,12 @@ export function nextScheduledDue(schedule, today) {
 export const counting_status = 'succeeded';
 export const claim_status = 'pending_confirmation';
 
+// a voided charge stays in the history but no longer counts
 function isActive(charge) {
   return !charge.voided_at;
 }
 
+// oldest due first, with created time and id as tie breakers so the order is always the same
 function byDueDate(a, b) {
   return (
     a.due_date.localeCompare(b.due_date) ||
@@ -134,6 +139,7 @@ function byDueDate(a, b) {
   );
 }
 
+// oldest paid first, with the same tie breakers as charges
 function byPaidOn(a, b) {
   return (
     a.paid_on.localeCompare(b.paid_on) ||
@@ -219,6 +225,7 @@ function allocatePool(charges, payments, refunds_reopen_charges) {
   };
 }
 
+// every charge rent money can pay, which is all of them except the deposit
 function rentPool(charges) {
   return charges.filter((charge) => charge.kind !== 'deposit');
 }

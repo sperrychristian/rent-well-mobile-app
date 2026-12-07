@@ -25,6 +25,7 @@ export function useStripeAccount(enabled) {
   const [busy, setBusy] = useState(false);
   const [action_error, setActionError] = useState('');
 
+  // asks the server where the Stripe account stands, never trusting what the return link said
   async function load() {
     if (!enabled) {
       return;
@@ -98,6 +99,7 @@ export function useStripeAccount(enabled) {
     setBusy(false);
   }
 
+  // opens Stripe's Express dashboard where the landlord manages payouts
   async function openPayouts() {
     if (busy) {
       return;

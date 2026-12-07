@@ -41,6 +41,7 @@ function PaymentFormModal(props) {
   const [busy, setBusy] = useState(false);
   const note_ref = useRef(null);
 
+  // checks the payment (or the tenant's I Paid claim) with the server's rules, then saves it
   async function submit() {
     const fields = { amount_text, method, paid_on, applies_to, is_refund, note, reference };
     const checked = validatePayment(fields, props.today, props.is_claim);

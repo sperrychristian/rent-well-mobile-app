@@ -33,6 +33,7 @@ const account_views = {
   },
 };
 
+// the words and button for each Stripe account state, not started is the fallback
 export function stripeAccountView(status) {
   return account_views[status] || account_views.not_started;
 }

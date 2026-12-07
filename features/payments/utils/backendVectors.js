@@ -5,6 +5,7 @@
 // if the server's tests change, copy the case here again rather than editing the numbers by hand
 
 let sequence = 0;
+// a fresh id and created_at for each fixture row, in order, so ties sort the same way the server's do
 function stamp() {
   sequence += 1;
   return {
@@ -18,6 +19,7 @@ function stamp() {
   };
 }
 
+// a rent charge fixture in the old backend's shape
 function charge(due_on, amount_cents, extra) {
   return {
     ...stamp(),
@@ -30,6 +32,7 @@ function charge(due_on, amount_cents, extra) {
   };
 }
 
+// a confirmed payment fixture in the old backend's shape
 function payment(paid_on, amount_cents, extra) {
   return {
     ...stamp(),
@@ -42,10 +45,12 @@ function payment(paid_on, amount_cents, extra) {
   };
 }
 
+// a refund is a payment with the refund kind
 function refund(paid_on, amount_cents, extra) {
   return payment(paid_on, amount_cents, { kind: 'refund', ...(extra || {}) });
 }
 
+// a deposit is a charge with the deposit kind
 function deposit(due_on, amount_cents) {
   return charge(due_on, amount_cents, { kind: 'deposit' });
 }

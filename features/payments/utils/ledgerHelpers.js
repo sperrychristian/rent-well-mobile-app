@@ -39,6 +39,7 @@ const kind_labels = {
 // Phase 4: a bank payment through Stripe isn't one you pick by hand, so it's not in the list above
 const other_method_labels = { stripe_ach: 'Bank (ACH)' };
 
+// the words for a payment method, like "Zelle"
 export function methodLabel(method) {
   if (other_method_labels[method]) {
     return other_method_labels[method];
@@ -47,6 +48,7 @@ export function methodLabel(method) {
   return found ? found.label : 'Other';
 }
 
+// the words for a charge kind, like "Late fee"
 export function chargeKindLabel(kind) {
   return kind_labels[kind] || 'Charge';
 }
@@ -91,14 +93,17 @@ const row_pills = {
 
 const unknown_pill = { label: 'Unknown', tone: 'neutral', icon: 'help-circle-outline' };
 
+// the label, colors, and icon for a charge's status
 export function chargePill(status) {
   return charge_pills[status] || unknown_pill;
 }
 
+// the label, colors, and icon for a payment's status
 export function paymentPill(status) {
   return payment_pills[status] || unknown_pill;
 }
 
+// the label, colors, and icon for a row in the owner's tenant list
 export function rowPill(row_status) {
   return row_pills[row_status] || unknown_pill;
 }
@@ -353,6 +358,7 @@ const max_cents = 100000000;
 // how far back a payment date can go, and how far a due or start date can be from today (the server's rule)
 const max_days = 366;
 
+// the cents for a typed amount, or the message for what's wrong with it
 function amountError(amount_text) {
   const cents = parseAmountToCents(amount_text);
   if (cents === null) {
@@ -367,6 +373,7 @@ function amountError(amount_text) {
   return { cents: cents };
 }
 
+// the message for a bad date, payments can't be in the future unless allow_future says so
 function dateError(date, today, allow_future) {
   if (!isDate(date)) {
     return 'Pick a date as YYYY-MM-DD.';
@@ -521,6 +528,7 @@ export function validateReason(text) {
   return { error: null, value: reason };
 }
 
+// true when a form's checks found anything
 export function hasErrors(errors) {
   return Object.keys(errors).length > 0;
 }
@@ -573,6 +581,7 @@ const event_words = {
   voided: 'Voided by the landlord',
 };
 
+// a payment's history oldest first, with a title for each step, for Payment Record
 export function timelineFor(payment) {
   return [...(payment.events || [])]
     .sort((a, b) => String(a.at).localeCompare(String(b.at)))

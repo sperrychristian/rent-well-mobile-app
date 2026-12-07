@@ -4,6 +4,7 @@
 
 export const api_today = '2026-10-14';
 
+// a rent schedule in the server's shape, for the mapping tests
 export function apiSchedule(extra) {
   return {
     id: 'sched-1',
@@ -19,6 +20,7 @@ export function apiSchedule(extra) {
   };
 }
 
+// a charge in the server's shape, for the mapping tests
 export function apiCharge(id, extra) {
   return {
     id: id,
@@ -42,6 +44,7 @@ export function apiCharge(id, extra) {
   };
 }
 
+// a payment in the server's shape, for the mapping tests
 export function apiPayment(id, extra) {
   return {
     id: id,

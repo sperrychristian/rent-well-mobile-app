@@ -15,6 +15,7 @@ function ReasonModal(props) {
   const [form_error, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // sends the reject or void with its reason, and keeps the sheet open with the message if it fails
   async function run(value) {
     setBusy(true);
     try {
@@ -26,6 +27,7 @@ function ReasonModal(props) {
     }
   }
 
+  // a reject or void needs a reason, so the tenant knows why
   function submit() {
     const checked = validateReason(reason);
     setError(checked.error || '');

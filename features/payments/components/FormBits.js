@@ -64,6 +64,7 @@ export function ChipPicker(props) {
 // a receipt photo: pick one from the library or take one, then a thumbnail with a remove button
 // props: value ({ uri, mime_type } or null), onChange
 export function ReceiptPicker(props) {
+  // picks a receipt photo from the library, a cancel keeps what was there
   async function choose() {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
