@@ -22,7 +22,7 @@ import { useExpenses } from '../../../store/ExpensesContext';
 import { todayString } from '../../../util/formatDate';
 import { list_styles } from '../../../components/ui/listStyles';
 import CurrencyInput from '../../../components/ui/CurrencyInput';
-import ChoiceChips from '../../../components/forms/ChoiceChips';
+import ChoiceChips, { choicesFrom } from '../../../components/forms/ChoiceChips';
 import SegmentedControl from '../../../components/ui/SegmentedControl';
 import { useReduceMotion } from '../../../components/ui/useReduceMotion';
 import ReceiptImage from '../../../components/ReceiptImage';
@@ -30,11 +30,6 @@ import { themedStyles } from '../../../util/themedStyles';
 import { modal_orientations } from '../../../util/orientation';
 
 const repeat_options = ['None', 'Monthly', 'Yearly'];
-
-// turns a plain option name into the { key, label } shape ChoiceChips wants, the saved value stays the name
-function asChoice(name) {
-  return { key: name, label: name };
-}
 
 // props: visible, onSave, onClose, plus optional expense (edit mode), onDelete, default_property, property_names,
 // initial_receipts (a receipt photo taken first), and allow_extras (shows repeat and split, only the Expenses screen turns it on)
@@ -221,7 +216,7 @@ function AddExpenseModal(props) {
               {/* milestone 3 device fixes: the shared chips from the choice rule, outlined with a check */}
               <ChoiceChips
                 accessibilityLabel="Category"
-                options={expense_options.categories.map(asChoice)}
+                options={choicesFrom(expense_options.categories)}
                 selected={category}
                 onSelect={setCategory}
                 style={styles.choice_group}
@@ -287,7 +282,7 @@ function AddExpenseModal(props) {
                   <ChoiceChips
                     multiple
                     accessibilityLabel="Properties to split across"
-                    options={property_names.map(asChoice)}
+                    options={choicesFrom(property_names)}
                     selected={split_properties}
                     onSelect={toggleSplitProperty}
                     style={styles.choice_group}
@@ -296,7 +291,7 @@ function AddExpenseModal(props) {
                 ) : (
                   <ChoiceChips
                     accessibilityLabel="Property"
-                    options={property_names.map(asChoice)}
+                    options={choicesFrom(property_names)}
                     selected={property}
                     onSelect={setProperty}
                     style={styles.choice_group}
@@ -350,7 +345,7 @@ function AddExpenseModal(props) {
               <Text style={styles.label}>Payment method</Text>
               <ChoiceChips
                 accessibilityLabel="Payment method"
-                options={expense_options.payment_methods.map(asChoice)}
+                options={choicesFrom(expense_options.payment_methods)}
                 selected={payment_method}
                 onSelect={setPaymentMethod}
                 style={styles.choice_group}

@@ -66,6 +66,11 @@ export function chipGrid(labels, row_width, font_size) {
   };
 }
 
+// turns plain option names into the { key, label } shape these chips want, the picked value stays the name
+export function choicesFrom(names) {
+  return names.map((name) => ({ key: name, label: name }));
+}
+
 // a labeled row of chips where one can be picked, with the same inline error the Input shows
 // props: label, options ([{ key, label, spoken }]), selected (a key), onSelect(key), invalid, errorText,
 //   helperText, disabled (shows the choice but it can't change), style
