@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { View, Text, ScrollView, Pressable, RefreshControl } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useScreenBottomPadding } from '../../../util/layout';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import Card from '../../../components/ui/Card';
@@ -54,7 +54,8 @@ function activityFor(ledger, derived) {
 // Rent Well never takes the money itself, the tenant pays the landlord directly and then tells them here
 // a former tenant gets the history read only, with no claim button
 function TenantPaymentsView(props) {
-  const insets = useSafeAreaInsets();
+  // milestone 3 device fixes: this is a tab screen, the tab bar already pads the home indicator, so 0 here
+  const bottom_padding = useScreenBottomPadding(true);
   const ledger_store = useLedger();
   const toast = useToast();
   const today = ledger_store.today;
@@ -361,7 +362,7 @@ function TenantPaymentsView(props) {
   return (
     <View style={styles.container}>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + SPACING.xl }]}
+        contentContainerStyle={[styles.content, { paddingBottom: bottom_padding + SPACING.xl }]}
         refreshControl={
           <RefreshControl
             refreshing={ledger_store.refreshing}

@@ -1,6 +1,6 @@
 import { View, Text, FlatList, Pressable, RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useScreenBottomPadding } from '../../../util/layout';
 import PrimaryButton from '../../../components/PrimaryButton';
 import ErrorState from '../../../components/ErrorState';
 import { useWorkOrders } from '../../../store/WorkOrdersContext';
@@ -19,7 +19,8 @@ import { useRefreshOnFocus } from '../../../navigation/useRefreshOnFocus';
 function MyRequestsScreen(props) {
   // Firebase has no live updates, so this screen reloads quietly when it comes back into view
   useRefreshOnFocus(props.navigation, ['orders']);
-  const insets = useSafeAreaInsets();
+  // milestone 3 device fixes: this is a tab screen, the tab bar already pads the home indicator, so 0 here
+  const bottom_padding = useScreenBottomPadding(true);
   const {
     orders,
     is_remote,
@@ -52,7 +53,7 @@ function MyRequestsScreen(props) {
       <FlatList
         data={sorted_orders}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={{ paddingBottom: insets.bottom + SPACING.lg }}
+        contentContainerStyle={{ paddingBottom: bottom_padding + SPACING.lg }}
         refreshControl={
           is_remote ? (
             <RefreshControl

@@ -1,5 +1,6 @@
 import { View, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useScreenBottomPadding } from '../../../util/layout';
 import { SPACING, SIZES } from '../../../constants/theme';
 import PrimaryButton from '../../../components/PrimaryButton';
 import DemoBanner from '../../../components/DemoBanner';
@@ -42,6 +43,8 @@ function DashboardScreen(props) {
   useRefreshOnFocus(props.navigation, ['orders', 'ledger', 'messages', 'tenants', 'expenses']);
   // need the insets so the demo banner clears the notch and status bar
   const insets = useSafeAreaInsets();
+  // milestone 3 device fixes: this is a tab screen, the tab bar already pads the home indicator, so 0 here
+  const bottom_padding = useScreenBottomPadding(true);
   // milestone 3: in landscape the hero and the rows sit side by side instead of one long column
   const is_landscape = useIsLandscape();
   const { unread_total } = useMessages();
@@ -96,7 +99,7 @@ function DashboardScreen(props) {
   }
 
   return (
-    <View style={[styles.container, { paddingBottom: insets.bottom }]}>
+    <View style={[styles.container, { paddingBottom: bottom_padding }]}>
       {/* it scrolls now, the header takes some room and a small phone can't fit every button */}
       <ScrollView
         style={styles.scroll}

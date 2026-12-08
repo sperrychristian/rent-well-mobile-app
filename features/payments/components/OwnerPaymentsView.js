@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, Pressable, RefreshControl } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useScreenBottomPadding } from '../../../util/layout';
 import { Ionicons } from '@expo/vector-icons';
 import Card from '../../../components/ui/Card';
 import SummaryBlock from '../../../components/ui/SummaryBlock';
@@ -41,7 +41,8 @@ function placeOf(ledger) {
 // the landlord's Payments and Rent: a month at a time, what came in against what was expected,
 // what's overdue, claims to review right from the list, and every tenant's balance
 function OwnerPaymentsView(props) {
-  const insets = useSafeAreaInsets();
+  // milestone 3 device fixes: this is a tab screen, the tab bar already pads the home indicator, so 0 here
+  const bottom_padding = useScreenBottomPadding(true);
   const ledger_store = useLedger();
   const review = useLedgerReview();
   const today = ledger_store.today;
@@ -369,7 +370,7 @@ function OwnerPaymentsView(props) {
   return (
     <View style={styles.container}>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + SPACING.xl }]}
+        contentContainerStyle={[styles.content, { paddingBottom: bottom_padding + SPACING.xl }]}
         refreshControl={
           <RefreshControl
             refreshing={ledger_store.refreshing}

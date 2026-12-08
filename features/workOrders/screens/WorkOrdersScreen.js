@@ -11,7 +11,7 @@ import {
 import ExpenseDetailsModal from '../../expenses/components/ExpenseDetailsModal';
 import { COLORS, SPACING, FONTS, SIZES } from '../../../constants/theme';
 import WorkOrderCard from '../components/WorkOrderCard';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useScreenBottomPadding } from '../../../util/layout';
 import { useState } from 'react';
 import AddExpenseModal from '../../expenses/components/AddExpenseModal';
 import { useWorkOrders } from '../../../store/WorkOrdersContext';
@@ -36,7 +36,8 @@ function WorkOrdersScreen(props) {
   // Firebase has no live updates, so this screen reloads quietly when it comes back into view
   useRefreshOnFocus(props.navigation, ['orders']);
   // need the insets so the title clears the notch and status bar
-  const insets = useSafeAreaInsets();
+  // milestone 3 device fixes: this is a tab screen, the tab bar already pads the home indicator, so 0 here
+  const bottom_padding = useScreenBottomPadding(true);
   // the orders and the actions live in the shared context now so every screen sees the same data
   const {
     orders,
@@ -262,7 +263,7 @@ function WorkOrdersScreen(props) {
         <FlatList
           data={visible_orders}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + SPACING.lg }]}
+          contentContainerStyle={[styles.list, { paddingBottom: bottom_padding + SPACING.lg }]}
           keyboardShouldPersistTaps="handled"
           // milestone 3 device fixes: a drag closes the keyboard, so it never hides the end of the list
           keyboardDismissMode="on-drag"

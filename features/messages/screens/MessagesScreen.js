@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { View, Text, FlatList, RefreshControl } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useScreenBottomPadding } from '../../../util/layout';
 import { COLORS, SPACING, TYPE, SIZES } from '../../../constants/theme';
 import Card from '../../../components/Card';
 import PrimaryButton from '../../../components/PrimaryButton';
@@ -18,7 +18,8 @@ import { useRefreshOnFocus } from '../../../navigation/useRefreshOnFocus';
 function MessagesScreen(props) {
   // Firebase has no live updates, so this screen reloads quietly when it comes back into view
   useRefreshOnFocus(props.navigation, ['messages']);
-  const insets = useSafeAreaInsets();
+  // milestone 3 device fixes: this is a tab screen, the tab bar already pads the home indicator, so 0 here
+  const bottom_padding = useScreenBottomPadding(true);
   // the work order screens pass the tenant's name in, so it can be missing when opened from the dashboard
   const tenant = props.route.params ? props.route.params.tenant : null;
   const { mode, my_user_id, conversations, status, error_message, reloadConversations } =
@@ -73,7 +74,7 @@ function MessagesScreen(props) {
         style={styles.list}
         data={conversations}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={{ paddingBottom: insets.bottom + SPACING.lg }}
+        contentContainerStyle={{ paddingBottom: bottom_padding + SPACING.lg }}
         refreshControl={
           mode === 'real' ? (
             <RefreshControl

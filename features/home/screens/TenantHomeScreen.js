@@ -1,6 +1,7 @@
 import { View, Text, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useScreenBottomPadding } from '../../../util/layout';
 import DemoBanner from '../../../components/DemoBanner';
 import LogoutButton from '../../auth/components/LogoutButton';
 import { useAuth } from '../../../store/AuthContext';
@@ -35,6 +36,8 @@ function TenantHomeScreen(props) {
   // Firebase has no live updates, so this screen reloads quietly when it comes back into view
   useRefreshOnFocus(props.navigation, ['tenants', 'ledger', 'orders', 'messages']);
   const insets = useSafeAreaInsets();
+  // milestone 3 device fixes: this is a tab screen, the tab bar already pads the home indicator, so 0 here
+  const bottom_padding = useScreenBottomPadding(true);
   // milestone 3: in landscape the hero and the rows sit side by side instead of one long column
   const is_landscape = useIsLandscape();
   // the side insets keep the content clear of the notch when the phone is on its side
@@ -148,7 +151,7 @@ function TenantHomeScreen(props) {
           />
         </View>
 
-        <View style={[styles.footer, { paddingBottom: insets.bottom + SPACING.md }]}>
+        <View style={[styles.footer, { paddingBottom: bottom_padding + SPACING.md }]}>
           <LogoutButton />
         </View>
       </ScrollView>
@@ -272,7 +275,7 @@ function TenantHomeScreen(props) {
         </FadeInView>
       </View>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + SPACING.md }]}>
+      <View style={[styles.footer, { paddingBottom: bottom_padding + SPACING.md }]}>
         <LogoutButton style={styles.logout_button} />
       </View>
       <DemoTourSheet visible={tour.visible} role="tenant" onClose={tour.close} />
