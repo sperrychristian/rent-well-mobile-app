@@ -17,6 +17,7 @@ import { SPACING, TYPE, SIZES } from '../../../constants/theme';
 import { useReduceMotion } from '../../../components/ui/useReduceMotion';
 import { themedStyles } from '../../../util/themedStyles';
 import { modal_orientations } from '../../../util/orientation';
+import ButtonRow from '../../../components/ui/ButtonRow';
 
 // adds a property, or edits the name and address of one (property is null for a new one)
 // props: visible, property, onSave (gets name and address, gives back a promise), onClose
@@ -233,7 +234,7 @@ function PropertyFormModal(props) {
                 </Text>
               )}
               {error ? <Text style={styles.error}>{error}</Text> : null}
-              <View style={styles.button_row}>
+              <ButtonRow style={styles.button_row}>
                 <PrimaryButton
                   variant="secondary"
                   title="Cancel"
@@ -247,7 +248,7 @@ function PropertyFormModal(props) {
                   onPress={busy ? undefined : handleSave}
                   style={styles.save_button}
                 />
-              </View>
+              </ButtonRow>
             </Card>
           </ScrollView>
         </KeyboardAvoider>

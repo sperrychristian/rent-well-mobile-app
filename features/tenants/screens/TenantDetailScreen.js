@@ -21,6 +21,7 @@ import { themedStyles } from '../../../util/themedStyles';
 import { useRefreshOnFocus } from '../../../navigation/useRefreshOnFocus';
 import ScreenState from '../../../components/ui/ScreenState';
 import { withDataScreen } from '../../../components/ui/DataScreen';
+import ButtonRow from '../../../components/ui/ButtonRow';
 
 // one tenant: how to reach them, where they live now, their work orders, where they lived before,
 // and the owner's actions (message, move, assign, end)
@@ -267,7 +268,7 @@ function TenantDetailScreen(props) {
                 <Text style={styles.link}>Rent Ledger</Text>
                 <Ionicons name="chevron-forward-outline" size={16} color={COLORS.cta} />
               </Pressable>
-              <View style={styles.button_row}>
+              <ButtonRow style={styles.button_row}>
                 <PrimaryButton
                   title="Move"
                   icon="swap-horizontal-outline"
@@ -282,7 +283,7 @@ function TenantDetailScreen(props) {
                   onPress={() => openForm('end', tenancy)}
                   style={styles.end_button}
                 />
-              </View>
+              </ButtonRow>
             </View>
           ))}
         </Card>

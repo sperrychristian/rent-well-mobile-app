@@ -7,6 +7,7 @@ import { COLORS, SPACING, TYPE, RADIUS, BORDER, themed } from '../../../constant
 import { formatDate } from '../../../util/formatDate';
 import { formatCurrency } from '../../../util/formatCurrency';
 import { themedStyles } from '../../../util/themedStyles';
+import ButtonRow from '../../../components/ui/ButtonRow';
 
 // I keep one color per status so the badge is readable at a glance
 export const status_colors = themed((COLORS) => ({
@@ -105,7 +106,7 @@ function WorkOrderCard(props) {
         </Pressable>
       )}
       {/* put the action buttons in rows so they sit side by side */}
-      <View style={styles.button_row}>
+      <ButtonRow style={styles.button_row}>
         <PrimaryButton
           title="Add Expense"
           icon="cash-outline"
@@ -135,8 +136,8 @@ function WorkOrderCard(props) {
             onPress={props.onResolve}
           />
         )}
-      </View>
-      <View style={styles.button_row}>
+      </ButtonRow>
+      <ButtonRow style={styles.button_row}>
         <PrimaryButton
           title="Message"
           icon="chatbubble-ellipses-outline"
@@ -153,7 +154,7 @@ function WorkOrderCard(props) {
           style={styles.row_button}
           onPress={props.onOpenDetail}
         />
-      </View>
+      </ButtonRow>
     </Card>
   );
 }

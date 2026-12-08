@@ -11,6 +11,7 @@ import { SPACING, TYPE } from '../../../constants/theme';
 import { useReduceMotion } from '../../../components/ui/useReduceMotion';
 import { themedStyles } from '../../../util/themedStyles';
 import { modal_orientations } from '../../../util/orientation';
+import ButtonRow from '../../../components/ui/ButtonRow';
 
 // picks a property and a unit for Move or Assign, then asks before doing it
 // props: visible, title, confirm_word ('Move' or 'Assign'), tenant, moving_tenancy (null for assign),
@@ -128,7 +129,7 @@ function PlaceModal(props) {
 
               {error ? <Text style={styles.error}>{error}</Text> : null}
 
-              <View style={styles.button_row}>
+              <ButtonRow style={styles.button_row}>
                 <PrimaryButton
                   variant="secondary"
                   title="Cancel"
@@ -142,7 +143,7 @@ function PlaceModal(props) {
                   onPress={busy || properties.length === 0 ? undefined : handleConfirm}
                   style={styles.save_button}
                 />
-              </View>
+              </ButtonRow>
             </Card>
           </ScrollView>
         </KeyboardAvoider>

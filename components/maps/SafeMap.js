@@ -108,6 +108,7 @@ function FallbackRow(props) {
             loading={opening}
             onPress={openInMaps}
             accessibilityLabel={'Open ' + place.label + ' in Maps'}
+            style={styles.button}
           />
           {props.onOpenPlace ? (
             <Button
@@ -117,6 +118,7 @@ function FallbackRow(props) {
               size="small"
               onPress={() => props.onOpenPlace(place)}
               accessibilityLabel={'Open ' + place.label}
+              style={styles.button}
             />
           ) : null}
         </View>
@@ -237,9 +239,17 @@ const styles = themedStyles((COLORS) => ({
     ...TYPE.caption,
     color: COLORS.text_muted,
   },
+  // phone bugs 3: the two buttons didn't fit next to the icon on a 360 point phone and Open Property got
+  // cut off, so the row wraps and the second one drops under the first when there's no room
   buttons: {
     flexDirection: 'row',
-    gap: SPACING.sm,
+    flexWrap: 'wrap',
+    columnGap: SPACING.sm,
+    rowGap: SPACING.sm,
     marginTop: SPACING.xs,
+  },
+  // the Button's own side margin would push the pair wider than the row, the gap spaces them instead
+  button: {
+    marginHorizontal: 0,
   },
 }));

@@ -21,6 +21,7 @@ import { useRefreshOnFocus } from '../../../navigation/useRefreshOnFocus';
 import { useBankPaymentPolling } from '../hooks/useBankPaymentPolling';
 import { bankPaymentNote } from '../utils/stripeHelpers';
 import { withDataScreen } from '../../../components/ui/DataScreen';
+import ButtonRow from '../../../components/ui/ButtonRow';
 
 const event_icons = {
   recorded: 'create-outline',
@@ -290,7 +291,7 @@ function PaymentDetailScreen(props) {
 
         {/* the landlord's choices depend on where the payment is: a claim gets confirm or reject, a counted one can be voided */}
         {is_owner && payment.status === 'pending_confirmation' ? (
-          <View style={styles.button_row}>
+          <ButtonRow style={styles.button_row}>
             <Button
               variant="secondary"
               icon="close-outline"
@@ -306,7 +307,7 @@ function PaymentDetailScreen(props) {
               onPress={() => review.confirm(payment)}
               style={styles.half_button}
             />
-          </View>
+          </ButtonRow>
         ) : null}
         {is_owner && payment.status === 'succeeded' ? (
           <Button

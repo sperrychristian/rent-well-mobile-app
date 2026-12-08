@@ -25,6 +25,7 @@ import { themedStyles } from '../../../util/themedStyles';
 import { useRefreshOnFocus } from '../../../navigation/useRefreshOnFocus';
 import ScreenState from '../../../components/ui/ScreenState';
 import ChoiceChips from '../../../components/forms/ChoiceChips';
+import ButtonRow from '../../../components/ui/ButtonRow';
 
 const priority_options = ['Emergency', 'Normal', 'Low'];
 
@@ -384,7 +385,7 @@ function WorkOrderDetailContent(props) {
         </Card>
 
         <View style={styles.button_area}>
-          <View style={styles.button_row}>
+          <ButtonRow style={styles.button_row}>
             <PrimaryButton
               title="Add Expense"
               icon="cash-outline"
@@ -410,8 +411,8 @@ function WorkOrderDetailContent(props) {
                 onPress={confirmResolve}
               />
             )}
-          </View>
-          <View style={styles.button_row}>
+          </ButtonRow>
+          <ButtonRow style={styles.button_row}>
             <PrimaryButton
               title="Message Tenant"
               icon="chatbubble-ellipses-outline"
@@ -428,7 +429,7 @@ function WorkOrderDetailContent(props) {
               style={styles.back_button}
               onPress={() => props.navigation.goBack()}
             />
-          </View>
+          </ButtonRow>
           {/* the Express API move: the API has no delete route, so real mode has no deleteWorkOrder and no button */}
           {deleteWorkOrder ? (
             <PrimaryButton

@@ -52,6 +52,7 @@ import { useToast } from '../../../components/ui/Toast';
 import { useExpenses } from '../../../store/ExpensesContext';
 import { themedStyles } from '../../../util/themedStyles';
 import { useRefreshOnFocus } from '../../../navigation/useRefreshOnFocus';
+import ButtonRow from '../../../components/ui/ButtonRow';
 
 const month_names = [
   'January',
@@ -392,7 +393,7 @@ function ExpensesScreen(props) {
   // the summary and filters scroll with the list so they don't eat the screen in landscape
   const list_header = (
     <View>
-      <View style={styles.button_row}>
+      <ButtonRow style={styles.button_row}>
         <PrimaryButton
           title="Add Expense"
           icon="add-circle-outline"
@@ -410,7 +411,7 @@ function ExpensesScreen(props) {
             onPress={scanReceipt}
           />
         )}
-      </View>
+      </ButtonRow>
       <View style={quick_row_style}>
         <PrimaryButton
           title="Mileage"

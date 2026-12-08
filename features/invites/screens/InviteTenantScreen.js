@@ -17,6 +17,7 @@ import { themedStyles } from '../../../util/themedStyles';
 import { useRefreshOnFocus } from '../../../navigation/useRefreshOnFocus';
 import { useNavigation } from '@react-navigation/native';
 import ScreenState from '../../../components/ui/ScreenState';
+import ButtonRow from '../../../components/ui/ButtonRow';
 
 // the landlord makes an invite code for a tenant, shares it, and sees the ones still waiting
 function InviteTenantScreen() {
@@ -195,7 +196,7 @@ function InviteTenantScreen() {
                 error={field_errors.address}
                 placeholder="e.g. 12 Maple St, Springfield"
               />
-              <View style={styles.button_row}>
+              <ButtonRow style={styles.button_row}>
                 {properties.length > 0 && (
                   <PrimaryButton
                     title="Cancel"
@@ -214,7 +215,7 @@ function InviteTenantScreen() {
                   onPress={busy ? undefined : handleAddProperty}
                   style={styles.save_button}
                 />
-              </View>
+              </ButtonRow>
             </View>
           ) : (
             <View>

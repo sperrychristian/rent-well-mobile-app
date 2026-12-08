@@ -47,6 +47,48 @@ const heights = {
   large: SIZES.button_large,
 };
 
+// phone bugs 3: how wide each letter of the DM Sans label is as a share of the font size, rounded up a bit.
+// the hero number guess in fitFontSize is for Fraunces digits and runs too wide for these words
+const label_ratios = { narrow: 0.32, lower: 0.56, upper: 0.68, wide: 0.85 };
+const narrow_characters = " .,/'ijlftr!:;|()";
+const wide_characters = 'mwMW';
+
+// about how wide a label is in points at a font size
+export function estimateLabelWidth(text, font_size) {
+  let ems = 0;
+  for (const character of String(text || '')) {
+    if (narrow_characters.includes(character)) {
+      ems += label_ratios.narrow;
+    } else if (wide_characters.includes(character)) {
+      ems += label_ratios.wide;
+    } else if (character !== character.toLowerCase()) {
+      ems += label_ratios.upper;
+    } else {
+      ems += label_ratios.lower;
+    }
+  }
+  return ems * font_size;
+}
+
+// phone bugs 3: about how wide a button wants to be with the given label on one line, at the phone's text
+// size (Button text grows with it), so ButtonRow can tell when a row of them no longer fits side by side.
+// it's the side padding, the icon and its gap, the label, and the outline. size and icon are the props
+export function buttonNaturalWidth(title, size, has_icon, font_scale) {
+  const is_small = size === 'small';
+  const scale = font_scale > 0 ? font_scale : 1;
+  const font_size = (is_small ? TYPE.body_small.fontSize : TYPE.button.fontSize) * scale;
+  const padding = is_small ? (SPACING.sm + SPACING.xs) * 2 : SPACING.lg * 2;
+  const icon = has_icon ? (is_small ? 18 : 22) + SPACING.sm : 0;
+  return Math.ceil(padding + icon + estimateLabelWidth(title, font_size) + BORDER.hairline * 2);
+}
+
+// phone bugs 3: the label already wraps between words, so the part that gets cut off is a single word wider
+// than the button. this is the width the button needs for its longest word
+export function buttonWordWidth(title, size, has_icon, font_scale) {
+  const words = String(title || '').split(/\s+/);
+  return Math.max(...words.map((word) => buttonNaturalWidth(word, size, has_icon, font_scale)));
+}
+
 // the one pill button every screen uses, with its variant colors, sizes, and a spinner while loading
 function Button(props) {
   const look = variants[props.variant] || variants.primary;
@@ -114,6 +156,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
+    // phone bugs 3: never wider than what holds it, so a long label at a big text size wraps instead of
+    // running off the edge and getting cut off
+    maxWidth: '100%',
   },
   small: {
     paddingVertical: SPACING.xs,

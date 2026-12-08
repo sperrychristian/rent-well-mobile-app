@@ -10,6 +10,7 @@ import StatusLabel from '../../../components/ui/StatusLabel';
 import { useReduceMotion } from '../../../components/ui/useReduceMotion';
 import { themedStyles } from '../../../util/themedStyles';
 import { modal_orientations } from '../../../util/orientation';
+import ButtonRow from '../../../components/ui/ButtonRow';
 
 // props: visible, document, in_demo, onOpen, onEdit, onDelete, onClose, and onDismiss (iOS calls it once the modal is fully gone)
 function DocumentDetailModal(props) {
@@ -104,7 +105,7 @@ function DocumentDetailModal(props) {
               </View>
             ) : null}
 
-            <View style={styles.button_row}>
+            <ButtonRow style={styles.button_row}>
               {/* a Firebase record has no file to open yet, so it only gets Edit */}
               {!document.record_only && (
                 <PrimaryButton
@@ -122,8 +123,8 @@ function DocumentDetailModal(props) {
                 onPress={props.onEdit}
                 style={styles.edit_button}
               />
-            </View>
-            <View style={styles.button_row}>
+            </ButtonRow>
+            <ButtonRow style={styles.button_row}>
               <PrimaryButton
                 variant="destructive"
                 title="Delete"
@@ -137,7 +138,7 @@ function DocumentDetailModal(props) {
                 onPress={props.onClose}
                 style={styles.close_button}
               />
-            </View>
+            </ButtonRow>
           </Card>
         </ScrollView>
       </View>

@@ -35,6 +35,7 @@ import { themedStyles } from '../../../util/themedStyles';
 import { useRefreshOnFocus } from '../../../navigation/useRefreshOnFocus';
 import { useNavigation } from '@react-navigation/native';
 import { withDataScreen } from '../../../components/ui/DataScreen';
+import ButtonRow from '../../../components/ui/ButtonRow';
 
 const sort_options = ['Newest', 'Name'];
 
@@ -260,7 +261,7 @@ function DocumentsScreen() {
   // the summary and filters scroll with the list so they don't eat the screen in landscape
   const list_header = (
     <View>
-      <View style={styles.button_row}>
+      <ButtonRow style={styles.button_row}>
         <PrimaryButton
           title="Add Document"
           icon="add-circle-outline"
@@ -278,7 +279,7 @@ function DocumentsScreen() {
             onPress={scanDocument}
           />
         )}
-      </View>
+      </ButtonRow>
 
       <Text style={styles.section_label}>Property</Text>
       <ScrollView

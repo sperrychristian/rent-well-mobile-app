@@ -13,6 +13,7 @@ import {
 } from '../utils/ledgerHelpers';
 import { COLORS, SPACING, TYPE, BORDER, SIZES, NUMBERS } from '../../../constants/theme';
 import { themedStyles } from '../../../util/themedStyles';
+import ButtonRow from '../../../components/ui/ButtonRow';
 
 // the rows the payments screens list: a charge, a payment, a pending claim with its review buttons,
 // and a progress bar for collected over expected
@@ -142,7 +143,7 @@ export const ClaimRow = memo(function ClaimRow(props) {
         </View>
         <Text style={[styles.amount, NUMBERS]}>{amount}</Text>
       </Pressable>
-      <View style={styles.claim_buttons}>
+      <ButtonRow style={styles.claim_buttons}>
         <Button
           variant="secondary"
           size="small"
@@ -163,7 +164,7 @@ export const ClaimRow = memo(function ClaimRow(props) {
           onPress={props.onConfirm}
           style={styles.claim_button}
         />
-      </View>
+      </ButtonRow>
     </View>
   );
 });
