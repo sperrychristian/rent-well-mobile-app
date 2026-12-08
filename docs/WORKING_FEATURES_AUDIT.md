@@ -64,7 +64,8 @@ Verdicts:
 | Document Storage | Add, scan, open, share, edit, delete | Files stay on this phone per account | none (no document routes) | - | no | local |
 | Condition Checklists | New, rooms, items, photos, sign off, export | Stays on this phone per account | none | - | no | local |
 | Property Expenses | List, add, edit, delete, budgets, CSV export | Expense routes | `GET`/`POST`/`PATCH`/`DELETE /expenses` | yes | no | works |
-| Property Expenses | Scan Receipt, receipt photos, Recurring | - | none | - | - | hidden already in real mode (the API has no receipt storage or recurring rules) |
+| Property Expenses | Scan Receipt, receipt photos | One receipt photo per expense, uploaded after the expense is saved | `POST /uploads/sign`, `PUT`, `PATCH /expenses/:id` (`receiptKey`), `GET /uploads/url` | yes | no | works (final demo pass, it was hidden since milestone 2) |
+| Property Expenses | Recurring | - | none | - | - | hidden already in real mode (the API has no recurring rules) |
 | Property Expenses | Import old phone expenses card | Moves local expenses to the server once | `POST /expenses/import` | yes | no | works |
 | Add Expense | Every field | Saves an expense | `POST`/`PATCH /expenses` | yes | no | works |
 | Year-End Tax Report | Year, share | Built from loaded expenses | none | - | no | local |

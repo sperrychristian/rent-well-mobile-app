@@ -1734,6 +1734,17 @@ export function createFakeApi(seed, options) {
     ];
   });
 
+  // final demo pass: a receipt key has to be one of my own uploads, the same rule as the real server
+  function checkReceiptKey(user, body) {
+    if (!body.receiptKey) {
+      return;
+    }
+    const key = String(body.receiptKey);
+    if (!key.startsWith('attachments/' + user.id + '/') || !state.uploads || !state.uploads[key]) {
+      fail(400, 'ATTACHMENT_INVALID', 'Attachment key does not belong to you');
+    }
+  }
+
   function checkExpense(body) {
     if (!Number.isSafeInteger(body.amountCents) || body.amountCents <= 0) {
       fail(400, 'VALIDATION_ERROR', 'Request is invalid', [
@@ -1748,6 +1759,7 @@ export function createFakeApi(seed, options) {
   route('POST', '/expenses', ({ user, body }) => {
     ownerOnly(user);
     checkExpense(body);
+    checkReceiptKey(user, body);
     const expense = {
       ...body,
       id: makeId('exp'),
@@ -1776,6 +1788,7 @@ export function createFakeApi(seed, options) {
   route('PATCH', '/expenses/:id', ({ user, body, params }) => {
     ownerOnly(user);
     const expense = expenseFor(user, params.id);
+    checkReceiptKey(user, body);
     Object.assign(expense, body);
     return [200, { expense: apiExpense(expense) }];
   });

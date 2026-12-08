@@ -12,7 +12,10 @@ import {
 } from 'react-native';
 import KeyboardAvoider from '../../../components/forms/KeyboardAvoider';
 import { Ionicons } from '@expo/vector-icons';
-import { ImagePicker } from '../../../util/systemPickers';
+import { pickPhotos } from '../../../util/photoPicker';
+import PermissionNotice from '../../../components/PermissionNotice';
+import ButtonRow from '../../../components/ui/ButtonRow';
+import { maxReceipts, receiptDeniedMessage } from '../utils/expenseReceipts';
 // the pop-up forms share the sheet look from components/ui, the JSX still says Card
 import Card from '../../../components/ui/ModalCard';
 import PrimaryButton from '../../../components/PrimaryButton';
@@ -65,6 +68,10 @@ function AddExpenseModal(props) {
   const [receipts, setReceipts] = useState([]);
   // which receipt is open full size, null means none
   const [full_receipt, setFullReceipt] = useState(null);
+  // final demo pass: the inline note when the camera or library is turned down, null when there's none
+  const [photo_notice, setPhotoNotice] = useState(null);
+  // the server keeps one receipt per expense, the demo keeps as many as you add
+  const receipt_limit = maxReceipts(is_remote);
 
   // I fill the form each time it opens, with the expense being edited or with blank defaults
   useEffect(() => {
@@ -88,31 +95,49 @@ function AddExpenseModal(props) {
     setNotes(existing ? existing.notes || '' : '');
     setReceipts(existing ? existing.receipts || [] : props.initial_receipts || []);
     setFullReceipt(null);
+    setPhotoNotice(null);
   }, [props.visible, expense_id]);
+
+  // final demo pass: util/photoPicker.js asks for the permission right before each picker opens, a cancel does
+  // nothing, and a no shows the reason inline (with Open Settings once the phone won't ask again)
+  function handlePicked(result) {
+    if (result.status === 'denied') {
+      setPhotoNotice({
+        message: receiptDeniedMessage(result.source, result.can_ask_again),
+        show_settings: !result.can_ask_again,
+      });
+      return [];
+    }
+    if (result.status === 'error') {
+      setPhotoNotice({ message: result.message, show_settings: false });
+      return [];
+    }
+    setPhotoNotice(null);
+    return result.status === 'picked' ? result.assets.map((asset) => asset.uri) : [];
+  }
+
+  // adds picked photos up to the limit (one in real mode)
+  function addReceipts(uris) {
+    setReceipts((current) => [...current, ...uris].slice(0, receipt_limit));
+  }
 
   // I have to ask for camera permission before the camera can open
   async function takePhoto() {
-    const permission = await ImagePicker.requestCameraPermissionsAsync();
-    if (!permission.granted) {
-      Alert.alert('Camera access needed', 'Allow camera access in settings to take a photo.');
-      return;
-    }
-    const result = await ImagePicker.launchCameraAsync({ quality: 0.7 });
-    if (!result.canceled) {
-      setReceipts((current) => [...current, result.assets[0].uri]);
-    }
+    addReceipts(handlePicked(await pickPhotos('camera', { quality: 0.7 })));
   }
 
   // the library lets me pick several receipts at once
   async function choosePhotos() {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsMultipleSelection: true,
-      quality: 0.7,
-    });
-    if (!result.canceled) {
-      setReceipts((current) => [...current, ...result.assets.map((asset) => asset.uri)]);
-    }
+    addReceipts(
+      handlePicked(
+        await pickPhotos('library', {
+          mediaTypes: ['images'],
+          allowsMultipleSelection: !is_remote,
+          selectionLimit: is_remote ? 1 : 0,
+          quality: 0.7,
+        }),
+      ),
+    );
   }
 
   // takes one receipt photo off the form
@@ -395,8 +420,9 @@ function AddExpenseModal(props) {
               />
 
               {/* receipt photos wait for Firebase Storage, so a Firebase landlord's form leaves them out */}
-              {!is_remote && <Text style={styles.label}>Receipts</Text>}
-              {!is_remote && receipts.length > 0 && (
+              {/* final demo pass: they're back in both modes, real mode uploads the one photo after the save */}
+              <Text style={styles.label}>{is_remote ? 'Receipt photo' : 'Receipts'}</Text>
+              {receipts.length > 0 && (
                 <View style={styles.wrap_row}>
                   {receipts.map((uri, index) => (
                     <View key={uri + index} style={styles.receipt_wrap}>
@@ -424,24 +450,31 @@ function AddExpenseModal(props) {
                   ))}
                 </View>
               )}
-              {!is_remote && (
-                <View style={styles.button_row}>
+              {/* ButtonRow stacks the two when the labels don't fit side by side (narrow phone, big text) */}
+              {receipts.length < receipt_limit && (
+                <ButtonRow style={styles.photo_buttons}>
                   <PrimaryButton
                     variant="secondary"
-                    title="Camera"
+                    title="Take a photo"
                     icon="camera-outline"
                     onPress={takePhoto}
                     style={styles.small_button}
                   />
                   <PrimaryButton
                     variant="secondary"
-                    title="Library"
+                    title="Choose from library"
                     icon="image-outline"
                     onPress={choosePhotos}
                     style={styles.small_button}
                   />
-                </View>
+                </ButtonRow>
               )}
+              <PermissionNotice
+                message={photo_notice ? photo_notice.message : ''}
+                show_settings={photo_notice ? photo_notice.show_settings : false}
+                onDismiss={() => setPhotoNotice(null)}
+                testID="receipt-permission-notice"
+              />
 
               <View style={styles.button_row}>
                 <PrimaryButton
@@ -585,6 +618,9 @@ const styles = themedStyles((COLORS) => ({
   small_button: {
     flex: 1,
     marginHorizontal: 0,
+  },
+  photo_buttons: {
+    marginTop: SPACING.sm,
   },
   cancel_button: {
     flex: 1,

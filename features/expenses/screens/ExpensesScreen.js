@@ -9,7 +9,8 @@ import {
   Alert,
   useWindowDimensions,
 } from 'react-native';
-import { ImagePicker } from '../../../util/systemPickers';
+import { pickPhotos } from '../../../util/photoPicker';
+import { receiptDeniedMessage } from '../utils/expenseReceipts';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Card from '../../../components/Card';
 import PrimaryButton from '../../../components/PrimaryButton';
@@ -220,13 +221,17 @@ function ExpensesScreen(props) {
 
   // camera first, then the form opens with the photo already attached
   async function scanReceipt() {
-    const permission = await ImagePicker.requestCameraPermissionsAsync();
-    if (!permission.granted) {
-      Alert.alert('Camera access needed', 'Allow camera access in settings to take a photo.');
+    // final demo pass: the shared picker asks first, and a no says why in receipt words
+    const result = await pickPhotos('camera', { quality: 0.7 });
+    if (result.status === 'denied') {
+      Alert.alert('Camera access needed', receiptDeniedMessage('camera', result.can_ask_again));
       return;
     }
-    const result = await ImagePicker.launchCameraAsync({ quality: 0.7 });
-    if (result.canceled) {
+    if (result.status === 'error') {
+      Alert.alert('Camera access needed', result.message);
+      return;
+    }
+    if (result.status !== 'picked') {
       return;
     }
     setEditingId(null);
@@ -402,15 +407,14 @@ function ExpensesScreen(props) {
           onPress={openNewForm}
         />
         {/* scanning makes a receipt photo, which waits for Firebase Storage, so only the phone's own list has it */}
-        {!expense_store.is_remote && (
-          <PrimaryButton
-            title="Scan Receipt"
-            icon="camera-outline"
-            variant="secondary"
-            style={styles.scan_button}
-            onPress={scanReceipt}
-          />
-        )}
+        {/* final demo pass: real mode uploads receipts again, so both modes have it */}
+        <PrimaryButton
+          title="Scan Receipt"
+          icon="camera-outline"
+          variant="secondary"
+          style={styles.scan_button}
+          onPress={scanReceipt}
+        />
       </ButtonRow>
       <View style={quick_row_style}>
         <PrimaryButton

@@ -24,6 +24,8 @@ import {
   server_payment_methods,
 } from '../features/expenses/utils/expenseApi';
 import { expense_categories, payment_methods } from '../data/expenseOptions';
+import { receiptPlan } from '../features/expenses/utils/expenseReceipts';
+import { uploadPhoto } from '../util/uploads';
 
 // expenses on the server for a real landlord, the phone's own list everywhere else (the demo, tenants, signed out)
 // the screens keep calling useWorkOrders() and useExpenses() the same way in both modes
@@ -137,6 +139,47 @@ function RemoteExpensesStore(props) {
     return property_id;
   }
 
+  // puts one expense's receipts in the list, the rest of it stays the same
+  function showReceipts(expense_id, receipts) {
+    keep(
+      list_ref.current.map((item) =>
+        item.id === expense_id ? { ...item, receipts: receipts } : item,
+      ),
+    );
+  }
+
+  // final demo pass: the receipt photo goes up after the expense is saved, the same sign, PUT, then key steps
+  // as every other photo (util/uploads.js shrinks it to a JPEG and checks its real byte length first, so an
+  // empty file never goes up), then a PATCH puts the key on the expense. the expense is already safe on the
+  // server, so a failed upload only loses the photo, and the alert offers Retry
+  async function attachReceipt(expense_id, local_uri) {
+    // what the server has now, so a failed upload can put it back (an edit keeps the old receipt)
+    const before = list_ref.current.find((item) => item.id === expense_id);
+    const server_receipts = before
+      ? (before.receipts || []).filter((uri) => uri !== local_uri)
+      : [];
+    showReceipts(expense_id, [local_uri]);
+    try {
+      const receipt_key = await uploadPhoto({ uri: local_uri, mime_type: 'image/jpeg' });
+      const saved = await updateExpenseRequest(expense_id, { receiptKey: receipt_key });
+      keep(list_ref.current.map((item) => (item.id === expense_id ? fromApiExpense(saved) : item)));
+      return true;
+    } catch (error) {
+      console.log("Couldn't upload the receipt", error.message);
+      // the list shows what the server really has, so the photo that didn't go up comes off it
+      showReceipts(expense_id, server_receipts);
+      Alert.alert(
+        "The receipt photo didn't upload",
+        (error.message || 'Check your connection.') + ' The expense itself is saved.',
+        [
+          { text: 'Not now', style: 'cancel' },
+          { text: 'Retry', onPress: () => attachReceipt(expense_id, local_uri) },
+        ],
+      );
+      return false;
+    }
+  }
+
   // adds an expense right away on screen, then on the server, and rolls back if it fails
   async function addExpense(order_id, fields) {
     const property_id = propertyIdOrAlert(fields.property);
@@ -157,11 +200,17 @@ function RemoteExpensesStore(props) {
     keep([shown, ...list_ref.current]);
     try {
       // receipts are photos, they wait for Firebase Storage, so none is saved with the expense
-      const receipt_key = null;
+      // final demo pass: they're back. a key already on the server goes with the expense, and a photo on the
+      // phone goes up once the expense exists (attachReceipt), so the screen never waits on the upload
+      const plan = receiptPlan(shown.receipts);
+      const receipt_key = plan.receipt_key;
       const created = await createExpense(
         toApiExpense({ ...shown, work_order_id: order_id || null }, property_id, receipt_key),
       );
       keep(list_ref.current.map((item) => (item.id === temp_id ? fromApiExpense(created) : item)));
+      if (plan.local_uri) {
+        attachReceipt(created.id, plan.local_uri);
+      }
       return true;
     } catch (error) {
       keep(list_ref.current.filter((item) => item.id !== temp_id));
@@ -183,12 +232,19 @@ function RemoteExpensesStore(props) {
     }
     keep(list_ref.current.map((item) => (item.id === expense_id ? merged : item)));
     try {
-      const receipt_key = null;
+      // a new photo from the phone keeps the old key until it's up, a removed one sends null
+      const plan = receiptPlan(merged.receipts);
+      const receipt_key = plan.local_uri
+        ? receiptPlan(before.receipts).receipt_key
+        : plan.receipt_key;
       const saved = await updateExpenseRequest(
         expense_id,
         toApiExpense(merged, property_id, receipt_key),
       );
       keep(list_ref.current.map((item) => (item.id === expense_id ? fromApiExpense(saved) : item)));
+      if (plan.local_uri) {
+        attachReceipt(expense_id, plan.local_uri);
+      }
       return true;
     } catch (error) {
       keep(list_ref.current.map((item) => (item.id === expense_id ? before : item)));

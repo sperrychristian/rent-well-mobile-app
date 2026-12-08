@@ -118,6 +118,8 @@ describe('the Year-End Report screen', () => {
     act(() => navigation_ref.navigate('Expenses'));
     await settle();
     expect(screen.queryAllByText('No receipt')).toHaveLength(0);
-    expect(receiptText()).toHaveLength(0);
+    // final demo pass: real mode uploads receipt photos again, so the Scan Receipt button is meant to be there
+    expect(receiptText().filter((node) => node.props.children !== 'Scan Receipt')).toHaveLength(0);
+    expect(screen.getByText('Scan Receipt')).toBeTruthy();
   });
 });
