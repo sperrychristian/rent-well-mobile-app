@@ -1,12 +1,13 @@
 import { Text, View, ScrollView, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SPACING, TYPE, SIZES } from '../../../constants/theme';
+import { Ionicons } from '@expo/vector-icons';
+import { COLORS, SPACING, TYPE, SIZES } from '../../../constants/theme';
 import PrimaryButton from '../../../components/PrimaryButton';
-import Wordmark from '../../../components/ui/Wordmark';
 import FadeInView from '../../../components/ui/FadeInView';
 import IconCircle from '../../../components/ui/IconCircle';
 import { useWorkOrders } from '../../../store/WorkOrdersContext';
 import { themedStyles } from '../../../util/themedStyles';
+import { isSideBySide, name_max_multiplier, welcomeHeroSizes } from '../utils/welcomeLayout';
 
 // the design pass: a hero with the pixel house and the wordmark over a faint pixel grid,
 // and the buttons down in the thumb zone (Log In, then Sign Up, then the demo with a line explaining it)
@@ -23,8 +24,10 @@ const trust_items = [
 function WelcomeScreen(props) {
   const { exitDemo } = useWorkOrders();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
-  const side_by_side = width > height && width >= 700;
+  const { width, height, fontScale } = useWindowDimensions();
+  const side_by_side = isSideBySide(width, height);
+  // milestone 3 device fixes: the logo and the name are sized from the window, so they lead the screen
+  const hero = welcomeHeroSizes(width, height, insets, fontScale);
 
   return (
     <View style={styles.screen}>
@@ -40,7 +43,26 @@ function WelcomeScreen(props) {
         ]}
       >
         <FadeInView index={0} style={[styles.hero, side_by_side && styles.half]}>
-          <Wordmark size={height < 600 ? 'medium' : 'large'} tagline={null} />
+          {/* the logo is the hero now: the green line house big on top, the name under it sized to fit one line */}
+          <View style={[styles.logo_block, { gap: hero.gap }]}>
+            <View
+              accessible
+              accessibilityRole="image"
+              accessibilityLabel="Rent Well logo, a green house"
+              testID="welcome-logo"
+            >
+              <Ionicons name="home-outline" size={hero.logo} color={COLORS.cta} />
+            </View>
+            <Text
+              style={[styles.name, { fontSize: hero.name, lineHeight: hero.name_line }]}
+              maxFontSizeMultiplier={name_max_multiplier}
+              numberOfLines={1}
+              accessibilityRole="header"
+              testID="welcome-wordmark"
+            >
+              Rent Well
+            </Text>
+          </View>
           <Text style={styles.value_prop}>
             Rent, repairs, and receipts for your rentals, all in one calm place.
           </Text>
@@ -154,6 +176,14 @@ const styles = themedStyles((COLORS) => ({
   demo_note: {
     ...TYPE.caption,
     color: COLORS.text_muted,
+    textAlign: 'center',
+  },
+  logo_block: {
+    alignItems: 'center',
+  },
+  name: {
+    ...TYPE.wordmark,
+    color: COLORS.title,
     textAlign: 'center',
   },
   value_prop: {
