@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Modal, View, Text, TextInput, Pressable, ScrollView, Switch, Alert } from 'react-native';
+import { Modal, View, Text, TextInput, ScrollView, Switch, Alert } from 'react-native';
 import KeyboardAvoider from '../../../components/forms/KeyboardAvoider';
 import { Ionicons } from '@expo/vector-icons';
 // the pop-up forms share the sheet look from components/ui, the JSX still says Card
@@ -16,6 +16,7 @@ import { list_styles } from '../../../components/ui/listStyles';
 import { useReduceMotion } from '../../../components/ui/useReduceMotion';
 import { themedStyles } from '../../../util/themedStyles';
 import { modal_orientations } from '../../../util/orientation';
+import ChoiceChips, { choicesFrom } from '../../../components/forms/ChoiceChips';
 
 // props: visible, onSave, onClose, plus optional document (edit mode), initial_file (a scan taken first),
 // default_name, default_category, default_property, and property_names
@@ -199,42 +200,23 @@ function DocumentFormModal(props) {
               />
 
               <Text style={styles.label}>Category</Text>
-              <View style={styles.wrap_row}>
-                {document_categories.map((option) => (
-                  <Pressable
-                    key={option}
-                    onPress={() => chooseCategory(option)}
-                    hitSlop={{ top: 8, bottom: 8 }}
-                    style={[styles.chip, category === option && styles.chip_active]}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: category === option }}
-                  >
-                    <Text style={styles.chip_text}>{option}</Text>
-                  </Pressable>
-                ))}
-              </View>
+              <ChoiceChips
+                accessibilityLabel="Category"
+                options={choicesFrom(document_categories)}
+                selected={category}
+                onSelect={chooseCategory}
+                style={styles.choice_group}
+              />
 
               <Text style={styles.label}>Property</Text>
               {property_names.length > 0 && (
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  style={styles.chip_scroll}
-                  contentContainerStyle={styles.chip_row}
-                >
-                  {property_names.map((option) => (
-                    <Pressable
-                      key={option}
-                      onPress={() => setProperty(option)}
-                      hitSlop={{ top: 8, bottom: 8 }}
-                      style={[styles.chip, property === option && styles.chip_active]}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: property === option }}
-                    >
-                      <Text style={styles.chip_text}>{option}</Text>
-                    </Pressable>
-                  ))}
-                </ScrollView>
+                <ChoiceChips
+                  accessibilityLabel="Property"
+                  options={choicesFrom(property_names)}
+                  selected={property}
+                  onSelect={setProperty}
+                  style={styles.choice_group}
+                />
               )}
               <TextInput
                 style={styles.input}
@@ -313,6 +295,9 @@ function DocumentFormModal(props) {
 export default DocumentFormModal;
 
 const styles = themedStyles((COLORS) => ({
+  choice_group: {
+    marginBottom: SPACING.sm,
+  },
   root: {
     flex: 1,
   },
@@ -376,31 +361,6 @@ const styles = themedStyles((COLORS) => ({
   notes_input: {
     minHeight: SIZES.touch + SPACING.lg + SPACING.xs,
     textAlignVertical: 'top',
-  },
-  // without this the horizontal list grows to fill the spare height and the chips stretch with it
-  chip_scroll: {
-    flexGrow: 0,
-  },
-  chip_row: {
-    gap: SPACING.sm,
-    paddingBottom: SPACING.sm,
-  },
-  wrap_row: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: SPACING.sm,
-    marginBottom: SPACING.sm,
-  },
-  chip: {
-    ...list_styles.chip,
-    paddingVertical: SPACING.sm,
-    paddingHorizontal: SPACING.md,
-  },
-  chip_active: {
-    ...list_styles.chip_active,
-  },
-  chip_text: {
-    ...list_styles.chip_text,
   },
   switch_row: {
     flexDirection: 'row',

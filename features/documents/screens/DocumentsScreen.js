@@ -28,6 +28,7 @@ import { iconFor, expiryTag, daysUntil } from '../utils/documentHelpers';
 import { document_categories, expiring_soon_days } from '../../../data/documentOptions';
 import { COLORS, SPACING, TYPE, SIZES, OPACITY, NUMBERS } from '../../../constants/theme';
 import { list_styles } from '../../../components/ui/listStyles';
+import Chip from '../../../components/ui/Chip';
 import ScreenState from '../../../components/ui/ScreenState';
 import StatusLabel from '../../../components/ui/StatusLabel';
 import { themedStyles } from '../../../util/themedStyles';
@@ -286,16 +287,12 @@ function DocumentsScreen() {
         contentContainerStyle={styles.chip_row}
       >
         {['All', ...property_names].map((name) => (
-          <Pressable
+          <Chip
             key={name}
+            label={name}
+            selected={property_filter === name}
             onPress={() => setPropertyFilter(name)}
-            style={[styles.chip, property_filter === name && styles.chip_active]}
-            hitSlop={{ top: 8, bottom: 8 }}
-            accessibilityRole="button"
-            accessibilityState={{ selected: property_filter === name }}
-          >
-            <Text style={styles.chip_text}>{name}</Text>
-          </Pressable>
+          />
         ))}
       </ScrollView>
 
@@ -306,16 +303,12 @@ function DocumentsScreen() {
         contentContainerStyle={styles.chip_row}
       >
         {['All', ...document_categories].map((option) => (
-          <Pressable
+          <Chip
             key={option}
+            label={option}
+            selected={category_filter === option}
             onPress={() => setCategoryFilter(option)}
-            style={[styles.chip, category_filter === option && styles.chip_active]}
-            hitSlop={{ top: 8, bottom: 8 }}
-            accessibilityRole="button"
-            accessibilityState={{ selected: category_filter === option }}
-          >
-            <Text style={styles.chip_text}>{option}</Text>
-          </Pressable>
+          />
         ))}
       </ScrollView>
 
@@ -346,16 +339,12 @@ function DocumentsScreen() {
       <View style={styles.sort_row}>
         <Text style={styles.sort_label}>Sort</Text>
         {sort_options.map((option) => (
-          <Pressable
+          <Chip
             key={option}
+            label={option}
+            selected={sort_by === option}
             onPress={() => setSortBy(option)}
-            style={[styles.chip, sort_by === option && styles.chip_active]}
-            hitSlop={{ top: 8, bottom: 8 }}
-            accessibilityRole="button"
-            accessibilityState={{ selected: sort_by === option }}
-          >
-            <Text style={styles.chip_text}>{option}</Text>
-          </Pressable>
+          />
         ))}
       </View>
     </View>
@@ -497,15 +486,6 @@ const styles = themedStyles((COLORS) => ({
   },
   chip_row: {
     ...list_styles.chip_row,
-  },
-  chip: {
-    ...list_styles.chip,
-  },
-  chip_active: {
-    ...list_styles.chip_active,
-  },
-  chip_text: {
-    ...list_styles.chip_text,
   },
   summary_label: {
     ...TYPE.body_small,
