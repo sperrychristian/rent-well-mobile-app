@@ -25,3 +25,21 @@ export function useIsLandscape() {
   const { width, height } = useWindowDimensions();
   return isLandscapeSize(width, height);
 }
+
+// final demo pass: how many columns the home rows get. one in portrait, two on a phone on its side, and three
+// once the window is wide enough that each column still has room for a title and a subtitle (a tablet)
+export const grid_three_column_width = 1000;
+
+// the column count for a window size, pulled out so the tests can check it without a phone
+export function gridColumnsFor(width, height) {
+  if (!isLandscapeSize(width, height)) {
+    return 1;
+  }
+  return width >= grid_three_column_width ? 3 : 2;
+}
+
+// the hook version, it changes the moment the phone turns
+export function useGridColumns() {
+  const { width, height } = useWindowDimensions();
+  return gridColumnsFor(width, height);
+}

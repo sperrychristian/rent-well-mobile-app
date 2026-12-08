@@ -83,9 +83,9 @@ test('wider than tall is landscape, and every sheet is allowed to turn', () => {
 });
 
 describe.each([
-  ['landscape', landscape, 'home-landscape'],
-  ['portrait', portrait, 'home-portrait'],
-])('in %s', (name, size, home_layout) => {
+  ['landscape', landscape, 'home-landscape', 'home-grid-2'],
+  ['portrait', portrait, 'home-portrait', 'home-grid-1'],
+])('in %s', (name, size, home_layout, home_grid) => {
   beforeEach(() => {
     mock_window = size;
   });
@@ -94,6 +94,8 @@ describe.each([
     await startDemo('Demo as Landlord');
     expect(navigation_ref.getCurrentRoute().name).toBe('Dashboard');
     expect(screen.getByTestId(home_layout)).toBeTruthy();
+    // final demo pass: the rows go two across on a phone on its side, one column upright
+    expect(screen.getByTestId(home_grid)).toBeTruthy();
     for (const route_name of [
       'WorkOrders',
       'Payments',
@@ -114,6 +116,7 @@ describe.each([
     await startDemo('Demo as Tenant');
     expect(navigation_ref.getCurrentRoute().name).toBe('TenantHome');
     expect(screen.getByTestId(home_layout)).toBeTruthy();
+    expect(screen.getByTestId(home_grid)).toBeTruthy();
     for (const route_name of ['MyRequests', 'Payments', 'Messages', 'Calendar', 'NewWorkOrder']) {
       await go(route_name);
       expect(navigation_ref.getCurrentRoute().name).toBe(route_name);

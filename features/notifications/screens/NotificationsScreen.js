@@ -25,12 +25,15 @@ import {
 import { preferenceRows, permissionWords, testPushWords } from '../utils/notificationHelpers';
 import { COLORS, SIZES, SPACING, TYPE } from '../../../constants/theme';
 import { themedStyles } from '../../../util/themedStyles';
+import { screenSidePadding } from '../../../util/layout';
 
 // Phase 5: Settings, Notifications. the phone's permission (with a way to iOS Settings when it's off),
 // one switch per category from GET and PUT /me/notification-preferences, the payment problems that are
 // always on, and Send test notification (POST /me/push/test). the demo sends nothing, so it only says so
 function NotificationsScreen() {
   const insets = useSafeAreaInsets();
+  // final demo pass: this screen runs full width, so on its side the notch side gets its inset too
+  const container_style = [styles.container, screenSidePadding(insets)];
   const { user } = useAuth();
   const { demo_mode } = useWorkOrders();
   const toast = useToast();
@@ -131,7 +134,7 @@ function NotificationsScreen() {
 
   if (!real) {
     return (
-      <ScrollView style={styles.container}>
+      <ScrollView style={container_style}>
         <Card>
           <Text style={styles.heading}>Notifications</Text>
           <Text style={styles.body}>
@@ -145,7 +148,7 @@ function NotificationsScreen() {
 
   if (push_off) {
     return (
-      <ScrollView style={styles.container} contentContainerStyle={styles.off_content}>
+      <ScrollView style={container_style} contentContainerStyle={styles.off_content}>
         <EmptyState
           icon="notifications-off-outline"
           title="No push notifications in this build"
@@ -163,7 +166,7 @@ function NotificationsScreen() {
 
   return (
     <ScrollView
-      style={styles.container}
+      style={container_style}
       contentContainerStyle={{ paddingBottom: insets.bottom + SPACING.lg }}
     >
       <Card>
