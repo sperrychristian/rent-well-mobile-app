@@ -239,6 +239,15 @@ describe('the demo', () => {
     const photo = card().getAllByTestId('avatar-photo', { includeHiddenElements: true })[0];
     expect(photo.props.source).toEqual({ uri: 'file:///picked.jpg' });
     expect(FileSystem.createUploadTask).not.toHaveBeenCalled();
+    // final demo pass: the drawer's profile line shows the same photo and the demo landlord's name
+    const drawer_profile = within(
+      screen.getByTestId('drawer-profile', { includeHiddenElements: true }),
+    );
+    expect(
+      drawer_profile.getAllByTestId('avatar-photo', { includeHiddenElements: true })[0].props
+        .source,
+    ).toEqual({ uri: 'file:///picked.jpg' });
+    expect(drawer_profile.getByText('Taylor Brooks', { includeHiddenElements: true })).toBeTruthy();
 
     fireEvent.press(card().getByText('Remove photo'));
     await settle();

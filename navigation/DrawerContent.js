@@ -8,6 +8,11 @@ import SectionHeader from '../components/ui/SectionHeader';
 import LogoutButton from '../features/auth/components/LogoutButton';
 import { useAppRole } from '../features/auth/hooks/useAppRole';
 import { useWorkOrders } from '../store/WorkOrdersContext';
+import { useAuth } from '../store/AuthContext';
+import Avatar from '../components/ui/Avatar';
+import { useMyAvatar } from '../features/profile/hooks/useAvatars';
+import { demo_landlord } from '../features/messages/data/sampleThreads';
+import { demo_tenant } from '../features/tenants/data/sampleTenants';
 import { navigation_map, hubs, tabs_route } from './navigationMap';
 import { COLORS, SPACING, TYPE, BORDER, SIZES } from '../constants/theme';
 import { themedStyles } from '../util/themedStyles';
@@ -62,6 +67,11 @@ function DrawerRow(props) {
 function DrawerContent(props) {
   const role = useAppRole() === 'tenant' ? 'tenant' : 'owner';
   const { demo_mode } = useWorkOrders();
+  // final demo pass: my photo and name at the top of the drawer, a tap opens Settings where the photo changes
+  const { user } = useAuth();
+  const avatar = useMyAvatar();
+  const demo_name = role === 'tenant' ? demo_tenant.name : demo_landlord.name;
+  const my_name = user && user.name ? user.name : demo_mode ? demo_name : '';
   const state = props.state;
   const focused = state.routes[state.index];
   // which tab is showing, when the tabs are the drawer screen in front
@@ -102,6 +112,24 @@ function DrawerContent(props) {
       <View style={styles.top}>
         <Wordmark size="small" align="left" tagline={null} />
         <Text style={styles.role}>{roleLabel(role, demo_mode)}</Text>
+        <Pressable
+          onPress={() => pickSection('Settings')}
+          accessibilityRole="button"
+          accessibilityLabel={(my_name ? my_name + ', ' : '') + 'profile and settings'}
+          testID="drawer-profile"
+          style={({ pressed }) => [styles.profile, pressed && styles.row_on]}
+        >
+          <Avatar
+            name={my_name}
+            size={SIZES.header_avatar}
+            uri={avatar.uri}
+            onLoadError={avatar.onLoadError}
+          />
+          <View style={styles.profile_text}>
+            {my_name ? <Text style={styles.profile_name}>{my_name}</Text> : null}
+            <Text style={styles.role}>Profile and settings</Text>
+          </View>
+        </Pressable>
       </View>
       {sections.map((section) => (
         <View key={section.title} style={styles.section}>
@@ -148,6 +176,21 @@ const styles = themedStyles((COLORS) => ({
   },
   section: {
     marginTop: SPACING.sm,
+  },
+  profile: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
+    minHeight: SIZES.drawer_row,
+    marginTop: SPACING.md,
+    paddingHorizontal: SPACING.sm,
+  },
+  profile_text: {
+    flex: 1,
+  },
+  profile_name: {
+    ...TYPE.subheading,
+    color: COLORS.text,
   },
   // the hairline under Settings already closes the section, so the row just sits a little below it
   logout: {

@@ -211,7 +211,7 @@ const data_operations = [
     'util/uploads.js',
     'uploadPhoto',
     "'/uploads/sign'",
-    ['NewWorkOrder', 'RequestDetail', 'MessageThread'],
+    ['NewWorkOrder', 'RequestDetail', 'MessageThread', 'Expenses'],
   ],
   [
     'Upload a profile photo',
