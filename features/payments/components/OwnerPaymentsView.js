@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, Pressable, RefreshControl } from 'react-native';
-import { useScreenBottomPadding } from '../../../util/layout';
+import { useScreenBottomPadding, useScreenSidePadding } from '../../../util/layout';
 import { Ionicons } from '@expo/vector-icons';
 import Card from '../../../components/ui/Card';
 import SummaryBlock from '../../../components/ui/SummaryBlock';
@@ -43,6 +43,8 @@ function placeOf(ledger) {
 function OwnerPaymentsView(props) {
   // milestone 3 device fixes: this is a tab screen, the tab bar already pads the home indicator, so 0 here
   const bottom_padding = useScreenBottomPadding(true);
+  // milestone 3 follow-ups: in landscape the notch or the navigation bar sits on one side
+  const side_padding = useScreenSidePadding();
   const ledger_store = useLedger();
   const review = useLedgerReview();
   const today = ledger_store.today;
@@ -370,7 +372,11 @@ function OwnerPaymentsView(props) {
   return (
     <View style={styles.container}>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: bottom_padding + SPACING.xl }]}
+        contentContainerStyle={[
+          styles.content,
+          side_padding,
+          { paddingBottom: bottom_padding + SPACING.xl },
+        ]}
         refreshControl={
           <RefreshControl
             refreshing={ledger_store.refreshing}

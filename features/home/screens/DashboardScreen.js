@@ -1,6 +1,6 @@
 import { View, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useScreenBottomPadding } from '../../../util/layout';
+import { useScreenBottomPadding, screenSidePadding } from '../../../util/layout';
 import { SPACING, SIZES } from '../../../constants/theme';
 import PrimaryButton from '../../../components/PrimaryButton';
 import DemoBanner from '../../../components/DemoBanner';
@@ -106,10 +106,7 @@ function DashboardScreen(props) {
         contentContainerStyle={[
           styles.content,
           // the side insets keep the content clear of the notch when the phone is on its side
-          {
-            paddingLeft: SIZES.screen_padding + insets.left,
-            paddingRight: SIZES.screen_padding + insets.right,
-          },
+          screenSidePadding(insets),
           is_landscape && styles.content_landscape,
         ]}
       >

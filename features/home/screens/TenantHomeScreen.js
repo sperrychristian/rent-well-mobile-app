@@ -1,7 +1,7 @@
 import { View, Text, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useScreenBottomPadding } from '../../../util/layout';
+import { useScreenBottomPadding, screenSidePadding } from '../../../util/layout';
 import DemoBanner from '../../../components/DemoBanner';
 import LogoutButton from '../../auth/components/LogoutButton';
 import { useAuth } from '../../../store/AuthContext';
@@ -41,10 +41,7 @@ function TenantHomeScreen(props) {
   // milestone 3: in landscape the hero and the rows sit side by side instead of one long column
   const is_landscape = useIsLandscape();
   // the side insets keep the content clear of the notch when the phone is on its side
-  const side_padding = {
-    paddingLeft: SIZES.screen_padding + insets.left,
-    paddingRight: SIZES.screen_padding + insets.right,
-  };
+  const side_padding = screenSidePadding(insets);
   const { user } = useAuth();
   const { unread_total } = useMessages();
   const { active_count, demo_mode, orders } = useWorkOrders();

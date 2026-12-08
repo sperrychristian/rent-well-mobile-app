@@ -6,6 +6,7 @@
 import { useContext } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomTabBarHeightContext } from '@react-navigation/bottom-tabs';
+import { SIZES } from '../constants/theme';
 
 // the bottom padding a screen needs for the safe area: 0 inside the tabs, the inset anywhere else
 export function screenBottomPadding(is_in_tabs, bottom_inset) {
@@ -19,4 +20,20 @@ export function useScreenBottomPadding(is_in_tabs) {
   const tab_bar_height = useContext(BottomTabBarHeightContext);
   const in_tabs = is_in_tabs === undefined ? tab_bar_height !== undefined : is_in_tabs;
   return screenBottomPadding(in_tabs, insets.bottom);
+}
+
+// milestone 3 follow-ups: the sides. on its side a phone's notch or its navigation bar sits on the left or
+// right, and the safe area says how wide. every screen pads SIZES.screen_padding plus that inset, the way
+// the Dashboard always did, so content never slides under the notch
+export function screenSidePadding(insets) {
+  const sides = insets || {};
+  return {
+    paddingLeft: SIZES.screen_padding + (sides.left || 0),
+    paddingRight: SIZES.screen_padding + (sides.right || 0),
+  };
+}
+
+// the hook version, for a screen's outer view or its scroll content
+export function useScreenSidePadding() {
+  return screenSidePadding(useSafeAreaInsets());
 }

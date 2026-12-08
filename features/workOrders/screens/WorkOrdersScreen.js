@@ -2,7 +2,7 @@ import { View, FlatList, Alert, Text, ScrollView, TextInput, RefreshControl } fr
 import ExpenseDetailsModal from '../../expenses/components/ExpenseDetailsModal';
 import { COLORS, SPACING, FONTS, SIZES } from '../../../constants/theme';
 import WorkOrderCard from '../components/WorkOrderCard';
-import { useScreenBottomPadding } from '../../../util/layout';
+import { useScreenBottomPadding, useScreenSidePadding } from '../../../util/layout';
 import { useState } from 'react';
 import AddExpenseModal from '../../expenses/components/AddExpenseModal';
 import { useWorkOrders } from '../../../store/WorkOrdersContext';
@@ -30,6 +30,8 @@ function WorkOrdersScreen(props) {
   // need the insets so the title clears the notch and status bar
   // milestone 3 device fixes: this is a tab screen, the tab bar already pads the home indicator, so 0 here
   const bottom_padding = useScreenBottomPadding(true);
+  // milestone 3 follow-ups: in landscape the notch or the navigation bar sits on one side
+  const side_padding = useScreenSidePadding();
   // the orders and the actions live in the shared context now so every screen sees the same data
   const {
     orders,
@@ -231,7 +233,7 @@ function WorkOrdersScreen(props) {
   );
 
   return (
-    <View style={[styles.container, { paddingTop: SPACING.md }]}>
+    <View style={[styles.container, side_padding, { paddingTop: SPACING.md }]}>
       {/* FlatList only renders what's on screen, so it scales when the list gets long */}
       {/* real mode can still be loading or have failed with nothing saved, so those get their own screens */}
       {is_remote && orders_status === 'loading' && orders.length === 0 ? (

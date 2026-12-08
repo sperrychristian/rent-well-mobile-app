@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { View, Text, FlatList, RefreshControl } from 'react-native';
-import { useScreenBottomPadding } from '../../../util/layout';
+import { useScreenBottomPadding, useScreenSidePadding } from '../../../util/layout';
 import { COLORS, SPACING, TYPE, SIZES } from '../../../constants/theme';
 import Card from '../../../components/Card';
 import PrimaryButton from '../../../components/PrimaryButton';
@@ -20,6 +20,8 @@ function MessagesScreen(props) {
   useRefreshOnFocus(props.navigation, ['messages']);
   // milestone 3 device fixes: this is a tab screen, the tab bar already pads the home indicator, so 0 here
   const bottom_padding = useScreenBottomPadding(true);
+  // milestone 3 follow-ups: in landscape the notch or the navigation bar sits on one side
+  const side_padding = useScreenSidePadding();
   // the work order screens pass the tenant's name in, so it can be missing when opened from the dashboard
   const tenant = props.route.params ? props.route.params.tenant : null;
   const { mode, my_user_id, conversations, status, error_message, reloadConversations } =
@@ -117,7 +119,7 @@ function MessagesScreen(props) {
   }
 
   return (
-    <View style={[styles.container, { paddingTop: SPACING.md }]}>
+    <View style={[styles.container, side_padding, { paddingTop: SPACING.md }]}>
       {/* only shows while the demo is running */}
       <DemoBanner />
       {is_owner && (

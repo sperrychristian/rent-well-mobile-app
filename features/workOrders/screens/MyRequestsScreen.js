@@ -1,6 +1,6 @@
 import { View, Text, FlatList, Pressable, RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useScreenBottomPadding } from '../../../util/layout';
+import { useScreenBottomPadding, useScreenSidePadding } from '../../../util/layout';
 import PrimaryButton from '../../../components/PrimaryButton';
 import ErrorState from '../../../components/ErrorState';
 import { useWorkOrders } from '../../../store/WorkOrdersContext';
@@ -21,6 +21,8 @@ function MyRequestsScreen(props) {
   useRefreshOnFocus(props.navigation, ['orders']);
   // milestone 3 device fixes: this is a tab screen, the tab bar already pads the home indicator, so 0 here
   const bottom_padding = useScreenBottomPadding(true);
+  // milestone 3 follow-ups: in landscape the notch or the navigation bar sits on one side
+  const side_padding = useScreenSidePadding();
   const {
     orders,
     is_remote,
@@ -121,7 +123,7 @@ function MyRequestsScreen(props) {
   }
 
   return (
-    <View style={[styles.container, { paddingTop: SPACING.md }]}>
+    <View style={[styles.container, side_padding, { paddingTop: SPACING.md }]}>
       <PrimaryButton
         title="Report an Issue"
         icon="add-circle-outline"
