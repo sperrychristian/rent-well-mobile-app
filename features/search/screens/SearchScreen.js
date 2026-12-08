@@ -3,6 +3,7 @@ import { View, Text, TextInput, SectionList, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ListRow from '../../../components/ui/ListRow';
+import KeyboardAvoider from '../../../components/forms/KeyboardAvoider';
 import SectionHeader from '../../../components/ui/SectionHeader';
 import EmptyState from '../../../components/ui/EmptyState';
 import { list_styles } from '../../../components/ui/listStyles';
@@ -200,7 +201,8 @@ function SearchScreen(props) {
   }
 
   return (
-    <View style={styles.container}>
+    // milestone 3 device fixes: the results end right above the keyboard, so the last ones can scroll into view
+    <KeyboardAvoider style={styles.container} content_pads_inset={false}>
       <View style={styles.search_row}>
         <Ionicons
           name="search-outline"
@@ -244,7 +246,7 @@ function SearchScreen(props) {
         </Text>
       ) : null}
       {body}
-    </View>
+    </KeyboardAvoider>
   );
 }
 

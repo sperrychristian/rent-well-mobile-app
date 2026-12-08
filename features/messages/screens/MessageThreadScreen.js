@@ -7,16 +7,15 @@ import {
   Pressable,
   Image,
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Alert,
   AppState,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ImagePicker } from '../../../util/systemPickers';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useHeaderHeight } from '@react-navigation/elements';
 import ErrorState from '../../../components/ErrorState';
+import KeyboardAvoider from '../../../components/forms/KeyboardAvoider';
+import { useKeyboardHeight } from '../../../util/keyboard';
 import MessageBubble from '../components/MessageBubble';
 import ImageViewerModal from '../components/ImageViewerModal';
 import { useMessages } from '../../../store/MessagesContext';
@@ -40,7 +39,16 @@ const max_body_length = 2000;
 function MessageThreadScreen(props) {
   const insets = useSafeAreaInsets();
   // the header sits above this screen now, so the keyboard lift has to count its height too
-  const header_height = useHeaderHeight();
+  // milestone 3 device fixes: KeyboardAvoider sits flush with the bottom of the screen, so the header
+  // no longer changes how much it lifts, and the header height isn't needed here anymore
+  const list_ref = useRef(null);
+  const keyboard_height = useKeyboardHeight();
+  // when the keyboard opens I bring the newest message back into view (the list is flipped, so it's offset 0)
+  useEffect(() => {
+    if (keyboard_height > 0 && list_ref.current) {
+      list_ref.current.scrollToOffset({ offset: 0, animated: true });
+    }
+  }, [keyboard_height]);
   const conversation_id = props.route.params.conversationId;
   const {
     is_demo,
@@ -256,6 +264,7 @@ function MessageThreadScreen(props) {
   } else {
     list = (
       <FlatList
+        ref={list_ref}
         inverted
         style={styles.list}
         data={messages}
@@ -297,11 +306,9 @@ function MessageThreadScreen(props) {
 
   return (
     // iOS needs padding to lift the composer, Android already resizes the window
-    <KeyboardAvoidingView
-      keyboardVerticalOffset={header_height}
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    // milestone 3 device fixes: Android 15+ stopped resizing it (edge-to-edge), so KeyboardAvoider pads both.
+    // the composer pads the bottom inset itself, so the avoider takes it off and the box sits on the keyboard
+    <KeyboardAvoider style={styles.container} testID="message-thread">
       <View style={[styles.inner, { paddingTop: SPACING.md }]}>
         <Text style={styles.name_line}>
           {conversation ? conversation.otherUser.name : 'Messages'}
@@ -382,7 +389,7 @@ function MessageThreadScreen(props) {
       </View>
 
       <ImageViewerModal url={viewer_url} onClose={() => setViewerUrl(null)} />
-    </KeyboardAvoidingView>
+    </KeyboardAvoider>
   );
 }
 

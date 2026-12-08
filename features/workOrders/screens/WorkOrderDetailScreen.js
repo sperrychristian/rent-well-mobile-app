@@ -1,22 +1,12 @@
 import { useState, useEffect, useRef, useLayoutEffect } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  ScrollView,
-  Image,
-  Pressable,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-} from 'react-native';
+import { View, Text, TextInput, ScrollView, Image, Pressable, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useHeaderHeight } from '@react-navigation/elements';
 import Card from '../../../components/Card';
 import PrimaryButton from '../../../components/PrimaryButton';
 import AddExpenseModal from '../../expenses/components/AddExpenseModal';
 import RemoteImage from '../../../components/RemoteImage';
 import ErrorState from '../../../components/ErrorState';
+import KeyboardAvoider from '../../../components/forms/KeyboardAvoider';
 import ImageViewerModal from '../../messages/components/ImageViewerModal';
 import { useWorkOrders } from '../../../store/WorkOrdersContext';
 import { useMessages } from '../../../store/MessagesContext';
@@ -92,7 +82,9 @@ function WorkOrderDetailScreen(props) {
 function WorkOrderDetailContent(props) {
   const insets = useSafeAreaInsets();
   // the header sits above this screen now, so the keyboard lift has to count its height too
-  const header_height = useHeaderHeight();
+  // milestone 3 device fixes: KeyboardAvoider sits flush with the bottom of the screen, so the header
+  // no longer changes how much it lifts, and the header height isn't needed here anymore
+  const keyboard_scroll_ref = useRef(null);
   const {
     getOrder,
     startWorkOrder,
@@ -236,12 +228,13 @@ function WorkOrderDetailContent(props) {
 
   return (
     // iOS needs padding to lift the form, Android already resizes the window so it uses height
-    <KeyboardAvoidingView
-      keyboardVerticalOffset={header_height}
+    <KeyboardAvoider
       style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      content_pads_inset={false}
+      scroll_ref={keyboard_scroll_ref}
     >
       <ScrollView
+        ref={keyboard_scroll_ref}
         contentContainerStyle={[
           styles.content,
           {
@@ -459,7 +452,7 @@ function WorkOrderDetailContent(props) {
         onClose={() => setShowExpenseForm(false)}
       />
       <ImageViewerModal url={viewer_url} onClose={() => setViewerUrl(null)} />
-    </KeyboardAvoidingView>
+    </KeyboardAvoider>
   );
 }
 

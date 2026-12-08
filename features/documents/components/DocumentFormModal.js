@@ -1,16 +1,6 @@
-import { useState, useEffect } from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  TextInput,
-  Pressable,
-  ScrollView,
-  Switch,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-} from 'react-native';
+import { useState, useEffect, useRef } from 'react';
+import { Modal, View, Text, TextInput, Pressable, ScrollView, Switch, Alert } from 'react-native';
+import KeyboardAvoider from '../../../components/forms/KeyboardAvoider';
 import { Ionicons } from '@expo/vector-icons';
 // the pop-up forms share the sheet look from components/ui, the JSX still says Card
 import Card from '../../../components/ui/ModalCard';
@@ -31,6 +21,7 @@ import { modal_orientations } from '../../../util/orientation';
 // default_name, default_category, default_property, and property_names
 // onSave gets the document fields and the newly picked file, which is null when the file didn't change
 function DocumentFormModal(props) {
+  const keyboard_scroll_ref = useRef(null);
   // with Reduce Motion on the sheet just appears, no slide or fade
   const reduce_motion = useReduceMotion();
   const document_id = props.document ? props.document.id : null;
@@ -148,12 +139,14 @@ function DocumentFormModal(props) {
     >
       <View style={styles.root}>
         {/* iOS needs padding to lift the form, Android already resizes the window so it uses height */}
-        <KeyboardAvoidingView
+        <KeyboardAvoider
           style={styles.backdrop}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          content_pads_inset={false}
+          scroll_ref={keyboard_scroll_ref}
         >
           {/* scroll view keeps Save reachable when the form is taller than the screen or the keyboard is open */}
           <ScrollView
+            ref={keyboard_scroll_ref}
             contentContainerStyle={styles.scroll_content}
             keyboardShouldPersistTaps="handled"
           >
@@ -311,7 +304,7 @@ function DocumentFormModal(props) {
               </View>
             </Card>
           </ScrollView>
-        </KeyboardAvoidingView>
+        </KeyboardAvoider>
       </View>
     </Modal>
   );

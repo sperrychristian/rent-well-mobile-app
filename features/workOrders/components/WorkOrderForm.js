@@ -1,15 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
-  AccessibilityInfo,
-} from 'react-native';
+import { View, Text, ScrollView, AccessibilityInfo } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Input from '../../../components/forms/Input';
 import DateInput from '../../../components/forms/DateInput';
+import KeyboardAvoider from '../../../components/forms/KeyboardAvoider';
 import ChoiceChips from '../../../components/forms/ChoiceChips';
 import PrimaryButton from '../../../components/PrimaryButton';
 import WorkOrderPlaceFields from './WorkOrderPlaceFields';
@@ -348,10 +342,13 @@ function WorkOrderForm(props) {
 
   return (
     // iOS doesn't resize the app when the keyboard opens, so it needs padding; Android already moves the content up on its own
-    <KeyboardAvoidingView
-      keyboardVerticalOffset={props.keyboardOffset || 0}
+    // milestone 3 device fixes: Android 15+ stopped moving it (edge-to-edge), so KeyboardAvoider pads both now.
+    // it sits flush with the bottom of the screen, so keyboardOffset (the header height) isn't added anymore
+    <KeyboardAvoider
+      testID="work-order-form"
       style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      content_pads_inset={false}
+      scroll_ref={scroll_ref}
     >
       <ScrollView
         ref={scroll_ref}
@@ -547,7 +544,7 @@ function WorkOrderForm(props) {
           </View>
         </View>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardAvoider>
   );
 }
 

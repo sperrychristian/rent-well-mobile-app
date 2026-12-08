@@ -1,4 +1,6 @@
-import { Modal, View, Text, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { useRef } from 'react';
+import { Modal, View, Text, ScrollView } from 'react-native';
+import KeyboardAvoider from '../../../components/forms/KeyboardAvoider';
 // the pop-up forms share the sheet look from components/ui
 import ModalCard from '../../../components/ui/ModalCard';
 import Button from '../../../components/ui/Button';
@@ -13,6 +15,7 @@ import { modal_orientations } from '../../../util/orientation';
 //   onSubmit, onClose
 // (submit_disabled greys out the main action, the rent reminder sheet uses it when nothing can be sent)
 function FormSheet(props) {
+  const keyboard_scroll_ref = useRef(null);
   // with Reduce Motion on the sheet just appears, no slide
   const reduce_motion = useReduceMotion();
   return (
@@ -25,11 +28,13 @@ function FormSheet(props) {
     >
       <View style={styles.root}>
         {/* iOS needs padding to lift the form, Android already resizes the window so it uses height */}
-        <KeyboardAvoidingView
+        <KeyboardAvoider
           style={styles.backdrop}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          content_pads_inset={false}
+          scroll_ref={keyboard_scroll_ref}
         >
           <ScrollView
+            ref={keyboard_scroll_ref}
             contentContainerStyle={styles.scroll_content}
             keyboardShouldPersistTaps="handled"
           >
@@ -63,7 +68,7 @@ function FormSheet(props) {
               </View>
             </ModalCard>
           </ScrollView>
-        </KeyboardAvoidingView>
+        </KeyboardAvoider>
       </View>
     </Modal>
   );

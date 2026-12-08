@@ -1,14 +1,6 @@
-import { useState } from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  Pressable,
-  ScrollView,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-} from 'react-native';
+import { useState, useRef } from 'react';
+import { Modal, View, Text, Pressable, ScrollView, Alert } from 'react-native';
+import KeyboardAvoider from '../../../components/forms/KeyboardAvoider';
 // the pop-up forms share the sheet look from components/ui, the JSX still says Card
 import Card from '../../../components/ui/ModalCard';
 import PrimaryButton from '../../../components/PrimaryButton';
@@ -25,6 +17,7 @@ import { modal_orientations } from '../../../util/orientation';
 // properties, invites, onConfirm (gets property_id and unit_label, gives back a promise), onClose
 // the screen gives it a new key each time it opens, so it starts fresh without an effect
 function PlaceModal(props) {
+  const keyboard_scroll_ref = useRef(null);
   // with Reduce Motion on the sheet just appears, no slide or fade
   const reduce_motion = useReduceMotion();
   const properties = props.properties || [];
@@ -81,11 +74,13 @@ function PlaceModal(props) {
     >
       <View style={styles.root}>
         {/* iOS needs padding to lift the form, Android already resizes the window so it uses height */}
-        <KeyboardAvoidingView
+        <KeyboardAvoider
           style={styles.backdrop}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          content_pads_inset={false}
+          scroll_ref={keyboard_scroll_ref}
         >
           <ScrollView
+            ref={keyboard_scroll_ref}
             contentContainerStyle={styles.scroll_content}
             keyboardShouldPersistTaps="handled"
           >
@@ -159,7 +154,7 @@ function PlaceModal(props) {
               </View>
             </Card>
           </ScrollView>
-        </KeyboardAvoidingView>
+        </KeyboardAvoider>
       </View>
     </Modal>
   );

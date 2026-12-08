@@ -264,6 +264,8 @@ function WorkOrdersScreen(props) {
           keyExtractor={(item) => item.id}
           contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + SPACING.lg }]}
           keyboardShouldPersistTaps="handled"
+          // milestone 3 device fixes: a drag closes the keyboard, so it never hides the end of the list
+          keyboardDismissMode="on-drag"
           refreshControl={
             is_remote ? (
               <RefreshControl

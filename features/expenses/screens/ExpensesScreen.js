@@ -687,6 +687,8 @@ function ExpensesScreen(props) {
         data={rows}
         keyExtractor={(item) => item.key}
         keyboardShouldPersistTaps="handled"
+        // milestone 3 device fixes: a drag closes the keyboard, so it never hides the end of the list
+        keyboardDismissMode="on-drag"
         contentContainerStyle={{ paddingBottom: insets.bottom + SPACING.lg + 56 }}
         ListHeaderComponent={list_header}
         ListEmptyComponent={

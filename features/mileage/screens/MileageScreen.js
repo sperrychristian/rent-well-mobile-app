@@ -177,6 +177,8 @@ function MileageScreen(props) {
         data={year_trips}
         keyExtractor={(item) => item.id}
         keyboardShouldPersistTaps="handled"
+        // milestone 3 device fixes: a drag closes the keyboard, so it never hides the end of the list
+        keyboardDismissMode="on-drag"
         contentContainerStyle={{ paddingBottom: insets.bottom + SPACING.lg }}
         ListHeaderComponent={list_header}
         ListEmptyComponent={

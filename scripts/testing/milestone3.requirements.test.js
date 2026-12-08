@@ -269,7 +269,8 @@ describe('Part 1, requirement 11: adaptive interface, both orientations', () => 
       source_files.filter((file) => pattern.test(source_text[file])).length;
     expect(count(/useWindowDimensions/)).toBeGreaterThanOrEqual(3);
     expect(count(/useSafeAreaInsets|SafeAreaView/)).toBeGreaterThanOrEqual(3);
-    expect(count(/KeyboardAvoidingView/)).toBeGreaterThanOrEqual(3);
+    // device fixes: KeyboardAvoidingView was swapped for my own KeyboardAvoider (it didn't work on Android 15+)
+    expect(count(/KeyboardAvoidingView|KeyboardAvoider/)).toBeGreaterThanOrEqual(3);
     expect(count(/Platform\.OS|Platform\.select/)).toBeGreaterThanOrEqual(3);
   });
 });

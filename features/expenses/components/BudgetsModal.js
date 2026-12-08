@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
-import { Modal, View, Text, ScrollView, Alert, KeyboardAvoidingView, Platform } from 'react-native';
+import { useState, useEffect, useRef } from 'react';
+import { Modal, View, Text, ScrollView, Alert } from 'react-native';
+import KeyboardAvoider from '../../../components/forms/KeyboardAvoider';
 // the pop-up forms share the sheet look from components/ui, the JSX still says Card
 import Card from '../../../components/ui/ModalCard';
 import PrimaryButton from '../../../components/PrimaryButton';
@@ -12,6 +13,7 @@ import { modal_orientations } from '../../../util/orientation';
 
 // props: visible, properties (list of names), budgets (name to amount), onSave, onClose
 function BudgetsModal(props) {
+  const keyboard_scroll_ref = useRef(null);
   // with Reduce Motion on the sheet just appears, no slide or fade
   const reduce_motion = useReduceMotion();
   // one text box per property, kept as text until I tap save
@@ -57,11 +59,13 @@ function BudgetsModal(props) {
       onRequestClose={props.onClose}
     >
       {/* iOS needs padding to lift the form, Android already resizes the window so it uses height */}
-      <KeyboardAvoidingView
+      <KeyboardAvoider
         style={styles.backdrop}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        content_pads_inset={false}
+        scroll_ref={keyboard_scroll_ref}
       >
         <ScrollView
+          ref={keyboard_scroll_ref}
           contentContainerStyle={styles.scroll_content}
           keyboardShouldPersistTaps="handled"
         >
@@ -99,7 +103,7 @@ function BudgetsModal(props) {
             </View>
           </Card>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
     </Modal>
   );
 }

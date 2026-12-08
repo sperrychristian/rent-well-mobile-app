@@ -1,21 +1,12 @@
-import { useState } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  Pressable,
-  KeyboardAvoidingView,
-  Platform,
-  Share,
-  Alert,
-} from 'react-native';
+import { useState, useRef } from 'react';
+import { View, Text, ScrollView, Pressable, Share, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useHeaderHeight } from '@react-navigation/elements';
 import Card from '../../../components/Card';
 import PrimaryButton from '../../../components/PrimaryButton';
 import TextField from '../../../components/TextField';
 import ErrorState from '../../../components/ErrorState';
+import KeyboardAvoider from '../../../components/forms/KeyboardAvoider';
 import { useTenants } from '../../../store/TenantsContext';
 import { pendingInvites, formatInviteCode, inviteShareText } from '../utils/inviteHelpers';
 import { COLORS, SPACING, TYPE, RADIUS, BORDER, SIZES } from '../../../constants/theme';
@@ -32,7 +23,9 @@ function InviteTenantScreen() {
   useRefreshOnFocus(focus_navigation, ['tenants']);
   const insets = useSafeAreaInsets();
   // the header sits above this screen now, so the keyboard lift has to count its height too
-  const header_height = useHeaderHeight();
+  // milestone 3 device fixes: KeyboardAvoider sits flush with the bottom of the screen, so the header
+  // no longer changes how much it lifts, and the header height isn't needed here anymore
+  const keyboard_scroll_ref = useRef(null);
 
   // properties and invites come from the shared tenants data, so this works the same in the demo and for real
   const {
@@ -311,18 +304,19 @@ function InviteTenantScreen() {
 
   return (
     // iOS needs padding to lift the form, Android already resizes the window
-    <KeyboardAvoidingView
-      keyboardVerticalOffset={header_height}
+    <KeyboardAvoider
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      content_pads_inset={false}
+      scroll_ref={keyboard_scroll_ref}
     >
       <ScrollView
+        ref={keyboard_scroll_ref}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + SPACING.lg }]}
       >
         {content}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardAvoider>
   );
 }
 

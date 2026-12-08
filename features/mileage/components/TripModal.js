@@ -1,15 +1,6 @@
-import { useState, useEffect } from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  TextInput,
-  Pressable,
-  ScrollView,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-} from 'react-native';
+import { useState, useEffect, useRef } from 'react';
+import { Modal, View, Text, TextInput, Pressable, ScrollView, Alert } from 'react-native';
+import KeyboardAvoider from '../../../components/forms/KeyboardAvoider';
 // the pop-up forms share the sheet look from components/ui, the JSX still says Card
 import Card from '../../../components/ui/ModalCard';
 import PrimaryButton from '../../../components/PrimaryButton';
@@ -23,6 +14,7 @@ import { modal_orientations } from '../../../util/orientation';
 
 // props: visible, onSave, onClose, property_names, plus optional trip (edit mode), onDelete, default_property
 function TripModal(props) {
+  const keyboard_scroll_ref = useRef(null);
   // with Reduce Motion on the sheet just appears, no slide or fade
   const reduce_motion = useReduceMotion();
   const trip_id = props.trip ? props.trip.id : null;
@@ -75,11 +67,13 @@ function TripModal(props) {
       onRequestClose={props.onClose}
     >
       {/* iOS needs padding to lift the form, Android already resizes the window so it uses height */}
-      <KeyboardAvoidingView
+      <KeyboardAvoider
         style={styles.backdrop}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        content_pads_inset={false}
+        scroll_ref={keyboard_scroll_ref}
       >
         <ScrollView
+          ref={keyboard_scroll_ref}
           contentContainerStyle={styles.scroll_content}
           keyboardShouldPersistTaps="handled"
         >
@@ -164,7 +158,7 @@ function TripModal(props) {
             )}
           </Card>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
     </Modal>
   );
 }

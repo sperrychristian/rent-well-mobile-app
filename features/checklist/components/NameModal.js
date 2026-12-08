@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Modal, View, Text, TextInput, Alert, KeyboardAvoidingView, Platform } from 'react-native';
+import { Modal, View, Text, TextInput, Alert } from 'react-native';
+import KeyboardAvoider from '../../../components/forms/KeyboardAvoider';
 // the pop-up forms share the sheet look from components/ui, the JSX still says Card
 import Card from '../../../components/ui/ModalCard';
 import PrimaryButton from '../../../components/PrimaryButton';
@@ -36,10 +37,7 @@ function NameModal(props) {
       onRequestClose={props.onClose}
     >
       {/* iOS needs padding to lift the form, Android already resizes the window so it uses height */}
-      <KeyboardAvoidingView
-        style={styles.backdrop}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
+      <KeyboardAvoider style={styles.backdrop} content_pads_inset={false}>
         <Card>
           <Text style={styles.heading}>{props.title}</Text>
           <TextInput
@@ -66,7 +64,7 @@ function NameModal(props) {
             />
           </View>
         </Card>
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
     </Modal>
   );
 }

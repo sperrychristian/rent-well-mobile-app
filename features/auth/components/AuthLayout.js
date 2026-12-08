@@ -1,10 +1,11 @@
-import { View, Text, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { useRef } from 'react';
+import { View, Text, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useHeaderHeight } from '@react-navigation/elements';
 import { Ionicons } from '@expo/vector-icons';
 import Card from '../../../components/ui/Card';
 import Wordmark from '../../../components/ui/Wordmark';
 import FadeInView from '../../../components/ui/FadeInView';
+import KeyboardAvoider from '../../../components/forms/KeyboardAvoider';
 import { COLORS, SPACING, TYPE, RADIUS, SIZES } from '../../../constants/theme';
 import { themedStyles } from '../../../util/themedStyles';
 
@@ -14,15 +15,18 @@ import { themedStyles } from '../../../util/themedStyles';
 function AuthLayout(props) {
   const insets = useSafeAreaInsets();
   // the header sits above this screen now, so the keyboard lift has to count its height too
-  const header_height = useHeaderHeight();
+  // milestone 3 device fixes: KeyboardAvoider sits flush with the bottom of the screen, so the header
+  // no longer changes how much it lifts, and the header height isn't needed here anymore
+  const keyboard_scroll_ref = useRef(null);
   return (
     // iOS needs padding to lift the form, Android already resizes the window so it gets nothing
-    <KeyboardAvoidingView
-      keyboardVerticalOffset={header_height}
+    <KeyboardAvoider
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      content_pads_inset={false}
+      scroll_ref={keyboard_scroll_ref}
     >
       <ScrollView
+        ref={keyboard_scroll_ref}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.content,
@@ -46,7 +50,7 @@ function AuthLayout(props) {
         </FadeInView>
         <FadeInView index={2}>{props.footer}</FadeInView>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardAvoider>
   );
 }
 

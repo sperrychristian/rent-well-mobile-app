@@ -10,9 +10,8 @@ import {
   Image,
   StyleSheet,
   Alert,
-  KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
+import KeyboardAvoider from '../../../components/forms/KeyboardAvoider';
 import { Ionicons } from '@expo/vector-icons';
 import { ImagePicker } from '../../../util/systemPickers';
 // the pop-up forms share the sheet look from components/ui, the JSX still says Card
@@ -54,6 +53,7 @@ const condition_borders = themed((COLORS) => ({
 // props: visible, item, locked, in_demo, onSave, onDelete, onClose
 // onSave gets the changed fields, a locked (signed) checklist only shows the item and can't change it
 function ChecklistItemModal(props) {
+  const keyboard_scroll_ref = useRef(null);
   // with Reduce Motion on the sheet just appears, no slide or fade
   const reduce_motion = useReduceMotion();
   // the screen gives it a new key each time it opens, so these start from the item without an effect
@@ -173,11 +173,13 @@ function ChecklistItemModal(props) {
     >
       <View style={styles.root}>
         {/* iOS needs padding to lift the form, Android already resizes the window so it uses height */}
-        <KeyboardAvoidingView
+        <KeyboardAvoider
           style={styles.backdrop}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          content_pads_inset={false}
+          scroll_ref={keyboard_scroll_ref}
         >
           <ScrollView
+            ref={keyboard_scroll_ref}
             contentContainerStyle={styles.scroll_content}
             keyboardShouldPersistTaps="handled"
           >
@@ -360,7 +362,7 @@ function ChecklistItemModal(props) {
               )}
             </Card>
           </ScrollView>
-        </KeyboardAvoidingView>
+        </KeyboardAvoider>
 
         {/* the full size photo sits on top of the form instead of opening a second modal */}
         {full_photo && (
