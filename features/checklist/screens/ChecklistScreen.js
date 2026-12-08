@@ -201,18 +201,6 @@ const styles = themedStyles((COLORS) => ({
     marginHorizontal: 0,
     marginBottom: SPACING.sm,
   },
-  chip_row: {
-    ...list_styles.chip_row,
-  },
-  chip: {
-    ...list_styles.chip,
-  },
-  chip_active: {
-    ...list_styles.chip_active,
-  },
-  chip_text: {
-    ...list_styles.chip_text,
-  },
   row: {
     ...list_styles.row,
     flexDirection: 'row',

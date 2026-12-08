@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { Modal, View, Text, TextInput, Pressable, ScrollView, Alert } from 'react-native';
+import { Modal, View, Text, TextInput, ScrollView, Alert } from 'react-native';
 import KeyboardAvoider from '../../../components/forms/KeyboardAvoider';
 // the pop-up forms share the sheet look from components/ui, the JSX still says Card
 import Card from '../../../components/ui/ModalCard';
@@ -10,10 +10,15 @@ import { list_styles } from '../../../components/ui/listStyles';
 import { useReduceMotion } from '../../../components/ui/useReduceMotion';
 import { themedStyles } from '../../../util/themedStyles';
 import { modal_orientations } from '../../../util/orientation';
+import ChoiceChips, { choicesFrom } from '../../../components/forms/ChoiceChips';
+import SegmentedControl from '../../../components/ui/SegmentedControl';
 
 // props: visible, property_names, move_ins (signed move-in checklists), onCreate, onClose
 // onCreate gets property, type, tenant, and move_in_id (null for a blank template)
 // the screen gives it a new key each time it opens, so it starts as a blank form without an effect
+// the Start from chips need a key for the blank template, move-in ids never look like this
+const blank_key = '__blank__';
+
 function NewChecklistModal(props) {
   const keyboard_scroll_ref = useRef(null);
   // with Reduce Motion on the sheet just appears, no slide or fade
@@ -41,6 +46,11 @@ function NewChecklistModal(props) {
     setMoveInId(move_in.id);
     setProperty(move_in.property);
     setTenant(move_in.tenant || '');
+  }
+
+  // the Start from chips hand back a key, so this turns it back into the move-in (or the blank template)
+  function chooseStart(key) {
+    chooseMoveIn(key === blank_key ? null : move_ins.find((move_in) => move_in.id === key) || null);
   }
 
   // makes the checklist once a property is picked or typed in
@@ -84,54 +94,38 @@ function NewChecklistModal(props) {
               <Text style={styles.heading}>New Checklist</Text>
 
               <Text style={styles.label}>Type</Text>
-              <View style={styles.wrap_row}>
-                {checklist_types.map((option) => (
-                  <Pressable
-                    key={option}
-                    onPress={() => chooseType(option)}
-                    hitSlop={{ top: 8, bottom: 8 }}
-                    style={[styles.chip, type === option && styles.chip_active]}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: type === option }}
-                  >
-                    <Text style={styles.chip_text}>{option}</Text>
-                  </Pressable>
-                ))}
-              </View>
+              {/* two options that rule each other out, so the outlined segmented box from the choice rule */}
+              <SegmentedControl
+                variant="choice"
+                label="Type"
+                options={checklist_types.map((option) => ({ value: option, label: option }))}
+                value={type}
+                onChange={chooseType}
+                style={styles.choice_group}
+              />
 
               {/* a move-out can copy a signed move-in so the conditions can be compared */}
               {type === 'Move-Out' && (
                 <View>
                   <Text style={styles.label}>Start from</Text>
-                  <View style={styles.wrap_row}>
-                    <Pressable
-                      onPress={() => chooseMoveIn(null)}
-                      hitSlop={{ top: 8, bottom: 8 }}
-                      style={[styles.chip, move_in_id === null && styles.chip_active]}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: move_in_id === null }}
-                    >
-                      <Text style={styles.chip_text}>Blank template</Text>
-                    </Pressable>
-                    {move_ins.map((move_in) => (
-                      <Pressable
-                        key={move_in.id}
-                        onPress={() => chooseMoveIn(move_in)}
-                        hitSlop={{ top: 8, bottom: 8 }}
-                        style={[styles.chip, move_in_id === move_in.id && styles.chip_active]}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: move_in_id === move_in.id }}
-                      >
-                        <Text style={styles.chip_text}>
-                          {'Move-in, ' +
-                            move_in.property +
-                            (move_in.tenant ? ', ' + move_in.tenant : '') +
-                            ', ' +
-                            move_in.signed_on}
-                        </Text>
-                      </Pressable>
-                    ))}
-                  </View>
+                  <ChoiceChips
+                    accessibilityLabel="Start from"
+                    options={[
+                      { key: blank_key, label: 'Blank template' },
+                      ...move_ins.map((move_in) => ({
+                        key: move_in.id,
+                        label:
+                          'Move-in, ' +
+                          move_in.property +
+                          (move_in.tenant ? ', ' + move_in.tenant : '') +
+                          ', ' +
+                          move_in.signed_on,
+                      })),
+                    ]}
+                    selected={move_in_id === null ? blank_key : move_in_id}
+                    onSelect={chooseStart}
+                    style={styles.choice_group}
+                  />
                   {move_ins.length === 0 && (
                     <Text style={styles.helper_block}>
                       Sign a move-in checklist first to compare against it.
@@ -142,25 +136,13 @@ function NewChecklistModal(props) {
 
               <Text style={styles.label}>Property</Text>
               {property_names.length > 0 && (
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  style={styles.chip_scroll}
-                  contentContainerStyle={styles.chip_row}
-                >
-                  {property_names.map((option) => (
-                    <Pressable
-                      key={option}
-                      onPress={() => setProperty(option)}
-                      hitSlop={{ top: 8, bottom: 8 }}
-                      style={[styles.chip, property === option && styles.chip_active]}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: property === option }}
-                    >
-                      <Text style={styles.chip_text}>{option}</Text>
-                    </Pressable>
-                  ))}
-                </ScrollView>
+                <ChoiceChips
+                  accessibilityLabel="Property"
+                  options={choicesFrom(property_names)}
+                  selected={property}
+                  onSelect={setProperty}
+                  style={styles.choice_group}
+                />
               )}
               <TextInput
                 style={styles.input}
@@ -204,6 +186,9 @@ function NewChecklistModal(props) {
 export default NewChecklistModal;
 
 const styles = themedStyles((COLORS) => ({
+  choice_group: {
+    marginBottom: SPACING.sm,
+  },
   root: {
     flex: 1,
   },
@@ -236,31 +221,6 @@ const styles = themedStyles((COLORS) => ({
     ...list_styles.field_input,
     padding: SPACING.sm,
     marginBottom: SPACING.sm,
-  },
-  // without this the horizontal list grows to fill the spare height and the chips stretch with it
-  chip_scroll: {
-    flexGrow: 0,
-  },
-  chip_row: {
-    gap: SPACING.sm,
-    paddingBottom: SPACING.sm,
-  },
-  wrap_row: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: SPACING.sm,
-    marginBottom: SPACING.sm,
-  },
-  chip: {
-    ...list_styles.chip,
-    paddingVertical: SPACING.sm,
-    paddingHorizontal: SPACING.md,
-  },
-  chip_active: {
-    ...list_styles.chip_active,
-  },
-  chip_text: {
-    ...list_styles.chip_text,
   },
   button_row: {
     flexDirection: 'row',

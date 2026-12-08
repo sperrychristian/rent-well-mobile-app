@@ -31,6 +31,7 @@ import {
   themed,
 } from '../../../constants/theme';
 import { list_styles } from '../../../components/ui/listStyles';
+import { chip_icon_size } from '../../../components/ui/Chip';
 import { useReduceMotion } from '../../../components/ui/useReduceMotion';
 import { themedStyles } from '../../../util/themedStyles';
 import { modal_orientations } from '../../../util/orientation';
@@ -225,7 +226,7 @@ function ChecklistItemModal(props) {
               </View>
 
               <Text style={styles.label}>Condition</Text>
-              <View style={styles.wrap_row}>
+              <View style={styles.wrap_row} accessibilityRole="radiogroup">
                 {conditions.map((option) => (
                   <Pressable
                     key={option}
@@ -239,10 +240,23 @@ function ChecklistItemModal(props) {
                         borderColor: condition_borders[option],
                       },
                     ]}
-                    accessibilityRole="button"
+                    accessibilityRole="radio"
                     accessibilityLabel={option + ' condition'}
-                    accessibilityState={{ selected: condition === option, disabled: locked }}
+                    accessibilityState={{
+                      selected: condition === option,
+                      checked: condition === option,
+                      disabled: locked,
+                    }}
                   >
+                    {/* milestone 3 device fixes: the picked condition gets a check too, so it isn't color only */}
+                    {condition === option && (
+                      <Ionicons
+                        name="checkmark-outline"
+                        size={chip_icon_size}
+                        color={option === 'Fair' ? COLORS.on_light : COLORS.text}
+                        style={styles.chip_check}
+                      />
+                    )}
                     <Text
                       style={[
                         styles.chip_text,
@@ -479,6 +493,11 @@ const styles = themedStyles((COLORS) => ({
     ...list_styles.chip,
     paddingVertical: SPACING.sm,
     paddingHorizontal: SPACING.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  chip_check: {
+    marginRight: SPACING.xs,
   },
   chip_text: {
     ...list_styles.chip_text,
