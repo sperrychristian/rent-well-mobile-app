@@ -220,6 +220,25 @@ The work order form (`features/workOrders/components/WorkOrderForm.js`) is built
 - **DateInput** (`components/forms/DateInput.js`): a typed YYYY-MM-DD box (`maxLength` 10) with a 44 square calendar button inside the row. iOS opens the inline picker in a card under the box with a Done text button, Android opens its dialog, and the web just types. The picker follows the theme (`themeVariant`) and uses `cta` as its accent, and the minimum and maximum dates come from the form's rules.
 - **The form around them:** one column at most `content_max_width` wide, in a ScrollView inside a KeyboardAvoidingView. A failed submit puts the lecture's one summary line ("Invalid input values, please check your data") above the buttons in `danger_text` with the alert icon, scrolls to the first bad field, and announces it. Cancel is a tertiary text button next to the green pill (Add or Update), each half the row.
 
+## Choices (milestone 3 device fixes)
+
+One rule for every choice, written out at the top of `components/forms/ChoiceChips.js`:
+
+- **2 to 4 short options that rule each other out** (Repeat: None, Monthly, Yearly, or a Yes/No): `SegmentedControl` with `variant="choice"`.
+  - One `border_strong` outline around equal-width segments, with thin dividers between them.
+  - The picked segment fills with `cta`, with its words in `on_cta`. Roles are `radiogroup` and `radio`.
+- **A longer single choice** (category, payment method, property): `ChoiceChips`.
+  - Every chip has a 1 point `border_strong` outline. The picked one fills with `cta` and gets a check (`on_cta`), so it's never color only.
+  - Chips sit in left-aligned rows of equal width with even gaps. The last row never has one chip alone when another column count avoids it.
+  - Chips are 36 drawn plus 8 of hitSlop above and below, so at least 44 to tap.
+- **A multi choice** (split with): `ChoiceChips` with `multiple`. Each chip is a `checkbox` with its own check.
+- **Everywhere:**
+  - Chips never stretch past 1.5 times their natural width, so a short list in landscape doesn't turn into giant pills.
+  - Text grows to 1.3 with the system size and wraps to two lines instead of clipping.
+  - The dark palette uses the same tokens.
+- **Filter bars over a list** (All, Open, Resolved) stay underline tabs (`SegmentedControl`'s default look) or a scrolling row of `Chip`.
+- **No hand-rolled chips:** a feature never defines its own `chip` or `chip_active` style. `navigation/choiceControls.test.js` enforces this.
+
 ## Loading, error, and empty states (milestone 2)
 
 Every screen that reads the Firebase database shows one of these instead of a blank screen.
