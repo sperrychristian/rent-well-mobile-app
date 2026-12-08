@@ -1,13 +1,13 @@
 import { useState, useRef } from 'react';
-import { Modal, View, Text, Pressable, ScrollView, Alert } from 'react-native';
+import { Modal, View, Text, ScrollView, Alert } from 'react-native';
 import KeyboardAvoider from '../../../components/forms/KeyboardAvoider';
 // the pop-up forms share the sheet look from components/ui, the JSX still says Card
 import Card from '../../../components/ui/ModalCard';
 import PrimaryButton from '../../../components/PrimaryButton';
 import TextField from '../../../components/TextField';
+import ChoiceChips from '../../../components/forms/ChoiceChips';
 import { checkPlace, unitSuggestions, placeLabel } from '../utils/tenantHelpers';
 import { SPACING, TYPE } from '../../../constants/theme';
-import { list_styles } from '../../../components/ui/listStyles';
 import { useReduceMotion } from '../../../components/ui/useReduceMotion';
 import { themedStyles } from '../../../util/themedStyles';
 import { modal_orientations } from '../../../util/orientation';
@@ -92,38 +92,28 @@ function PlaceModal(props) {
               {properties.length === 0 ? (
                 <Text style={styles.helper}>Add a property first from the Properties screen.</Text>
               ) : (
-                <View style={styles.wrap_row}>
-                  {properties.map((property) => (
-                    <Pressable
-                      key={property.id}
-                      onPress={() => setPropertyId(property.id)}
-                      hitSlop={{ top: 8, bottom: 8 }}
-                      style={[styles.chip, property_id === property.id && styles.chip_active]}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: property_id === property.id }}
-                    >
-                      <Text style={styles.chip_text}>{property.name}</Text>
-                    </Pressable>
-                  ))}
-                </View>
+                <ChoiceChips
+                  accessibilityLabel="Property"
+                  options={properties.map((property) => ({
+                    key: property.id,
+                    label: property.name,
+                  }))}
+                  selected={property_id}
+                  onSelect={setPropertyId}
+                  style={styles.choice_group}
+                />
               )}
 
               {suggestions.length > 0 && (
                 <View>
                   <Text style={styles.label}>Units in use</Text>
-                  <View style={styles.wrap_row}>
-                    {suggestions.map((label) => (
-                      <Pressable
-                        key={label}
-                        onPress={() => setUnitLabel(label)}
-                        hitSlop={{ top: 8, bottom: 8 }}
-                        style={[styles.chip, unit_label === label && styles.chip_active]}
-                        accessibilityRole="button"
-                      >
-                        <Text style={styles.chip_text}>{label}</Text>
-                      </Pressable>
-                    ))}
-                  </View>
+                  <ChoiceChips
+                    accessibilityLabel="Units in use"
+                    options={suggestions.map((label) => ({ key: label, label: label }))}
+                    selected={unit_label}
+                    onSelect={setUnitLabel}
+                    style={styles.choice_group}
+                  />
                 </View>
               )}
               <TextField
@@ -198,22 +188,8 @@ const styles = themedStyles((COLORS) => ({
     color: COLORS.danger_text,
     marginBottom: SPACING.sm,
   },
-  wrap_row: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: SPACING.sm,
+  choice_group: {
     marginBottom: SPACING.sm,
-  },
-  chip: {
-    ...list_styles.chip,
-    paddingVertical: SPACING.sm,
-    paddingHorizontal: SPACING.md,
-  },
-  chip_active: {
-    ...list_styles.chip_active,
-  },
-  chip_text: {
-    ...list_styles.chip_text,
   },
   button_row: {
     flexDirection: 'row',

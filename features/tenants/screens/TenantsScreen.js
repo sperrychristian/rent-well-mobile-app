@@ -37,6 +37,7 @@ import EmptyState from '../../../components/ui/EmptyState';
 import SkeletonList from '../../../components/ui/Skeleton';
 import { themedStyles } from '../../../util/themedStyles';
 import { useRefreshOnFocus } from '../../../navigation/useRefreshOnFocus';
+import Chip from '../../../components/ui/Chip';
 
 // every tenant by property and unit, the invites still waiting, and the past tenants folded away
 function TenantsScreen(props) {
@@ -215,17 +216,13 @@ function TenantsScreen(props) {
     body = (
       <View>
         {only_property_id ? (
-          <Pressable
+          <Chip
+            label={'Only ' + (only_property ? only_property.name : only_property_id) + '  ✕'}
+            selected
             onPress={() => setOnlyPropertyId(null)}
-            style={styles.only_chip}
-            hitSlop={{ top: 8, bottom: 8 }}
-            accessibilityRole="button"
             accessibilityLabel="Show tenants at every property"
-          >
-            <Text style={styles.small_button_text}>
-              {'Only ' + (only_property ? only_property.name : only_property_id) + '  ✕'}
-            </Text>
-          </Pressable>
+            style={styles.only_chip}
+          />
         ) : null}
         {/* the list on screen is the last one that loaded, pulling down tries again */}
         {error_message ? (
@@ -494,8 +491,6 @@ const styles = themedStyles((COLORS) => ({
     color: COLORS.text,
   },
   only_chip: {
-    ...list_styles.chip,
-    ...list_styles.chip_active,
     alignSelf: 'flex-start',
     marginBottom: SPACING.sm,
   },

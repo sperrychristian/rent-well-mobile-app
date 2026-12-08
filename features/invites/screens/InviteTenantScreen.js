@@ -5,6 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Card from '../../../components/Card';
 import PrimaryButton from '../../../components/PrimaryButton';
 import TextField from '../../../components/TextField';
+import ChoiceChips from '../../../components/forms/ChoiceChips';
+import Button from '../../../components/ui/Button';
 import ErrorState from '../../../components/ErrorState';
 import KeyboardAvoider from '../../../components/forms/KeyboardAvoider';
 import { useTenants } from '../../../store/TenantsContext';
@@ -217,31 +219,27 @@ function InviteTenantScreen() {
           ) : (
             <View>
               <Text style={styles.label}>Property</Text>
-              <View style={styles.wrap_row}>
-                {properties.map((property) => (
-                  <Pressable
-                    key={property.id}
-                    onPress={() => setPropertyId(property.id)}
-                    hitSlop={{ top: 8, bottom: 8 }}
-                    style={[styles.chip, property_id === property.id && styles.chip_active]}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: property_id === property.id }}
-                  >
-                    <Text style={styles.chip_text}>{property.name}</Text>
-                  </Pressable>
-                ))}
-                <Pressable
-                  onPress={() => {
-                    setAddingProperty(true);
-                    setFieldErrors({});
-                  }}
-                  hitSlop={{ top: 8, bottom: 8 }}
-                  style={styles.chip}
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.chip_text}>+ Add property</Text>
-                </Pressable>
-              </View>
+              {/* milestone 3 device fixes: the properties are the shared choice chips, and adding one is
+                  its own text button under them instead of a chip that looked like a choice */}
+              <ChoiceChips
+                accessibilityLabel="Property"
+                options={properties.map((property) => ({ key: property.id, label: property.name }))}
+                selected={property_id}
+                onSelect={setPropertyId}
+                invalid={!!field_errors.property}
+                style={styles.choice_group}
+              />
+              <Button
+                variant="tertiary"
+                size="small"
+                icon="add-outline"
+                title="Add property"
+                onPress={() => {
+                  setAddingProperty(true);
+                  setFieldErrors({});
+                }}
+                style={styles.add_property_button}
+              />
               {field_errors.property ? (
                 <Text style={styles.error}>{field_errors.property}</Text>
               ) : null}
@@ -374,20 +372,12 @@ const styles = themedStyles((COLORS) => ({
     marginTop: SPACING.md,
     marginHorizontal: 0,
   },
-  wrap_row: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: SPACING.sm,
+  choice_group: {
+    marginBottom: SPACING.xs,
+  },
+  add_property_button: {
+    alignSelf: 'flex-start',
     marginBottom: SPACING.sm,
-  },
-  chip: {
-    ...list_styles.chip,
-  },
-  chip_active: {
-    ...list_styles.chip_active,
-  },
-  chip_text: {
-    ...list_styles.chip_text,
   },
   error: {
     ...TYPE.caption,

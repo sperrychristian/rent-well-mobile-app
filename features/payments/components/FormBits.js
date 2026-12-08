@@ -1,7 +1,7 @@
 import { View, Text, Image, Pressable, Alert } from 'react-native';
 import { ImagePicker } from '../../../util/systemPickers';
 import { Ionicons } from '@expo/vector-icons';
-import Chip from '../../../components/ui/Chip';
+import ChoiceChips from '../../../components/forms/ChoiceChips';
 import CurrencyInput from '../../../components/ui/CurrencyInput';
 import Button from '../../../components/ui/Button';
 import { COLORS, SPACING, TYPE, RADIUS, BORDER, SIZES } from '../../../constants/theme';
@@ -44,20 +44,17 @@ export function MoneyField(props) {
 
 // one choice from a short list, as chips that wrap
 // props: options ([{ value, label }]), value, onChange, label (what the group is, for screen readers)
+// milestone 3 device fixes: it's the shared ChoiceChips underneath now, so it follows the choice rule
 export function ChipPicker(props) {
   return (
     // each chip says it's selected, so the group itself is just a label for screen readers
-    <View style={styles.chips} accessibilityLabel={props.label}>
-      {props.options.map((option) => (
-        <Chip
-          key={option.value}
-          label={option.label}
-          selected={option.value === props.value}
-          onPress={() => props.onChange(option.value)}
-          style={styles.chip}
-        />
-      ))}
-    </View>
+    <ChoiceChips
+      accessibilityLabel={props.label}
+      options={props.options.map((option) => ({ key: option.value, label: option.label }))}
+      selected={props.value}
+      onSelect={props.onChange}
+      style={styles.chips}
+    />
   );
 }
 
@@ -188,13 +185,7 @@ const styles = themedStyles((COLORS) => ({
     borderColor: COLORS.danger_text,
   },
   chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: SPACING.sm,
     paddingVertical: SPACING.xs,
-  },
-  chip: {
-    marginRight: 0,
     marginBottom: 0,
   },
   receipt_row: {
