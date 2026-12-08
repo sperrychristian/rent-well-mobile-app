@@ -135,6 +135,58 @@ function signedOutSection() {
   return lines.join('\n');
 }
 
+// which navigator a screen is registered on, from its place in the map
+const navigator_names = {
+  auth: 'Root stack',
+  drill: 'Root stack',
+  tab: 'Bottom tabs',
+  drawer: 'Drawer',
+};
+
+// who can open a screen: signed out only, or signed in as a role (the demo side counts too)
+function accessOf(screen) {
+  if (screen.role === 'auth') {
+    return 'No (signed out only)';
+  }
+  if (screen.role === 'shared') {
+    return 'Yes, landlord or tenant';
+  }
+  return 'Yes, ' + role_names[screen.role].toLowerCase() + ' only';
+}
+
+// one table with every screen: navigator, params, and whether it needs a signed-in account
+function allScreensSection() {
+  const lines = [];
+  lines.push('### Every screen');
+  lines.push('');
+  lines.push(
+    'Every param is an id. "Needs sign in" means a real account or the matching demo side, signed out, only the first six can open.',
+  );
+  lines.push('');
+  lines.push('| Screen title | Route | Navigator | Params | Needs sign in |');
+  lines.push('| --- | --- | --- | --- | --- |');
+  Object.keys(navigation_map).forEach((route_name) => {
+    const screen = navigation_map[route_name];
+    const params = screen.params.length
+      ? screen.params.map((param) => '`' + param + '`').join(', ')
+      : 'none';
+    lines.push(
+      '| ' +
+        cell(screen.title) +
+        ' | `' +
+        route_name +
+        '` | ' +
+        navigator_names[screen.place] +
+        ' | ' +
+        params +
+        ' | ' +
+        accessOf(screen) +
+        ' |',
+    );
+  });
+  return lines.join('\n');
+}
+
 // the whole generated section
 export function buildNavigationGuide() {
   const screen_count = Object.keys(navigation_map).length;
@@ -148,6 +200,8 @@ export function buildNavigationGuide() {
     roleSection('owner'),
     '',
     roleSection('tenant'),
+    '',
+    allScreensSection(),
   ].join('\n');
 }
 

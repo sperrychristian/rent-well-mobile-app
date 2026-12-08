@@ -4,6 +4,7 @@ import AuthInput from './AuthInput';
 import Button from '../ui/Button';
 import { SPACING } from '../../constants/theme';
 import { themedStyles } from '../../util/themedStyles';
+import { min_password_length } from '../../features/auth/utils/authValidation';
 
 // the lecture's AuthForm: it holds what's typed in state, updateInputValueHandler(inputType, enteredValue)
 // changes one box, and the button sends everything up to AuthContent
@@ -170,7 +171,7 @@ function AuthForm(props) {
         secure
         isInvalid={!!invalid.password}
         errorText={invalid.password}
-        helperText={is_login ? undefined : 'At least 8 characters.'}
+        helperText={is_login ? undefined : 'At least ' + min_password_length + ' characters.'}
         autoComplete={is_login ? 'current-password' : 'new-password'}
         textContentType={is_login ? 'password' : 'newPassword'}
         {...keyProps('password')}

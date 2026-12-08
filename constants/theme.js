@@ -191,11 +191,6 @@ export function setActiveScheme(scheme) {
   active_scheme = scheme === 'dark' ? 'dark' : 'light';
 }
 
-// which palette is on right now, 'light' or 'dark'
-export function activeScheme() {
-  return active_scheme;
-}
-
 // the color table for one scheme, for code that needs a palette without switching the active one
 export function paletteFor(scheme) {
   return palettes[scheme === 'dark' ? 'dark' : 'light'];
@@ -244,16 +239,6 @@ export const SPACING = {
   xxl: 48,
   // Hearth: the big gap above a hero number and between sections
   xxxl: 64,
-};
-
-export const FONT_SIZES = {
-  caption: 12,
-  small: 14,
-  label: 13,
-  body: 16,
-  heading: 18,
-  title: 24,
-  display: 32,
 };
 
 export const FONTS = {

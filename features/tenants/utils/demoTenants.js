@@ -1,11 +1,5 @@
 import { parseApiError } from '../../../util/apiHelpers';
-import {
-  localDateString,
-  placeLabel,
-  sameUnit,
-  checkEndDate,
-  checkUnitLabel,
-} from './tenantHelpers';
+import { localDateString, sameUnit, checkEndDate, checkUnitLabel } from './tenantHelpers';
 import { deriveLease } from '../../leases/utils/leaseHelpers';
 import { coordinatesOf, propertyCoordinates } from './propertyLocation';
 
@@ -397,9 +391,4 @@ export function demoEnd(data, tenancy_id, fields, today) {
     data: { ...data, tenancies: data.tenancies.map((item) => (item.id === old.id ? ended : item)) },
     tenancy: ended,
   };
-}
-
-// the label the checklists and work orders use for a tenancy's place
-export function tenancyPlace(tenancy) {
-  return placeLabel(tenancy.property_name, tenancy.unit_label);
 }

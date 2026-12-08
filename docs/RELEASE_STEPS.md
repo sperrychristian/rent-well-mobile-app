@@ -2,20 +2,22 @@
 
 These are the steps I run myself, from my own terminal. Nothing here was run by Claude.
 
+**Status (Milestone 3):** done. The project is linked (`sperrychristian/rent-well-mobile`), the APK is built, the update is published on the `preview` channel, and the links are in App Access in `docs/sperry_project_guide.md`. The steps below are kept so I can repeat them for the next build or update.
+
 ## What's already set up in the repo
 
 - **`eas.json`, `preview` profile:**
   - `distribution: "internal"` (installs straight on a phone)
   - `channel: "preview"`
   - `android.buildType: "apk"`
-  - `env.EXPO_PUBLIC_API_BASE_URL: "https://api.CHANGE-ME.example.com"`, a placeholder (see step 7)
+  - `env.EXPO_PUBLIC_API_BASE_URL: "https://api.rentwell.online"`
 - **`eas.json`, `production` profile:** `channel: "production"`.
 - **`app.json`:**
   - `runtimeVersion` is `{ "policy": "appVersion" }`, so every build and update for version 1.0.0 share a runtime. Native code changes need a new build and a version bump.
   - `android.package` is `com.rentwell.app`.
-  - `expo.extra.eas.projectId` is the placeholder `REPLACE_WITH_EAS_PROJECT_ID`.
+  - `expo.extra.eas.projectId` is the real project id, and `owner` is `sperrychristian`.
   - There's no `updates.url` in `app.json` on purpose. See the next point.
-- **`app.config.js`** reads `app.json` and adds `updates.url = https://u.expo.dev/<project id>` by itself once the project id is real. The placeholder leaves updates off.
+- **`app.config.js`** reads `app.json` and adds `updates.url = https://u.expo.dev/<project id>` by itself from the project id.
 - **`expo-updates`** is installed.
 
 ## What `eas init` and `eas update:configure` will change
@@ -67,9 +69,9 @@ These are the steps I run myself, from my own terminal. Nothing here was run by 
      - Rotate the phone: the Dashboard switches to two columns.
      - Open Properties > a property > Property Overview: the map and the weather card show.
    - Updates on an installed preview build download in the background on launch and apply on the next launch. Force close and reopen the app up to two times after step 5 to get the update.
-   - Once the real API address is in (step 7), log in with the sample Owner and Tenant accounts from the guide.
+   - Log in with the sample Owner and Tenant accounts from the guide.
 7. **Set the real API address** (once rent-well-api is deployed with https).
-   - **For builds:** in `eas.json`, replace `https://api.CHANGE-ME.example.com` in `build.preview.env.EXPO_PUBLIC_API_BASE_URL` with the real `https://` address, and rebuild (step 4). The milestone test "the preview build points at a real https backend" turns green.
+   - **For builds:** done, `build.preview.env.EXPO_PUBLIC_API_BASE_URL` in `eas.json` is `https://api.rentwell.online`. If the address ever changes, put the new `https://` address there and rebuild (step 4).
    - **For updates:** put the same value in the EAS `preview` environment so `eas update --environment preview` picks it up:
      ```bash
      npx eas-cli@latest env:set --name EXPO_PUBLIC_API_BASE_URL --value https://<real address> --environment preview --visibility plaintext
@@ -79,6 +81,6 @@ These are the steps I run myself, from my own terminal. Nothing here was run by 
 
 ## After that
 
-- Fill in the App Access TODOs and the sample account password in `docs/sperry_project_guide.md`.
+- Put the new APK and update links in App Access in `docs/sperry_project_guide.md`, and regenerate the QR code: `npx --yes qrcode -o docs/screenshots/eas-update-qr.png "<update link>"`.
 - Run the checks: `npx jest`, `npm run lint`, `npm run format:check`.
 - Commit and push from my terminal.

@@ -1,14 +1,14 @@
 # Work order shared state: who changes it and who shows it
 
-One store, `WorkOrdersProvider` in `store/WorkOrdersContext.js`, wrapped around the whole navigator in `App.js`. With a signed-in account `RemoteWorkOrdersProvider` (inside it) swaps in the orders and actions from the Firebase Realtime Database (through `util/http.js`) with the same shape. Every screen below reads it through `useWorkOrders()`.
+One store, `WorkOrdersProvider` in `store/WorkOrdersContext.js`, wrapped around the whole navigator in `App.js`. With a signed-in account `RemoteWorkOrdersProvider` (inside it) swaps in the orders and actions from my Express API, rent-well-api (through `util/api.js` and `util/data/workOrders.js`), with the same shape. Every screen below reads it through `useWorkOrders()`.
 
 ## Screens that change work orders
 
 | Screen | What it changes |
 | --- | --- |
 | Work Order Detail (landlord) | Start Work, Mark Resolved, priority, notes, contractor and estimate, expenses on the order |
-| Report an Issue (`NewWorkOrder`) | adds or edits a request (tenant) or a work order (landlord), in the demo and in Firebase |
-| Work Order Detail (landlord) | deletes a work order (its expenses stay, unlinked) |
+| Report an Issue (`NewWorkOrder`) | adds or edits a request (tenant) or a work order (landlord), in the demo and in real mode |
+| Work Order Detail (landlord) | deletes a work order in the demo (its expenses stay, unlinked). Real mode resolves instead |
 
 ## Screens that show work orders
 
@@ -34,4 +34,4 @@ One store, `WorkOrdersProvider` in `store/WorkOrdersContext.js`, wrapped around 
 ## How it's proven
 
 - `navigation/sharedState.test.js` renders the real App and navigators: Start Work on the detail updates the list row, the Home subtitle, and the tab badge; a tenant's request shows on the landlord side; switching demo sides keeps one store; Tenant Profile follows a status change; a screen outside the provider throws.
-- `store/firebaseProviders.test.js` covers Firebase mode: the change shows on every reader before the save finishes, a failed change rolls back everywhere, delete rolls back, and a tenant's new request shows in the landlord's list after a refresh. `navigation/firebaseFlows.test.js` does the same through the real navigators (add, edit, delete, and the Home count and badge).
+- `store/apiProviders.test.js` covers real mode against the in-memory API (`scripts/testing/fakeApi.js`): the change shows on every reader before the save finishes, a failed change rolls back everywhere, delete rolls back, and a tenant's new request shows in the landlord's list after a refresh. `navigation/apiFlows.test.js` does the same through the real navigators (add, edit, and the Home count and badge).

@@ -4,20 +4,21 @@ Christian Sperry, Mobile Development, Milestone 3
 
 # App Access
 
-**To do before submitting** (each one is filled in after the EAS steps in `docs/RELEASE_STEPS.md`):
+The build targets **Android** (an APK from the EAS `preview` profile). The same JavaScript is published as an EAS Update on the `preview` channel.
 
-- [ ] EAS Update link (preview channel): `TODO: paste the https://expo.dev/... update link here`
-- [ ] QR code for the update: `TODO: add docs/screenshots/eas-update-qr.png and link it here`
-- [ ] Android APK (preview build): `TODO: paste the https://expo.dev/artifacts/... APK link here`
-- [x] API address the preview build uses: `https://api.rentwell.online` (the `preview` profile in `eas.json`)
+- **Android APK (preview build):** <https://expo.dev/accounts/sperrychristian/projects/rent-well-mobile/builds/cb50d603-8618-43b4-9fc4-89fde51c9896>
+- **EAS Update (preview channel):** <https://expo.dev/accounts/sperrychristian/projects/rent-well-mobile/updates/dfcfcc22-e940-4018-9b0a-4c673e4b5d3f>
+- **API address the build uses:** <https://api.rentwell.online>
+
+![QR code for the EAS Update](screenshots/eas-update-qr.png)
 
 **Ways to open the app**
 
-1. **Android APK.** Download the APK from the link above on an Android phone and install it (allow installs from the browser when asked).
-2. **EAS Update in a dev build or Expo Go.** Scan the QR code above with the phone's camera, or open the update link.
-3. **From the source.** `npm install`, then `npx expo start -c` and scan the QR code with Expo Go.
+1. **Android APK.** Open the build page above on an Android phone, tap Install, and allow installs from the browser when asked.
+2. **EAS Update.** Scan the QR code above with the phone's camera, or open the update link.
+3. **From the source.** `npm install`, then `npx expo start -c` and scan the QR code with Expo Go (SDK 57).
 
-**No account needed for the demo.** On the Welcome screen tap **Try the Demo**, then **Demo as Landlord** or **Demo as Tenant**. The demo is fully offline sample data and saves nothing. Real mode (Log In) needs the API to be running at the address in the build.
+**No account needed for the demo.** On the Welcome screen tap **Try the Demo**, then **Demo as Landlord** or **Demo as Tenant**. The demo is fully offline sample data and saves nothing. Real mode (**Log In** or **Sign Up**) uses the API at the address above.
 
 # Application Summary
 
@@ -143,13 +144,58 @@ Opens on **My Home**. The tab bar is always at the bottom. The drawer opens from
 | Notification Settings | Settings and Profile (Notifications) |
 | Search | My Home (Search) |
 
+### Every screen
+
+Every param is an id. "Needs sign in" means a real account or the matching demo side, signed out, only the first six can open.
+
+| Screen title | Route | Navigator | Params | Needs sign in |
+| --- | --- | --- | --- | --- |
+| Welcome to Rent Well | `Welcome` | Root stack | none | No (signed out only) |
+| Pick a Demo Role | `DemoChooser` | Root stack | none | No (signed out only) |
+| Log In to Rent Well | `Login` | Root stack | none | No (signed out only) |
+| Finish Your Account | `FinishSetup` | Root stack | none | No (signed out only) |
+| Landlord Sign Up | `RegisterOwner` | Root stack | none | No (signed out only) |
+| Tenant Sign Up | `RegisterTenant` | Root stack | none | No (signed out only) |
+| Landlord Dashboard | `Dashboard` | Bottom tabs | none | Yes, landlord only |
+| All Work Orders | `WorkOrders` | Bottom tabs | `tenantId`, `propertyId` | Yes, landlord only |
+| Work Order | `WorkOrderDetail` | Root stack | `workOrderId` | Yes, landlord only |
+| Your Tenants | `Tenants` | Drawer | `propertyId` | Yes, landlord only |
+| Tenant Profile | `TenantDetail` | Root stack | `tenantId` | Yes, landlord only |
+| Lease and Documents | `TenantLease` | Root stack | `tenancyId`, `tenantId` | Yes, landlord only |
+| Leases | `Leases` | Drawer | none | Yes, landlord only |
+| Your Properties | `Properties` | Drawer | none | Yes, landlord only |
+| Property Overview | `PropertyDetail` | Root stack | `propertyId` | Yes, landlord only |
+| Map of Your Properties | `PropertiesMap` | Root stack | none | Yes, landlord only |
+| Invite a New Tenant | `InviteTenant` | Root stack | none | Yes, landlord only |
+| Document Storage | `Documents` | Drawer | none | Yes, landlord only |
+| Condition Checklists | `Checklist` | Drawer | none | Yes, landlord only |
+| Checklist | `ChecklistDetail` | Root stack | `checklistId` | Yes, landlord only |
+| Property Expenses | `Expenses` | Drawer | `expenseId` | Yes, landlord only |
+| Profit | `Profit` | Drawer | none | Yes, landlord only |
+| Mileage Log | `Mileage` | Drawer | none | Yes, landlord only |
+| Year-End Tax Report | `YearEndReport` | Root stack | `yearId` | Yes, landlord only |
+| My Home | `TenantHome` | Bottom tabs | none | Yes, tenant only |
+| My Repair Requests | `MyRequests` | Bottom tabs | none | Yes, tenant only |
+| Request | `RequestDetail` | Root stack | `workOrderId` | Yes, tenant only |
+| Past Repair Requests | `PastRequests` | Drawer | none | Yes, tenant only |
+| Add a Work Order | `NewWorkOrder` | Root stack | `workOrderId` | Yes, landlord or tenant |
+| Message Inbox | `Messages` | Bottom tabs | none | Yes, landlord or tenant |
+| Conversation | `MessageThread` | Root stack | `conversationId` | Yes, landlord or tenant |
+| Payments and Rent | `Payments` | Bottom tabs | none | Yes, landlord or tenant |
+| Rent Ledger | `TenantLedger` | Root stack | `tenancyId` | Yes, landlord only |
+| Payment Record | `PaymentDetail` | Root stack | `paymentId` | Yes, landlord or tenant |
+| Settings and Profile | `Settings` | Drawer | none | Yes, landlord or tenant |
+| Calendar | `Calendar` | Drawer | none | Yes, landlord or tenant |
+| Notification Settings | `Notifications` | Root stack | none | Yes, landlord or tenant |
+| Search | `Search` | Root stack | none | Yes, landlord or tenant |
+
 <!-- generated:navigation:end -->
 
 # Data Operations
 
 <!-- generated:data-operations:start (do not edit by hand) -->
 
-_Generated by `scripts/guideDataOperations.js`. Every row is checked against the code: the function exists, the route is in it, and the screens are real. 44 operations. Type is C (create), R (read), U (update), D (delete). The demo runs the same operations on local sample data with no network._
+_Generated by `scripts/guideDataOperations.js`. Every row is checked against the code: the function exists, the route is in it, and the screens are real. 46 operations. Type is C (create), R (read), U (update), D (delete). The demo runs the same operations on local sample data with no network._
 
 | # | Operation | Type | API call | App function | Screens |
 | --- | --- | --- | --- | --- | --- |
@@ -175,28 +221,30 @@ _Generated by `scripts/guideDataOperations.js`. Every row is checked against the
 | 20 | Start or resolve a work order | U | `PATCH /work-orders/:id` | `updateWorkOrderStatus` in `util/data/workOrders.js` | Work Order |
 | 21 | Edit a work order | U | `PATCH /work-orders/:id` | `updateWorkOrderFields` in `util/data/workOrders.js` | Add a Work Order |
 | 22 | Upload a photo (presigned URL) | C | `POST /uploads/sign, then PUT to storage` | `uploadPhoto` in `util/uploads.js` | Add a Work Order, Request, Conversation, Property Expenses |
-| 23 | Upload a profile photo | C | `POST /uploads/sign, PUT to storage, then POST /users/me/avatar` | `uploadAvatar` in `util/data/avatars.js` | Settings and Profile |
-| 24 | Remove the profile photo | D | `DELETE /users/me/avatar` | `removeAvatar` in `util/data/avatars.js` | Settings and Profile |
-| 25 | List conversations | R | `GET /conversations` | `getConversations` in `util/data/messages.js` | Message Inbox |
-| 26 | Read a conversation | R | `GET /conversations/:id/messages` | `getMessages` in `util/data/messages.js` | Conversation |
-| 27 | Send a message (text or photo) | C | `POST /conversations/:id/messages` | `sendMessage` in `util/data/messages.js` | Conversation |
-| 28 | This month's rent summary | R | `GET /ledger/summary` | `getLedgerSummary` in `util/data/ledger.js` | Payments and Rent, Landlord Dashboard |
-| 29 | One tenancy's ledger | R | `GET /tenancies/:id/ledger` | `getTenancyLedger` in `util/data/ledger.js` | Rent Ledger |
-| 30 | Tenant's own ledgers | R | `GET /me/ledger` | `getMyLedgers` in `util/data/ledger.js` | Payments and Rent, My Home |
-| 31 | Set the rent schedule | U | `PUT /tenancies/:id/rent-schedule` | `setRentSchedule` in `util/data/ledger.js` | Rent Ledger, Landlord Dashboard |
-| 32 | Record a payment or refund | C | `POST /tenancies/:id/payments` | `createPayment` in `util/data/ledger.js` | Rent Ledger |
-| 33 | Tenant's "I Paid" claim | C | `POST /me/payments` | `claimPayment` in `util/data/ledger.js` | Payments and Rent |
-| 34 | Confirm or reject a claim | U | `POST /payments/:id/confirm, /reject` | `confirmPayment` in `util/data/ledger.js` | Payments and Rent, Rent Ledger |
-| 35 | Pay rent by bank (Stripe test mode) | C | `POST /me/payments` | `startBankPayment` in `util/data/stripe.js` | Payments and Rent |
-| 36 | Send a rent reminder | C | `POST /tenancies/:id/reminders` | `sendReminder` in `util/data/reminders.js` | Rent Ledger, Payments and Rent |
-| 37 | Set or edit a lease | U | `PUT /tenancies/:id/lease` | `putLease` in `util/data/leases.js` | Lease and Documents |
-| 38 | List expenses | R | `GET /expenses` | `getExpenses` in `util/data/expenses.js` | Property Expenses |
-| 39 | Add an expense | C | `POST /expenses` | `createExpense` in `util/data/expenses.js` | Property Expenses, Work Order |
-| 40 | Edit or delete an expense | U / D | `PATCH, DELETE /expenses/:id` | `updateExpense` in `util/data/expenses.js` | Property Expenses |
-| 41 | Tax summary (Schedule E style) | R | `GET /reports/tax-summary` | `getTaxSummary` in `util/data/reports.js` | Profit |
-| 42 | Mileage trips | C / U / D | `Phone only (AsyncStorage, per account)` | `addTrip` in `store/WorkOrdersContext.js` | Mileage Log |
-| 43 | Documents and their files | C / U / D | `Phone only (AsyncStorage and the file system)` | `updateDocument` in `store/WorkOrdersContext.js` | Document Storage |
-| 44 | Move-in and move-out checklists | C / U / D | `Phone only (AsyncStorage, per account)` | `updateChecklistItem` in `store/WorkOrdersContext.js` | Condition Checklists, Checklist |
+| 23 | Attach an expense receipt photo | C | `POST /uploads/sign, PUT to storage, then PATCH /expenses/:id (receiptKey)` | `attachReceipt` in `store/ExpensesContext.js` | Property Expenses |
+| 24 | Upload a profile photo | C | `POST /uploads/sign, PUT to storage, then POST /users/me/avatar` | `uploadAvatar` in `util/data/avatars.js` | Settings and Profile |
+| 25 | Remove the profile photo | D | `DELETE /users/me/avatar` | `removeAvatar` in `util/data/avatars.js` | Settings and Profile |
+| 26 | List conversations | R | `GET /conversations` | `getConversations` in `util/data/messages.js` | Message Inbox |
+| 27 | Read a conversation | R | `GET /conversations/:id/messages` | `getMessages` in `util/data/messages.js` | Conversation |
+| 28 | Send a message (text or photo) | C | `POST /conversations/:id/messages` | `sendMessage` in `util/data/messages.js` | Conversation |
+| 29 | This month's rent summary | R | `GET /ledger/summary` | `getLedgerSummary` in `util/data/ledger.js` | Payments and Rent, Landlord Dashboard |
+| 30 | One tenancy's ledger | R | `GET /tenancies/:id/ledger` | `getTenancyLedger` in `util/data/ledger.js` | Rent Ledger |
+| 31 | Tenant's own ledgers | R | `GET /me/ledger` | `getMyLedgers` in `util/data/ledger.js` | Payments and Rent, My Home |
+| 32 | Set the rent schedule | U | `PUT /tenancies/:id/rent-schedule` | `setRentSchedule` in `util/data/ledger.js` | Rent Ledger, Landlord Dashboard |
+| 33 | Record a payment or refund | C | `POST /tenancies/:id/payments` | `createPayment` in `util/data/ledger.js` | Rent Ledger |
+| 34 | Tenant's "I Paid" claim | C | `POST /me/payments` | `claimPayment` in `util/data/ledger.js` | Payments and Rent |
+| 35 | Confirm or reject a claim | U | `POST /payments/:id/confirm, /reject` | `confirmPayment` in `util/data/ledger.js` | Payments and Rent, Rent Ledger |
+| 36 | Landlord sets up Get paid (Stripe Connect onboarding, test mode) | C | `POST /me/stripe/account, then POST /me/stripe/account/link` | `startStripeOnboarding` in `util/data/stripe.js` | Landlord Dashboard, Settings and Profile |
+| 37 | Pay rent by bank: start a Stripe Checkout (test mode) | C | `POST /me/payments (method stripe_ach), then open the checkout page` | `startBankPayment` in `util/data/stripe.js` | Payments and Rent |
+| 38 | Send a rent reminder | C | `POST /tenancies/:id/reminders` | `sendReminder` in `util/data/reminders.js` | Rent Ledger, Payments and Rent |
+| 39 | Set or edit a lease | U | `PUT /tenancies/:id/lease` | `putLease` in `util/data/leases.js` | Lease and Documents |
+| 40 | List expenses | R | `GET /expenses` | `getExpenses` in `util/data/expenses.js` | Property Expenses |
+| 41 | Add an expense | C | `POST /expenses` | `createExpense` in `util/data/expenses.js` | Property Expenses, Work Order |
+| 42 | Edit or delete an expense | U / D | `PATCH, DELETE /expenses/:id` | `updateExpense` in `util/data/expenses.js` | Property Expenses |
+| 43 | Tax summary (Schedule E style) | R | `GET /reports/tax-summary` | `getTaxSummary` in `util/data/reports.js` | Profit |
+| 44 | Mileage trips | C / U / D | `Phone only (AsyncStorage, per account)` | `addTrip` in `store/WorkOrdersContext.js` | Mileage Log |
+| 45 | Documents and their files | C / U / D | `Phone only (AsyncStorage and the file system)` | `updateDocument` in `store/WorkOrdersContext.js` | Document Storage |
+| 46 | Move-in and move-out checklists | C / U / D | `Phone only (AsyncStorage, per account)` | `updateChecklistItem` in `store/WorkOrdersContext.js` | Condition Checklists, Checklist |
 
 <!-- generated:data-operations:end -->
 
@@ -204,12 +252,12 @@ _Generated by `scripts/guideDataOperations.js`. Every row is checked against the
 
 There are two roles, **Owner** (landlord) and **Tenant**. A tenant can only sign up with an invite code from their landlord. Each role only gets its own screens. The API checks the role on every route and scopes every query to the signed-in user (see `docs/SECURITY.md`).
 
-The sample accounts come from `rent-well-api/scripts/sampleAccounts.js` (created with `npm run seed:sample`). Both share one password. It comes from `SAMPLE_ACCOUNT_PASSWORD` when the seed runs and is never stored in either repo.
+The sample accounts come from `rent-well-api/scripts/sampleAccounts.js` (created with `npm run seed:sample`). Both share one password. The repo is public, so the password is never stored in either repo: it comes from `SAMPLE_ACCOUNT_PASSWORD` when the seed runs, and the sample password is given in the submission notes.
 
 ### Sample User Account: Owner
 
 - **Email:** `owner.sample@rentwell.test`
-- **Password:** `TODO: the SAMPLE_ACCOUNT_PASSWORD used for the seed (given with the submission)`
+- **Password:** the sample password is given in the submission notes
 - **Name:** Olivia Sample
 - **What's there:**
   - two properties in Logan, UT: Aspen Court (Units 1A and 2B) and Canyon View Duplex (Unit A), both pinned for the map and weather
@@ -219,7 +267,7 @@ The sample accounts come from `rent-well-api/scripts/sampleAccounts.js` (created
 ### Sample User Account: Tenant
 
 - **Email:** `tenant.sample@rentwell.test`
-- **Password:** `TODO: the same SAMPLE_ACCOUNT_PASSWORD`
+- **Password:** the sample password is given in the submission notes
 - **Name:** Taylor Sample
 - **What's there:**
   - Unit 1A at Aspen Court, with rent history and this month's rent due
@@ -230,36 +278,37 @@ The sample accounts come from `rent-well-api/scripts/sampleAccounts.js` (created
 
 **Welcome > Try the Demo > Demo as Landlord or Demo as Tenant.**
 
-- The demo tenant is Sam Rivera at 123 Maple St, Unit 2. Both sides share one set of sample data, so a request Sam sends shows up for the landlord.
+- The Welcome screen has three buttons: **Log In**, **Sign Up**, and **Try the Demo**. Try the Demo opens **Pick a Demo Role**.
+- The demo landlord is Taylor Brooks and the demo tenant is Sam Rivera at 123 Maple St, Unit 2. Both sides share one set of sample data, so a request Sam sends shows up for the landlord.
 - The banner at the top switches sides or exits the demo.
 
 # Project Requirements
 
 | Requirement | Where it is in Rent Well |
 | --- | --- |
-| At least six interlinked, data-driven screens | 38 screens in `navigation/navigationMap.js`, none of them stubs. Examples: Your Properties > Property Overview > Your Tenants > Tenant Profile > Rent Ledger > Payment Record. |
-| At least eight data operations (create, read, update, delete) | 44 operations in the Data Operations table above, through `util/api.js` and `util/data/*.js` |
-| React Navigation with at least two navigator types | Native stack, drawer, and bottom tabs in `App.js`. Params are ids only, and titles and header buttons come from `navigation/screenOptions.js` and `navigation/headerButtons.js`. |
-| Authentication with secure token storage | Login, Landlord Sign Up, and Tenant Sign Up (`features/auth/`). The session is in `expo-secure-store` (`util/sessionStorage.js`), with 15 minute access tokens and single-use refresh tokens. |
-| App-wide state with the Context API | Providers in `store/` (AuthContext, WorkOrdersContext, TenantsContext, LedgerContext, MessagesContext, ExpensesContext, ThemeContext, AppLockContext) |
-| Persistence across restarts | The session is restored from SecureStore at launch (`store/AuthContext.js`). Cached work orders and phone-only data are in AsyncStorage per account (`util/storageKeys.js`). |
-| At least two native device capabilities | Camera and photo library (`util/photoPicker.js`) for work order photos and profile photos (Settings, square crop, resized to a JPEG), location and maps (`features/tenants/utils/deviceLocation.js`, Properties Map), plus the calendar, Face ID, and haptics. Profile photos come back as signed URLs that expire after 5 minutes, so the app never saves them: they live only in Context, reload when the app comes back to the foreground and when a screen loads, and an expired one falls back to initials and asks for a fresh URL. |
-| A third-party API besides my backend | Open-Meteo weather on Property Overview (`util/weather.js`, `features/tenants/components/WeatherCard.js`) |
-| At least two libraries not covered in the course | `react-native-maps`, `expo-calendar`, `expo-local-authentication`, `socket.io-client`, `react-native-svg`, `expo-notifications` |
-| Validation, error handling, and loading states | Form rules in `features/workOrders/utils/workOrderValidation.js` and `features/auth/utils/authValidation.js`. Loading, error, and Try Again states come from `components/ui/DataScreen.js` and `components/ErrorState.js`. The API's field errors show inline. |
-| Adaptive interface in both orientations | `app.json` `"orientation": "default"`. The homes switch to two columns in landscape (`util/orientation.js`), with safe areas, keyboard avoidance, and every Modal allowing landscape. |
-| Clean code and comments | Leftovers removed in Milestone 3. Every function has a comment above it, checked by `scripts/testing/milestone3.requirements.test.js`. |
+| 1. At least six interlinked, data-driven screens | 38 screens in `navigation/navigationMap.js`, none of them stubs. Example path: Your Properties > Property Overview > Your Tenants > Tenant Profile > Rent Ledger > Payment Record. |
+| 2. At least eight data operations (create, read, update, delete) | 46 operations in the Data Operations table above, through `util/api.js` and `util/data/*.js`, including profile photo upload and remove, expense receipt upload, and the Stripe bank payment checkout. |
+| 3. React Navigation with at least two navigator types | A native stack, a drawer, and bottom tabs in `App.js`. Params are ids only, and titles and header buttons come from `navigation/screenOptions.js` and `navigation/headerButtons.js`. |
+| 4. Authentication with secure token storage | Log In, Landlord Sign Up, and Tenant Sign Up (`features/auth/`). The session is kept in `expo-secure-store` (`util/sessionStorage.js`), with 15 minute access tokens and single-use refresh tokens. Signed out, only the auth screens are registered. |
+| 5. App-wide state with the Context API | Providers in `store/` (AuthContext, WorkOrdersContext, TenantsContext, LedgerContext, MessagesContext, ExpensesContext, ThemeContext, AppLockContext). |
+| 6. Persistence across restarts | The session is restored from SecureStore at launch (`store/AuthContext.js`). Cached work orders, appearance, and the phone-only data (trips, documents, checklists) are in AsyncStorage per account (`util/storageKeys.js`). |
+| 7. At least two native device capabilities | Camera and photo library (`util/photoPicker.js`) for work order photos, expense receipts, and profile photos, with a note and Open Settings when access is denied. Location and maps (`features/tenants/utils/deviceLocation.js`, the Properties Map, and the small map on Property Overview). Also the calendar, Face ID, and haptics. |
+| 8. A third-party API besides my backend | Open-Meteo weather on Property Overview (`util/weather.js`, `features/tenants/hooks/usePropertyWeather.js`, `features/tenants/components/WeatherCard.js`). No key needed. |
+| 9. At least two libraries not covered in the course | `react-native-maps`, `expo-location`, `expo-calendar`, `expo-local-authentication`, `socket.io-client`, `react-native-svg`, `expo-notifications`. |
+| 10. Validation, error handling, and loading states | Form rules in `features/workOrders/utils/workOrderValidation.js` and `features/auth/utils/authValidation.js`, with the API's field errors shown inline. Loading, error, and Try Again states come from `components/ui/DataScreen.js` and `components/ErrorState.js`. A failed receipt upload keeps the expense and offers Retry. On an Android build with no Google Maps key, `components/maps/SafeMap.js` shows a list of the properties with Open in Maps instead of crashing. |
+| 11. Adaptive interface in both orientations | `app.json` `"orientation": "default"`. In landscape the homes put the hero and its notes side by side and the rows in a 2 column grid, 3 at 1000 points wide (`util/orientation.js`, `components/ui/ResponsiveGrid.js`), with the safe-area insets on the sides. Forms use `components/forms/KeyboardAvoider.js`, and sheets with text fields use `components/ui/InlineSheet.js`, because on Android a form inside a native Modal can't move out of the keyboard's way. Every Modal allows landscape. |
+
+**Clean code and comments:** leftovers were removed for Milestone 3, and every function has a comment above it, checked by `scripts/testing/milestone3.requirements.test.js`.
 
 # Known limitations
 
-- **Real mode needs the API running.** The preview build talks to `https://api.rentwell.online` (see App Access). The demo works with no server.
-- **Disabled in this build:** Google sign in, Apple sign in, and push notifications. Their buttons, the Sign-in methods card, and the notification prompt are hidden, and Notification Settings says so (`constants/features.js`, the checklist in `docs/WORKING_FEATURES_AUDIT.md`).
+- **Real mode needs the API.** The build talks to `https://api.rentwell.online` (see App Access). The demo works with no server.
+- **Disabled in this build:** Google sign in, Apple sign in, and push notifications. Their buttons, the Sign-in methods card, and the notification prompt are hidden, and Notification Settings says so (`constants/features.js`).
 - **Bank payments run in Stripe test mode only.** No real money moves, and they need legal review before they could handle real money. The Get paid card and the Pay with bank account sheet say "Test mode: use Stripe test bank details".
 - **Stripe return links** back into the app need the APK, not Expo Go.
 - **No password reset or email.** The API sends no email, so there's no forgot password or email verification. Invite codes are shared by the landlord through the share sheet.
 - **Kept on the phone, per account:** mileage trips, documents and their files, checklists, the mileage rate, budgets, and recurring expense rules. The API has no routes for them yet.
 - **Work orders can't be deleted** in real mode. They get resolved instead.
-- **Android map keys.** Android dev and release builds need a Google Maps key for the map (`docs/MANUAL_STEPS.md`).
 - **Android without a Google Maps key.** On Android builds without a Google Maps key, the map shows a list of the properties with an "Open in Maps" button instead (`components/maps/SafeMap.js`).
 
 # Testing

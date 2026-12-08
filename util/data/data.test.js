@@ -6,7 +6,6 @@ import * as leases from './leases';
 import * as ledger from './ledger';
 import * as reminders from './reminders';
 import * as reports from './reports';
-import { savePaymentInstructions } from './properties';
 import { setAuthToken, clearAuthToken } from '../authToken';
 
 // every util/data module against a recording fetch: the method, the path, the body it sends, and what it
@@ -234,7 +233,7 @@ describe('tenants, properties, invites, tenancies', () => {
       revoked_invite: { id: 'i' },
     });
     next_answer = { property: { id: 'p' } };
-    await savePaymentInstructions('p', '');
+    await tenants.updateProperty('p', { paymentInstructions: '' });
     expect(last()).toMatchObject({
       method: 'PATCH',
       path: '/properties/p',

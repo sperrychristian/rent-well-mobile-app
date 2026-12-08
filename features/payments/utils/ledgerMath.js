@@ -156,13 +156,6 @@ export function paymentEffect(payment) {
   return payment.is_refund ? -payment.amount_cents : payment.amount_cents;
 }
 
-// adds up confirmed payments for one side of the ledger, rent or deposit
-export function confirmedTotal(payments, applies_to) {
-  return payments
-    .filter((payment) => payment.applies_to === applies_to)
-    .reduce((sum, payment) => sum + paymentEffect(payment), 0);
-}
-
 // the server's pool walk: money in the order it happened, a payment fills the oldest unpaid charge first
 // and the rest is credit, a rent refund eats credit first and then reopens the newest paid charges,
 // a deposit refund never reopens the deposit charge, and a refund bigger than what's been paid leaves debt

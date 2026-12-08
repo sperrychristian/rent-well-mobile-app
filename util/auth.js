@@ -78,11 +78,6 @@ export function isRejectedRefresh(error) {
   return !!error && rejected_refresh_codes.includes(error.code);
 }
 
-// true when the phone just couldn't reach the server, so the saved session is kept and tried again later
-export function isNetworkFailure(error) {
-  return !!error && (error.code === 'NETWORK_ERROR' || error.code === 'TIMEOUT');
-}
-
 // an ApiError from util/api.js becomes an AuthError, the server's validation messages stay with their fields
 export function toAuthError(error) {
   if (error instanceof AuthError) {

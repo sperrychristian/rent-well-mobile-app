@@ -37,11 +37,6 @@ export function setNavigationHold(value) {
   holding = !!value;
 }
 
-// true while navigation is held for the lock
-export function navigationHeld() {
-  return holding;
-}
-
 // navigateWhenReady calls this first, it keeps the target and says "don't go yet" while locked
 export function holdIfLocked(route_name, params) {
   if (!holding) {

@@ -39,11 +39,6 @@ export const after_sign_in_delay_ms = 600;
 // a tap that came in signed out (or before the saved session was read), opened after sign in
 let held_tap = null;
 
-// the push tap waiting for a sign in, if there is one
-export function heldPushTap() {
-  return held_tap;
-}
-
 // for the tests
 export function clearHeldPushTap() {
   held_tap = null;

@@ -8,7 +8,23 @@ their tenants. One app, two roles:
 - **Tenant:** report a repair with photos, see rent due and pay it, message the landlord, see their lease.
 
 It's my project for the Mobile Development course (React Native with Expo, plain JavaScript). The backend
-is my own API, [rent-well-api](../rent-well-api) (Express and Postgres), in a sibling folder.
+is my own API, rent-well-api (Express and Postgres, a separate repo), hosted at `https://api.rentwell.online`.
+
+**For grading, start with the project guide: [docs/sperry_project_guide.md](docs/sperry_project_guide.md).**
+It has the APK and EAS Update links, the QR code, every screen, every data operation, the sample accounts,
+and the requirements table.
+
+## Backend
+
+- Real mode talks only to rent-well-api (Express and Postgres on AWS) with plain `fetch` in `util/api.js`:
+  Bearer tokens, 15 minute access tokens, single-use refresh tokens, and retries on GET.
+- One module per resource in `util/data/`, photo uploads with presigned URLs in `util/uploads.js`, and live
+  updates over Socket.IO in `util/socket.js`.
+- The server owns every rule and balance. The API contract is summarized in [docs/API.md](docs/API.md),
+  what it enforces in [docs/SECURITY.md](docs/SECURITY.md), and the tables in
+  [docs/data-model.md](docs/data-model.md).
+- Earlier milestones used Firebase. That code is only on the `milestone-2-firebase` and
+  `assignment-12-auth` branches now.
 
 ## Features
 
@@ -18,8 +34,9 @@ is my own API, [rent-well-api](../rent-well-api) (Express and Postgres), in a si
   sign in are built in but need a dev build (see Known limitations).
 - **Properties and tenants:** add and edit properties, invite tenants by code (resend, revoke), move,
   assign, and end tenancies, read-only mode for former tenants, leases (set, edit, renew).
-- **Work orders with photos:** list, filters, search, detail, status, priority, notes, contractor and
-  estimate, a validated add and edit form, and up to 10 photos per order (uploaded to the API).
+- **Work orders and expenses with photos:** list, filters, search, detail, status, priority, notes, contractor and
+  estimate, a validated add and edit form, up to 10 photos per order, a receipt photo per expense, and a
+  profile photo (all uploaded to the API).
 - **Messaging:** a conversation per tenancy with photos, seen receipts, and unread badges. Live over
   Socket.IO, with an 8 second check on an open thread when the socket can't connect.
 - **Rent ledger and reports:** rent schedules, charges, late fees, payments, "I Paid" claims the landlord
@@ -30,7 +47,7 @@ is my own API, [rent-well-api](../rent-well-api) (Express and Postgres), in a si
 - **Push notifications:** a short explanation first, then the system prompt, per-type preferences in
   Settings, and a tap opens the right screen.
 - **Native device features (Assignment 14):**
-  - camera and photo library on work orders (`expo-image-picker`)
+  - camera and photo library on work orders, expense receipts, and the profile photo (`expo-image-picker`)
   - location and maps for properties (`expo-location`, `react-native-maps`): pin a property, a map of every
     property, and a small map on Property Overview
 - **Weather (Open-Meteo):** Property Overview shows the weather at a pinned property: now, wind, and five
@@ -85,7 +102,7 @@ App.js          fonts, the providers, and every screen registered on its navigat
 components/     shared UI (ui/ is the design system, forms/ the form inputs, Auth/ the auth screens' parts)
 constants/      theme.js (colors, type, spacing) and config.js (reads the .env values)
 data/           older seed and option lists for work orders, expenses, and documents
-docs/           progress log, decisions, manual steps, release notes, design guide, the navigation diagram
+docs/           the project guide, API and security notes, data model, design guide, release steps, the navigation diagram
 features/       one folder per feature (screens/, components/, utils/, data/ inside each)
 navigation/     navigationMap.js (every screen, its params and edges), header options, the hub router
 screens/        index.js re-exports every screen
@@ -169,7 +186,6 @@ Each permission is asked for right before it's used, never at launch.
     `screens/PropertyDetailScreen.js`
 - The demo has three properties with real coordinates in Springfield, Illinois, so the map works offline
   (the map tiles themselves need a connection).
-- Full write-up, recording plan, and denied-permission walkthrough: [docs/ASSIGNMENT_14.md](docs/ASSIGNMENT_14.md).
 
 ## Orientation support
 
@@ -178,12 +194,16 @@ Each permission is asked for right before it's used, never at launch.
 - `util/orientation.js` has `useIsLandscape()` (from `useWindowDimensions`, so the layout switches the
   moment the phone turns) and `modal_orientations`. Every sheet passes `modal_orientations` to its
   `Modal`, since on iOS a `Modal` only allows portrait unless it's told otherwise.
-- The Dashboard and My Home go two columns wide in landscape: the hero on the left, the rows on the right.
+- In landscape the Dashboard and My Home put the hero and its notes side by side, with the rows in a 2
+  column grid below (3 columns at 1000 points wide), from `util/orientation.js` and
+  `components/ui/ResponsiveGrid.js`.
 - Screens with content near the sides (the homes, the calendar, the map's property card, the drawer) add
   the left and right safe-area insets, so nothing sits under the notch. The tab bar and the headers get
   them from React Navigation.
-- Every form (sign in, sign up, work order, expense, payment, lease, and the other sheets) is inside a
-  `KeyboardAvoidingView` and a `ScrollView`, so a short landscape screen can still reach every field.
+- Every form (sign in, sign up, work order, expense, payment, lease, and the other sheets) is inside
+  `components/forms/KeyboardAvoider.js` and a `ScrollView`, so a short landscape screen can still reach every
+  field. Sheets with text fields use `components/ui/InlineSheet.js` instead of a native `Modal`, because on
+  Android a form in a `Modal` window can't move out of the keyboard's way.
 - `navigation/orientation.test.js` renders the real App in the demo at 800 by 360 and 390 by 844, opens
   the main screens on both sides, and checks which home layout is on.
 
@@ -191,8 +211,7 @@ Each permission is asked for right before it's used, never at launch.
 
 - Stripe runs in **test mode (sandbox) only**. No real money moves, and no Stripe key is in this repo (the
   secret key and webhook secrets live in the API's own env).
-- Setup steps and where to find Stripe's test bank details: [docs/MANUAL_STEPS.md](docs/MANUAL_STEPS.md),
-  section 8.
+- Stripe's test bank details are in Stripe's own docs (search "Stripe test bank accounts" for ACH).
 - Onboarding and Checkout open in an in-app browser sheet that's meant to close itself when Stripe sends
   the person back to a `rentwell://` link. **Those links can't return into Expo Go**, so in Expo Go close
   the browser sheet by hand when Stripe is done. The app then asks the server for the real status, so
@@ -209,7 +228,7 @@ npm run lint           # ESLint over the whole project
 npm run format:check   # Prettier
 ```
 
-- 90 test files (Jest with jest-expo). Tests sit next to the code they test (`name.test.js`).
+- Over 100 test files (Jest with jest-expo). Tests sit next to the code they test (`name.test.js`).
 - What they cover:
   - the pure rules: ledger math, lease and tenant rules, validation, search, calendar events, location helpers
   - the data layer against `scripts/testing/fakeApi.js`, an in-memory stand-in for rent-well-api at the
@@ -224,27 +243,26 @@ npm run format:check   # Prettier
 ## Known limitations
 
 - **Built for Expo Go first.** Everything in the course features runs in Expo Go on SDK 57. A few things
-  need a dev build (`eas build --profile development`, see [docs/release.md](docs/release.md)).
+  need a dev build (`eas build --profile development`). Release steps for the APK and EAS Update are in
+  [docs/RELEASE_STEPS.md](docs/RELEASE_STEPS.md).
 - **Push is a no-op in Expo Go** (and on a simulator). Settings, Notifications says so.
 - **Google sign in is hidden in Expo Go.** Apple sign in is iOS only, and it can't finish in Expo Go
   because Apple's token is made for Expo Go's app id, not Rent Well's.
 - **Stripe return links** (`rentwell://`) don't come back into Expo Go (see Stripe test mode).
 - **Face ID** falls back to the passcode in Expo Go.
-- **Android dev builds** need a Google Maps key for the map (see [docs/MANUAL_STEPS.md](docs/MANUAL_STEPS.md)).
-  Release builds need an https API address.
+- **Android builds without a Google Maps key** show a list of the properties with Open in Maps instead of
+  the map (`components/maps/SafeMap.js`). Release builds need an https API address.
 - **Real-mode property pins** need rent-well-api's migration 019 (latitude and longitude).
 - **On the phone only for now:** trips, documents and their files, checklists, the mileage rate, budgets,
   and recurring expense rules.
 
 ## Where to look next
 
-- [docs/BUILD_PROMPT.md](docs/BUILD_PROMPT.md): the original plan for the API move
-- [docs/PROGRESS.md](docs/PROGRESS.md): the running log of what was done and checked
-- [docs/decisions.md](docs/decisions.md): why things are built the way they are
-- [docs/MANUAL_STEPS.md](docs/MANUAL_STEPS.md): the steps that need a person (Apple, Google, Stripe, Expo)
-- [docs/ASSIGNMENT_14.md](docs/ASSIGNMENT_14.md): the native device features write-up
-- Also: [docs/DESIGN.md](docs/DESIGN.md) (the Hearth design), [docs/data-model.md](docs/data-model.md),
-  [docs/release.md](docs/release.md), [docs/app-store.md](docs/app-store.md)
+- [docs/sperry_project_guide.md](docs/sperry_project_guide.md): the Milestone 3 project guide (start here)
+- [docs/API.md](docs/API.md) and [docs/SECURITY.md](docs/SECURITY.md): the backend contract and what it enforces
+- [docs/data-model.md](docs/data-model.md): the data model
+- [docs/DESIGN.md](docs/DESIGN.md): the Hearth design system
+- [docs/RELEASE_STEPS.md](docs/RELEASE_STEPS.md): building the APK and publishing EAS Updates
 
 ---
 
@@ -346,4 +364,4 @@ I audited the tenant "Report an Issue" screen (`features/workOrders/screens/NewW
 
 Before the Express API, real mode used the Firebase Realtime Database over REST and Firebase Auth. That
 code lives only on the `milestone-2-firebase` and `assignment-12-auth` branches now (with their
-write-ups). The journal is [docs/project_journal.md](docs/project_journal.md).
+write-ups).

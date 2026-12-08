@@ -21,9 +21,3 @@ export async function putLease(tenancy_id, body) {
 export function renewLease(tenancy_id, body) {
   return api.post(lease_path(tenancy_id) + '/renew', body);
 }
-
-// every lease ending within the window, soonest first
-export async function getExpiringLeases(within_days) {
-  const data = await api.get('/leases/expiring', { query: { withinDays: within_days || 90 } });
-  return data.leases || [];
-}

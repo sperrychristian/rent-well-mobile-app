@@ -11,11 +11,3 @@ export function setSessionUser(user) {
 export function sessionUser() {
   return current_user;
 }
-
-// the landlord whose records this session reads: the landlord themselves, or a tenant's landlord
-export function sessionOwnerId() {
-  if (!current_user) {
-    return null;
-  }
-  return current_user.role === 'tenant' ? current_user.ownerId || null : current_user.id;
-}

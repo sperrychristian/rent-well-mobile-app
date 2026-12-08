@@ -3,27 +3,13 @@ import Card from '../../../components/Card';
 import PrimaryButton from '../../../components/PrimaryButton';
 import RemoteImage from '../../../components/RemoteImage';
 import StatusLabel from '../../../components/ui/StatusLabel';
-import { COLORS, SPACING, TYPE, RADIUS, BORDER, themed } from '../../../constants/theme';
+import { COLORS, SPACING, TYPE, RADIUS, BORDER } from '../../../constants/theme';
 import { formatDate } from '../../../util/formatDate';
 import { formatCurrency } from '../../../util/formatCurrency';
 import { themedStyles } from '../../../util/themedStyles';
 import ButtonRow from '../../../components/ui/ButtonRow';
 import Avatar from '../../../components/ui/Avatar';
 import { usePersonAvatar } from '../../profile/hooks/useAvatars';
-
-// I keep one color per status so the badge is readable at a glance
-export const status_colors = themed((COLORS) => ({
-  'Open': COLORS.danger,
-  'In Progress': COLORS.warning,
-  'Resolved': COLORS.success,
-}));
-
-// one color per priority so emergencies stand out in the list
-export const priority_colors = themed((COLORS) => ({
-  'Emergency': COLORS.priority_emergency,
-  'Normal': COLORS.secondary,
-  'Low': COLORS.priority_low,
-}));
 
 // one work order in the list: title, place, status, priority, and what's been spent on it
 function WorkOrderCard(props) {
