@@ -551,7 +551,7 @@ const styles = themedStyles((COLORS) => ({
     marginTop: SPACING.sm,
   },
   full_backdrop: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: COLORS.photo_backdrop,
     justifyContent: 'center',
     alignItems: 'center',

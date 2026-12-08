@@ -128,7 +128,7 @@ const styles = themedStyles((COLORS) => ({
     marginTop: SPACING.md,
   },
   full_overlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: COLORS.photo_backdrop,
     justifyContent: 'center',
   },
