@@ -22,12 +22,19 @@ import { useExpenses } from '../../../store/ExpensesContext';
 import { todayString } from '../../../util/formatDate';
 import { list_styles } from '../../../components/ui/listStyles';
 import CurrencyInput from '../../../components/ui/CurrencyInput';
+import ChoiceChips from '../../../components/forms/ChoiceChips';
+import SegmentedControl from '../../../components/ui/SegmentedControl';
 import { useReduceMotion } from '../../../components/ui/useReduceMotion';
 import ReceiptImage from '../../../components/ReceiptImage';
 import { themedStyles } from '../../../util/themedStyles';
 import { modal_orientations } from '../../../util/orientation';
 
 const repeat_options = ['None', 'Monthly', 'Yearly'];
+
+// turns a plain option name into the { key, label } shape ChoiceChips wants, the saved value stays the name
+function asChoice(name) {
+  return { key: name, label: name };
+}
 
 // props: visible, onSave, onClose, plus optional expense (edit mode), onDelete, default_property, property_names,
 // initial_receipts (a receipt photo taken first), and allow_extras (shows repeat and split, only the Expenses screen turns it on)
@@ -211,24 +218,15 @@ function AddExpenseModal(props) {
               />
 
               <Text style={styles.label}>Category</Text>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.chip_row}
-              >
-                {expense_options.categories.map((option) => (
-                  <Pressable
-                    key={option}
-                    onPress={() => setCategory(option)}
-                    hitSlop={{ top: 8, bottom: 8 }}
-                    style={[styles.chip, category === option && styles.chip_active]}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: category === option }}
-                  >
-                    <Text style={styles.chip_text}>{option}</Text>
-                  </Pressable>
-                ))}
-              </ScrollView>
+              {/* milestone 3 device fixes: the shared chips from the choice rule, outlined with a check */}
+              <ChoiceChips
+                accessibilityLabel="Category"
+                options={expense_options.categories.map(asChoice)}
+                selected={category}
+                onSelect={setCategory}
+                style={styles.choice_group}
+                testID="expense-category"
+              />
 
               {/* the server calls it tax deductible, which is the same switch the other way around */}
               {is_remote ? (
@@ -284,31 +282,27 @@ function AddExpenseModal(props) {
               <Text style={styles.label}>
                 {splitting ? 'Properties to split across' : 'Property'}
               </Text>
-              {property_names.length > 0 && (
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.chip_row}
-                >
-                  {property_names.map((name) => {
-                    const selected = splitting
-                      ? split_properties.includes(name)
-                      : property === name;
-                    return (
-                      <Pressable
-                        key={name}
-                        onPress={() => (splitting ? toggleSplitProperty(name) : setProperty(name))}
-                        hitSlop={{ top: 8, bottom: 8 }}
-                        style={[styles.chip, selected && styles.chip_active]}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: selected }}
-                      >
-                        <Text style={styles.chip_text}>{name}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-              )}
+              {property_names.length > 0 &&
+                (splitting ? (
+                  <ChoiceChips
+                    multiple
+                    accessibilityLabel="Properties to split across"
+                    options={property_names.map(asChoice)}
+                    selected={split_properties}
+                    onSelect={toggleSplitProperty}
+                    style={styles.choice_group}
+                    testID="expense-split-properties"
+                  />
+                ) : (
+                  <ChoiceChips
+                    accessibilityLabel="Property"
+                    options={property_names.map(asChoice)}
+                    selected={property}
+                    onSelect={setProperty}
+                    style={styles.choice_group}
+                    testID="expense-property"
+                  />
+                ))}
               {!splitting && (
                 <TextInput
                   style={[styles.input, styles.input_after_chips]}
@@ -325,20 +319,16 @@ function AddExpenseModal(props) {
               {show_extras && !splitting && !is_remote && (
                 <View>
                   <Text style={styles.label}>Repeat</Text>
-                  <View style={styles.wrap_row}>
-                    {repeat_options.map((option) => (
-                      <Pressable
-                        key={option}
-                        onPress={() => setRepeat(option)}
-                        hitSlop={{ top: 8, bottom: 8 }}
-                        style={[styles.chip, repeat === option && styles.chip_active]}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: repeat === option }}
-                      >
-                        <Text style={styles.chip_text}>{option}</Text>
-                      </Pressable>
-                    ))}
-                  </View>
+                  {/* three options that rule each other out, so the outlined segmented box */}
+                  <SegmentedControl
+                    variant="choice"
+                    label="Repeat"
+                    options={repeat_options.map((option) => ({ value: option, label: option }))}
+                    value={repeat}
+                    onChange={setRepeat}
+                    style={styles.segment_gap}
+                    testID="expense-repeat"
+                  />
                   {repeat !== 'None' && (
                     <Text style={styles.helper_block}>
                       This saves today&apos;s expense and adds the next ones on their own. You can
@@ -358,20 +348,14 @@ function AddExpenseModal(props) {
               />
 
               <Text style={styles.label}>Payment method</Text>
-              <View style={styles.wrap_row}>
-                {expense_options.payment_methods.map((option) => (
-                  <Pressable
-                    key={option}
-                    onPress={() => setPaymentMethod(option)}
-                    hitSlop={{ top: 8, bottom: 8 }}
-                    style={[styles.chip, payment_method === option && styles.chip_active]}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: payment_method === option }}
-                  >
-                    <Text style={styles.chip_text}>{option}</Text>
-                  </Pressable>
-                ))}
-              </View>
+              <ChoiceChips
+                accessibilityLabel="Payment method"
+                options={expense_options.payment_methods.map(asChoice)}
+                selected={payment_method}
+                onSelect={setPaymentMethod}
+                style={styles.choice_group}
+                testID="expense-payment-method"
+              />
 
               {!splitting && !is_remote && (
                 <View>
@@ -554,26 +538,17 @@ const styles = themedStyles((COLORS) => ({
     minHeight: SIZES.touch + SPACING.lg + SPACING.xs,
     textAlignVertical: 'top',
   },
-  chip_row: {
-    gap: SPACING.sm,
-    paddingBottom: SPACING.sm,
+  choice_group: {
+    marginBottom: SPACING.sm,
+  },
+  segment_gap: {
+    marginBottom: SPACING.sm,
   },
   wrap_row: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: SPACING.sm,
     marginBottom: SPACING.sm,
-  },
-  chip: {
-    ...list_styles.chip,
-    paddingVertical: SPACING.sm,
-    paddingHorizontal: SPACING.md,
-  },
-  chip_active: {
-    ...list_styles.chip_active,
-  },
-  chip_text: {
-    ...list_styles.chip_text,
   },
   switch_row: {
     flexDirection: 'row',

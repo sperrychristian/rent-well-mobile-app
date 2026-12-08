@@ -71,6 +71,7 @@ export function chipGrid(labels, row_width, font_size) {
 //   helperText, disabled (shows the choice but it can't change), style
 // milestone 3 device fixes: multiple (selected is then a list of keys and onSelect toggles one),
 //   testID, and the chips sit in an even grid instead of wrapping wherever they land
+//   accessibilityLabel names the group when the screen draws its own label above it
 function ChoiceChips(props) {
   const [row_width, setRowWidth] = useState(0);
   const { fontScale } = useWindowDimensions();
@@ -108,7 +109,7 @@ function ChoiceChips(props) {
         style={styles.chip_wrap}
         onLayout={onRowLayout}
         accessibilityRole={is_multiple ? undefined : 'radiogroup'}
-        accessibilityLabel={props.label}
+        accessibilityLabel={props.label || props.accessibilityLabel}
       >
         {props.options.map((option) => (
           <Chip
