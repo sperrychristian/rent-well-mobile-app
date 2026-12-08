@@ -1,13 +1,4 @@
-import {
-  View,
-  FlatList,
-  Alert,
-  Text,
-  ScrollView,
-  Pressable,
-  TextInput,
-  RefreshControl,
-} from 'react-native';
+import { View, FlatList, Alert, Text, ScrollView, TextInput, RefreshControl } from 'react-native';
 import ExpenseDetailsModal from '../../expenses/components/ExpenseDetailsModal';
 import { COLORS, SPACING, FONTS, SIZES } from '../../../constants/theme';
 import WorkOrderCard from '../components/WorkOrderCard';
