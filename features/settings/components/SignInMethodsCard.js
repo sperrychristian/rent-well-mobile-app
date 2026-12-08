@@ -19,6 +19,7 @@ import {
   apple_user_key,
 } from '../../../util/appleAuth';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { googleSignInEnabled, appleSignInEnabled } from '../../../constants/features';
 import { SPACING, TYPE } from '../../../constants/theme';
 import { themedStyles } from '../../../util/themedStyles';
 
@@ -265,7 +266,21 @@ function SignInMethodsCard() {
   );
 }
 
-export default SignInMethodsCard;
+// milestone 3 follow-ups: with Google and Apple both off in this build the card would only say "Email
+// and password: On" with nothing to tap, so Settings leaves it out (and never asks the server for the list)
+export function hasSignInChoices(options) {
+  return googleSignInEnabled(options) || appleSignInEnabled(options);
+}
+
+// the card, or nothing when there's no Google or Apple to link in this build
+function SignInMethodsSection() {
+  if (!hasSignInChoices()) {
+    return null;
+  }
+  return <SignInMethodsCard />;
+}
+
+export default SignInMethodsSection;
 
 const styles = themedStyles((COLORS) => ({
   heading: {

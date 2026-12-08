@@ -3,6 +3,7 @@
 // was made for this exact sign in. Apple only sends the name and email the first time someone authorizes
 // the app, so they go to the API in that same request or they're gone
 import { Platform } from 'react-native';
+import { appleSignInEnabled } from '../constants/features';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
 
@@ -29,6 +30,10 @@ export async function hashNonce(raw_nonce) {
 export async function isAppleAvailable(options) {
   const settings = options || {};
   if (settings.is_demo || Platform.OS !== 'ios') {
+    return false;
+  }
+  // milestone 3 follow-ups: off until EXPO_PUBLIC_APPLE_SIGN_IN=true says the Apple setup is done
+  if (!appleSignInEnabled()) {
     return false;
   }
   try {

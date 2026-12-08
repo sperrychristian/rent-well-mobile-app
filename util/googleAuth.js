@@ -3,6 +3,7 @@
 // required inside a try, and isGoogleAvailable() says false whenever it can't work
 // the app only needs the Google ID token, the API checks it and hands back a Rent Well session
 import Constants from 'expo-constants';
+import { googleSignInEnabled } from '../constants/features';
 
 export const google_cancelled = 'GOOGLE_CANCELLED';
 
@@ -47,8 +48,9 @@ export function isGoogleAvailable(options) {
   if (settings.is_demo || isExpoGo()) {
     return false;
   }
-  const ids = googleClientIds();
-  if (!ids.web || !ids.ios) {
+  // milestone 3 follow-ups: the flag in constants/features.js decides about the ids (real ones, not the
+  // REPLACE_ placeholders, and the iOS id only on an iPhone)
+  if (!googleSignInEnabled({ is_demo: settings.is_demo })) {
     return false;
   }
   return !!loadLibrary();
@@ -116,8 +118,8 @@ export async function signInWithGoogle() {
 
 // log out signs out of Google too, so the next Google sign in shows the account picker again
 export async function signOutOfGoogle() {
-  const ids = googleClientIds();
-  if (!ids.web || !ids.ios || isExpoGo()) {
+  // milestone 3 follow-ups: with Google off in this build (placeholder ids too) there's nothing to sign out of
+  if (!googleSignInEnabled() || isExpoGo()) {
     return;
   }
   const google = loadLibrary();

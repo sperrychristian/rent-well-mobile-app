@@ -102,6 +102,8 @@ beforeEach(async () => {
   Platform.OS = 'ios';
   process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = 'web.apps.googleusercontent.com';
   process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID = '123-abc.apps.googleusercontent.com';
+  // milestone 3 follow-ups: Apple is behind its own switch now (constants/features.js)
+  process.env.EXPO_PUBLIC_APPLE_SIGN_IN = 'true';
   server = seededApi();
   google_next = { type: 'success', data: { idToken: 'google:new.person@example.com:New Person' } };
   google = {
@@ -142,7 +144,8 @@ describe('the buttons', () => {
 
   test('Apple is hidden on Android, Google is hidden without its client ids', async () => {
     Platform.OS = 'android';
-    delete process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
+    // milestone 3 follow-ups: Android only needs the web client id, so it's that one that goes
+    delete process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
     await launch('Login');
     expect(screen.queryByLabelText('Sign in with Apple')).toBeNull();
     expect(screen.queryByLabelText('Continue with Google')).toBeNull();
@@ -392,5 +395,68 @@ describe('Settings', () => {
     expect(screen.getByText(/End their tenancies first/)).toBeTruthy();
     expect(route()).toBe('Settings');
     expect(await AsyncStorage.getItem(test_session_key)).not.toBeNull();
+  });
+});
+
+// milestone 3 follow-ups: Google and Apple only show when their flags in constants/features.js are on, and
+// with both off there's no "or" line, no gap, no Sign-in methods card, and nothing about a setup
+describe('every flag combination', () => {
+  // sets the two flags the way a build would: the eas.json placeholder for Google off, the switch for Apple
+  function setFlags(google_on, apple_on) {
+    process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = google_on
+      ? 'web.apps.googleusercontent.com'
+      : 'REPLACE_WITH_GOOGLE_WEB_CLIENT_ID.apps.googleusercontent.com';
+    process.env.EXPO_PUBLIC_APPLE_SIGN_IN = apple_on ? 'true' : '';
+  }
+
+  const combinations = [
+    [false, false],
+    [true, false],
+    [false, true],
+    [true, true],
+  ];
+
+  describe.each(['Login', 'RegisterOwner', 'RegisterTenant'])('%s', (route_name) => {
+    test.each(combinations)('Google %s, Apple %s', async (google_on, apple_on) => {
+      setFlags(google_on, apple_on);
+      await launch(route_name);
+      expect(route()).toBe(route_name);
+      expect(!!screen.queryByLabelText('Continue with Google')).toBe(google_on);
+      expect(!!screen.queryByLabelText('Sign in with Apple')).toBe(apple_on);
+      expect(!!screen.queryByText('or', { includeHiddenElements: true })).toBe(
+        google_on || apple_on,
+      );
+      expect(screen.queryByText(/not set up|isn't set up/i)).toBeNull();
+    });
+  });
+
+  test.each(combinations)(
+    'Settings: Google %s, Apple %s shows the card only with something to link',
+    async (google_on, apple_on) => {
+      setFlags(google_on, apple_on);
+      await signInAs(server, 'owner-jamie');
+      await launch();
+      act(() => navigation_ref.navigate('Settings'));
+      await settle();
+      expect(!!screen.queryByText('Sign-in methods')).toBe(google_on || apple_on);
+      expect(!!screen.queryByLabelText('Link Google')).toBe(google_on);
+      expect(!!screen.queryByLabelText('Link Apple')).toBe(apple_on);
+      expect(server.callsTo('GET', '/me/identities').length > 0).toBe(google_on || apple_on);
+      // deleting an email-only account still works with both off
+      expect(screen.getByLabelText('Delete My Account')).toBeTruthy();
+      expect(screen.queryByText(/not set up|isn't set up/i)).toBeNull();
+    },
+  );
+
+  test('an email-only account deletes with Google and Apple both off, and Google is never touched', async () => {
+    setFlags(false, false);
+    await signInAs(server, 'owner-jamie');
+    await launch();
+    act(() => navigation_ref.navigate('Settings'));
+    await settle();
+    await press('Delete My Account');
+    expect(server.callsTo('DELETE', '/me')).toHaveLength(1);
+    expect(google.GoogleSignin.signOut).not.toHaveBeenCalled();
+    expect(route()).toBe('Welcome');
   });
 });

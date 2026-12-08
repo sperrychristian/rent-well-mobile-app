@@ -61,6 +61,8 @@ const original_os = Platform.OS;
 beforeEach(() => {
   process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = 'web-id.apps.googleusercontent.com';
   process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID = '123-abc.apps.googleusercontent.com';
+  // milestone 3 follow-ups: Apple is behind its own switch now (constants/features.js)
+  process.env.EXPO_PUBLIC_APPLE_SIGN_IN = 'true';
   mock_constants.executionEnvironment = 'bare';
   Platform.OS = 'ios';
   jest.clearAllMocks();
