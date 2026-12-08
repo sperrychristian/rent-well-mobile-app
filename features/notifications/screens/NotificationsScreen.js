@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { View, Text, ScrollView, Switch, AppState } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import EmptyState from '../../../components/ui/EmptyState';
 import Card from '../../../components/Card';
 import ListRow from '../../../components/ui/ListRow';
 import InlineError from '../../../components/ui/InlineError';
@@ -32,10 +34,14 @@ function NotificationsScreen() {
   const { user } = useAuth();
   const { demo_mode } = useWorkOrders();
   const toast = useToast();
+  const navigation = useNavigation();
   const real = !!user && !demo_mode;
+  // milestone 3 follow-ups: this build sends no pushes (constants/features.js), so the switches and the test
+  // button would do nothing. the screen says so instead and doesn't load the preferences
+  const push_off = real && pushUnavailableReason() === 'disabled';
   const [permission, setPermission] = useState('loading');
   // 'loading', 'ready', or 'error'
-  const [status, setStatus] = useState(real ? 'loading' : 'ready');
+  const [status, setStatus] = useState(real && !push_off ? 'loading' : 'ready');
   const [preferences, setPreferences] = useState(null);
   const [error_message, setErrorMessage] = useState('');
   const [save_error, setSaveError] = useState('');
@@ -51,7 +57,7 @@ function NotificationsScreen() {
   // the fetch on its own, with no spinner first, so the first load can run from the effect (status already
   // starts at 'loading' in real mode). The state is set in callbacks, same reason as loadPermission
   function fetchPreferences() {
-    if (!real) {
+    if (!real || push_off) {
       return Promise.resolve();
     }
     return getNotificationPreferences().then(
@@ -133,6 +139,21 @@ function NotificationsScreen() {
             here: messages, repairs, payments, rent reminders, and lease changes.
           </Text>
         </Card>
+      </ScrollView>
+    );
+  }
+
+  if (push_off) {
+    return (
+      <ScrollView style={styles.container} contentContainerStyle={styles.off_content}>
+        <EmptyState
+          icon="notifications-off-outline"
+          title="No push notifications in this build"
+          message="New messages, repairs, and payments still show up in the app: the unread counts on the tabs and the lines on your home screen."
+          action_label="Back to Settings"
+          action_icon="arrow-back-outline"
+          onAction={() => navigation.goBack()}
+        />
       </ScrollView>
     );
   }
@@ -272,5 +293,10 @@ const styles = themedStyles((COLORS) => ({
   },
   test_row: {
     marginTop: SPACING.md,
+  },
+  off_content: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingVertical: SPACING.xl,
   },
 }));

@@ -9,6 +9,7 @@ import * as Device from 'expo-device';
 import Constants from 'expo-constants';
 import { whileSystemDialog } from './appLock';
 import { registerPushToken, unregisterPushToken } from './data/push';
+import { pushNotificationsEnabled } from '../constants/features';
 
 // the token this phone registered, so log out removes the same one
 let registered_token = null;
@@ -41,6 +42,11 @@ export function pushUnavailableReason(options) {
   }
   if (!easProjectId()) {
     return 'no_project';
+  }
+  // milestone 3 follow-ups: this build has no push credentials (see constants/features.js), so with
+  // EXPO_PUBLIC_PUSH_ENABLED off nothing asks, registers, or shows a push error
+  if (!pushNotificationsEnabled()) {
+    return 'disabled';
   }
   return null;
 }

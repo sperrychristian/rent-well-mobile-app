@@ -104,6 +104,9 @@ beforeEach(async () => {
   Device.isDevice = true;
   mock_constants.executionEnvironment = 'standalone';
   mock_constants.expoConfig = { extra: { eas: { projectId: 'project-1234' } } };
+  // milestone 3 follow-ups: push is behind a build switch now (constants/features.js), these tests are
+  // the switch-on behavior, and pushSwitch.test.js covers it off
+  process.env.EXPO_PUBLIC_PUSH_ENABLED = 'true';
   allowPush('undetermined');
   Notifications.getLastNotificationResponseAsync.mockResolvedValue(null);
 });
@@ -404,5 +407,70 @@ describe('Settings, Notifications', () => {
     expect(permissionWords('granted').detail).toMatch(/9pm and 8am/);
     expect(testPushWords(2)).toBe('Sent to 2 phones.');
     expect(testPushWords(1)).toBe('Sent to 1 phone.');
+  });
+});
+
+// milestone 3 follow-ups: this build has no push credentials, so EXPO_PUBLIC_PUSH_ENABLED is off and push
+// has to stay out of sight: no explanation sheet, no registration, no error, and a screen that says so
+describe('with the push switch off', () => {
+  beforeEach(() => {
+    process.env.EXPO_PUBLIC_PUSH_ENABLED = 'false';
+  });
+
+  test('a real phone says disabled, and registering does nothing', async () => {
+    allowPush('granted');
+    expect(pushUnavailableReason()).toBe('disabled');
+    expect(await registerThisPhone()).toBeNull();
+    expect(Notifications.getExpoPushTokenAsync).not.toHaveBeenCalled();
+  });
+
+  test('a signed-in landlord never sees the explanation and nothing is registered', async () => {
+    const server = seededApi();
+    await signInAs(server, 'owner-taylor');
+    forgetNavigationState();
+    render(<App />);
+    await settle(12);
+    await wait(1600);
+    expect(screen.queryByText('Turn on notifications?')).toBeNull();
+    expect(Notifications.requestPermissionsAsync).not.toHaveBeenCalled();
+    expect(Notifications.getExpoPushTokenAsync).not.toHaveBeenCalled();
+    expect(server.state.push_tokens).toHaveLength(0);
+  });
+
+  test('Settings, Notifications says so, with no switches, no Turn On, and no test button', async () => {
+    const server = seededApi();
+    await signInAs(server, 'tenant-sam');
+    forgetNavigationState();
+    render(<App />);
+    await settle(12);
+    act(() => navigation_ref.navigate('Settings'));
+    await settle(6);
+    act(() => navigation_ref.navigate('Notifications'));
+    await settle(10);
+    expect(screen.getByText('No push notifications in this build')).toBeTruthy();
+    expect(screen.queryByText('Send test notification')).toBeNull();
+    expect(screen.queryByText('Turn On Notifications')).toBeNull();
+    expect(screen.queryByLabelText('Messages')).toBeNull();
+    expect(screen.queryByText(/not set up|error/i)).toBeNull();
+    fireEvent.press(screen.getByText('Back to Settings'));
+    await settle();
+    expect(route()).toBe('Settings');
+  });
+});
+
+describe('a registration that fails', () => {
+  test('a token call that throws is swallowed, nothing reaches the screen', async () => {
+    allowPush('granted');
+    Notifications.getExpoPushTokenAsync.mockRejectedValueOnce(new Error('no FCM credentials'));
+    await expect(registerThisPhone()).resolves.toBeNull();
+  });
+
+  test('a server that refuses the token is swallowed too', async () => {
+    const server = seededApi();
+    await signInAs(server, 'owner-taylor');
+    allowPush('granted');
+    server.fetch.offline = true;
+    await expect(registerThisPhone()).resolves.toBeNull();
+    expect(server.state.push_tokens).toHaveLength(0);
   });
 });

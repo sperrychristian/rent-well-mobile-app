@@ -68,6 +68,7 @@ export function permissionWords(permission, reason) {
     simulator: "A simulator can't get push notifications. Try it on a phone.",
     expo_go: "Expo Go can't get Rent Well notifications. They work in the Rent Well app build.",
     no_project: "This build isn't set up for notifications yet.",
+    disabled: "This build of Rent Well doesn't send push notifications.",
   };
   return {
     title: "This phone can't get notifications here",

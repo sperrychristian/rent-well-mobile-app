@@ -147,7 +147,6 @@ function PushManager() {
         openTap(pushDataOf(response));
       },
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // a cold start tap came in before the saved session was read, and there was none, so it waits on Login
@@ -170,7 +169,6 @@ function PushManager() {
     held_tap = null;
     const timer = setTimeout(() => openTap(data), after_sign_in_delay_ms);
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user_id, demo_mode]);
 
   // register this phone when allowed, or show the explanation once, then again whenever the app comes back
