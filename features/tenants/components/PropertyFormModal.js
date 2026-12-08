@@ -243,6 +243,7 @@ function PropertyFormModal(props) {
                 <PrimaryButton
                   variant="primary"
                   title={busy ? 'Saving...' : 'Save'}
+                  loading={busy}
                   onPress={busy ? undefined : handleSave}
                   style={styles.save_button}
                 />

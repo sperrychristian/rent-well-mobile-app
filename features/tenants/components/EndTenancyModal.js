@@ -121,6 +121,7 @@ function EndTenancyModal(props) {
                 <PrimaryButton
                   variant="destructive"
                   title={busy ? 'Ending...' : 'End Tenancy'}
+                  loading={busy}
                   onPress={busy ? undefined : handleEnd}
                   style={styles.end_button}
                 />

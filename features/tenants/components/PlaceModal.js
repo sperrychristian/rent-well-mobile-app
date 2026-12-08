@@ -138,6 +138,7 @@ function PlaceModal(props) {
                 <PrimaryButton
                   variant="primary"
                   title={busy ? 'Saving...' : props.confirm_word}
+                  loading={busy}
                   onPress={busy || properties.length === 0 ? undefined : handleConfirm}
                   style={styles.save_button}
                 />
