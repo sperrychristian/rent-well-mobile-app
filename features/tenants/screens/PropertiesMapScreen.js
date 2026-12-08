@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { View, Text, Pressable } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
+import { Marker } from 'react-native-maps';
+import SafeMap, { canShowNativeMap } from '../../../components/maps/SafeMap';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PrimaryButton from '../../../components/PrimaryButton';
@@ -34,6 +35,15 @@ function PropertiesMapScreen(props) {
   // the "2 of 3 properties are on the map" line, empty when every one is pinned, so a missing pin never
   // looks like a lost property
   const coverage_line = mapCoverageLine(properties.length, pins.length);
+  // milestone 3 device fixes: an Android build with no Google Maps key gets the list instead of the map,
+  // so the pin card and the floating coverage box only show over a real map
+  const native_map = canShowNativeMap();
+  const places = pins.map((pin) => ({
+    id: pin.property.id,
+    label: pin.property.name,
+    address: pin.property.address,
+    coordinate: pin.coordinate,
+  }));
 
   useEffect(() => {
     let alive = true;
@@ -78,8 +88,23 @@ function PropertiesMapScreen(props) {
 
   return (
     <View style={styles.container}>
-      <MapView
-        ref={map_ref}
+      {!native_map && coverage_line ? (
+        <Text style={[styles.coverage_text, styles.coverage_inline]}>{coverage_line}</Text>
+      ) : null}
+      <SafeMap
+        map_ref={map_ref}
+        places={places}
+        onOpenPlace={(place) =>
+          props.navigation.navigate('PropertyDetail', { propertyId: place.id })
+        }
+        fallback_style={[
+          styles.map,
+          {
+            paddingBottom: insets.bottom + SPACING.md,
+            paddingLeft: SIZES.screen_padding + insets.left,
+            paddingRight: SIZES.screen_padding + insets.right,
+          },
+        ]}
         style={styles.map}
         initialRegion={regionFor(pins.map((pin) => pin.coordinate))}
         onMapReady={fitAll}
@@ -100,68 +125,70 @@ function PropertiesMapScreen(props) {
             testID={'marker-' + pin.property.id}
           />
         ))}
-      </MapView>
+      </SafeMap>
 
-      {coverage_line ? (
+      {native_map && coverage_line ? (
         <View style={styles.coverage_box}>
           <Text style={styles.coverage_text}>{coverage_line}</Text>
         </View>
       ) : null}
 
       {/* the map itself runs edge to edge in either orientation, the card keeps clear of the notch */}
-      <View
-        style={[
-          styles.panel,
-          {
-            paddingBottom: insets.bottom + SPACING.md,
-            paddingLeft: SIZES.screen_padding + insets.left,
-            paddingRight: SIZES.screen_padding + insets.right,
-          },
-        ]}
-      >
-        {selected ? (
-          <>
-            <View style={styles.panel_top}>
-              <View style={styles.panel_text}>
-                <Text style={styles.name}>{selected.property.name}</Text>
-                <Text style={styles.detail}>{selected.property.address}</Text>
-                <Text style={styles.detail}>
-                  {selected.property.tenancies.length === 0
-                    ? 'Nobody lives here right now'
-                    : selected.property.tenancies.length +
-                      (selected.property.tenancies.length === 1
-                        ? ' current tenant'
-                        : ' current tenants')}
-                </Text>
+      {native_map ? (
+        <View
+          style={[
+            styles.panel,
+            {
+              paddingBottom: insets.bottom + SPACING.md,
+              paddingLeft: SIZES.screen_padding + insets.left,
+              paddingRight: SIZES.screen_padding + insets.right,
+            },
+          ]}
+        >
+          {selected ? (
+            <>
+              <View style={styles.panel_top}>
+                <View style={styles.panel_text}>
+                  <Text style={styles.name}>{selected.property.name}</Text>
+                  <Text style={styles.detail}>{selected.property.address}</Text>
+                  <Text style={styles.detail}>
+                    {selected.property.tenancies.length === 0
+                      ? 'Nobody lives here right now'
+                      : selected.property.tenancies.length +
+                        (selected.property.tenancies.length === 1
+                          ? ' current tenant'
+                          : ' current tenants')}
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={() => setSelectedId(null)}
+                  hitSlop={8}
+                  style={styles.close_button}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close property card"
+                >
+                  <Ionicons name="close-outline" size={24} color={COLORS.text_muted} />
+                </Pressable>
               </View>
-              <Pressable
-                onPress={() => setSelectedId(null)}
-                hitSlop={8}
-                style={styles.close_button}
-                accessibilityRole="button"
-                accessibilityLabel="Close property card"
-              >
-                <Ionicons name="close-outline" size={24} color={COLORS.text_muted} />
-              </Pressable>
-            </View>
-            <PrimaryButton
-              title="Open Property"
-              icon="home-outline"
-              variant="primary"
-              onPress={() =>
-                props.navigation.navigate('PropertyDetail', { propertyId: selected.property.id })
-              }
-              style={styles.open_button}
-            />
-          </>
-        ) : (
-          <Text style={styles.detail}>
-            {pins.length === 1
-              ? 'Tap the pin to see the property.'
-              : 'Tap a pin to see that property. ' + pins.length + ' properties on the map.'}
-          </Text>
-        )}
-      </View>
+              <PrimaryButton
+                title="Open Property"
+                icon="home-outline"
+                variant="primary"
+                onPress={() =>
+                  props.navigation.navigate('PropertyDetail', { propertyId: selected.property.id })
+                }
+                style={styles.open_button}
+              />
+            </>
+          ) : (
+            <Text style={styles.detail}>
+              {pins.length === 1
+                ? 'Tap the pin to see the property.'
+                : 'Tap a pin to see that property. ' + pins.length + ' properties on the map.'}
+            </Text>
+          )}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -192,6 +219,10 @@ const styles = themedStyles((COLORS) => ({
     backgroundColor: COLORS.surface,
     borderRadius: RADIUS.md,
     padding: SPACING.sm,
+  },
+  coverage_inline: {
+    paddingHorizontal: SIZES.screen_padding,
+    paddingTop: SPACING.sm,
   },
   coverage_text: {
     ...TYPE.caption,

@@ -1,4 +1,4 @@
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import { render, screen, fireEvent, act } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
@@ -104,6 +104,25 @@ describe('the demo, offline', () => {
     // the demo never touches the network
     expect(fetch_spy).not.toHaveBeenCalled();
     fetch_spy.mockRestore();
+  });
+
+  // milestone 3 device fixes: the Android APK has no Google Maps key, so both maps show the list instead
+  test('on Android with no Google Maps key both maps are a list with Open in Maps', async () => {
+    const original_os = Platform.OS;
+    Platform.OS = 'android';
+    try {
+      await startDemoLandlord();
+      await go('PropertiesMap');
+      expect(screen.queryByTestId('properties-map')).toBeNull();
+      expect(screen.getByTestId('map-fallback')).toBeTruthy();
+      expect(screen.getByLabelText('Open 48 Cedar Ave in Maps')).toBeTruthy();
+      await press(screen.getByLabelText('Open 48 Cedar Ave'));
+      expect(focusedRoute()).toBe('PropertyDetail');
+      expect(screen.queryByTestId('property-map')).toBeNull();
+      expect(screen.getByTestId('map-fallback')).toBeTruthy();
+    } finally {
+      Platform.OS = original_os;
+    }
   });
 
   test('a new property pinned with my location shows up on the map', async () => {

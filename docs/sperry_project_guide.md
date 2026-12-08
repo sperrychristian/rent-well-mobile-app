@@ -259,6 +259,7 @@ The sample accounts come from `rent-well-api/scripts/sampleAccounts.js` (created
 - **Kept on the phone, per account:** mileage trips, documents and their files, checklists, the mileage rate, budgets, and recurring expense rules. The API has no routes for them yet.
 - **Work orders can't be deleted** in real mode. They get resolved instead.
 - **Android map keys.** Android dev and release builds need a Google Maps key for the map (`docs/MANUAL_STEPS.md`).
+- **Android without a Google Maps key.** On Android builds without a Google Maps key, the map shows a list of the properties with an "Open in Maps" button instead (`components/maps/SafeMap.js`).
 
 # Testing
 

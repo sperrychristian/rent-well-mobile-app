@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Text, ScrollView, View, Platform } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
+import { Marker } from 'react-native-maps';
+import SafeMap, { canShowNativeMap } from '../../../components/maps/SafeMap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Card from '../../../components/Card';
 import PrimaryButton from '../../../components/PrimaryButton';
@@ -79,8 +80,19 @@ function PropertyDetailScreen(props) {
             <>
               {/* gestures are off so the map can't steal the page's scroll, and Android's lite mode draws a
                   still picture, which is lighter inside a scrolling screen. This never asks for location */}
-              <View style={styles.map_frame}>
-                <MapView
+              {/* milestone 3 device fixes: SafeMap draws the list with Open in Maps when the Android build has no
+                  Google Maps key, the fixed-height frame only fits the real map */}
+              <View style={canShowNativeMap() ? styles.map_frame : null}>
+                <SafeMap
+                  places={[
+                    {
+                      id: property.id,
+                      label: property.name,
+                      address: property.address,
+                      coordinate: spot,
+                    },
+                  ]}
+                  fallback_style={styles.map_fallback}
                   style={styles.map}
                   initialRegion={{ ...spot, latitudeDelta: 0.008, longitudeDelta: 0.008 }}
                   scrollEnabled={false}
@@ -92,7 +104,7 @@ function PropertyDetailScreen(props) {
                   testID="property-map"
                 >
                   <Marker coordinate={spot} title={property.name} pinColor={COLORS.cta} />
-                </MapView>
+                </SafeMap>
               </View>
               <Text style={styles.detail}>{'Pinned at ' + coordinateLabel(spot)}</Text>
               <PrimaryButton
@@ -202,6 +214,11 @@ const styles = themedStyles((COLORS) => ({
     height: 160,
     borderRadius: RADIUS.md,
     overflow: 'hidden',
+  },
+  map_fallback: {
+    flex: 1,
+    padding: 0,
+    backgroundColor: 'transparent',
   },
   map: {
     flex: 1,
