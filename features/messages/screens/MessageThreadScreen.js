@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   Alert,
   AppState,
+  ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ImagePicker } from '../../../util/systemPickers';
@@ -30,6 +31,7 @@ import {
 import { COLORS, SPACING, TYPE, RADIUS, BORDER, SIZES, OPACITY } from '../../../constants/theme';
 import { themedStyles } from '../../../util/themedStyles';
 import ScreenState from '../../../components/ui/ScreenState';
+import EmptyState from '../../../components/ui/EmptyState';
 
 // the server takes photos up to 10 MB and message text up to 2000 characters
 const max_photo_bytes = 10485760;
@@ -261,6 +263,30 @@ function MessageThreadScreen(props) {
         <ScreenState status="loading" label="Loading messages" />
       </View>
     );
+  } else if (messages.length === 0) {
+    // phone bugs 3: a new conversation drew "No messages yet" upside down on Android. the inverted FlatList
+    // already flips its empty component itself (VirtualizedList composes its inversion onto it, and on
+    // Android that's scale -1, not scaleY), so my own flip on top got it wrong. now the empty thread isn't a
+    // list at all, it's the shared empty state the right way up, and the flipped list only shows up once
+    // there's a message. it scrolls so the keyboard can't squash it on a short phone
+    list = (
+      <ScrollView
+        style={styles.list}
+        contentContainerStyle={styles.empty_content}
+        keyboardShouldPersistTaps="handled"
+        testID="thread-empty"
+      >
+        <EmptyState
+          illustration="empty_messages"
+          title="No messages yet"
+          message={
+            is_read_only
+              ? 'Nothing was sent in this conversation.'
+              : 'Say hello! Type a message below to start the conversation.'
+          }
+        />
+      </ScrollView>
+    );
   } else {
     list = (
       <FlatList
@@ -284,10 +310,6 @@ function MessageThreadScreen(props) {
               </Text>
             </Pressable>
           ) : null
-        }
-        ListEmptyComponent={
-          // the list is flipped, so the empty text gets flipped back
-          <Text style={[styles.empty_text, styles.flip]}>No messages yet. Say hello!</Text>
         }
         renderItem={({ item, index }) => (
           <MessageBubble
@@ -432,14 +454,10 @@ const styles = themedStyles((COLORS) => ({
     ...TYPE.label,
     color: COLORS.cta,
   },
-  empty_text: {
-    ...TYPE.body_small,
-    color: COLORS.text_muted,
-    textAlign: 'center',
-    marginTop: SPACING.lg,
-  },
-  flip: {
-    transform: [{ scaleY: -1 }],
+  // the empty thread's box, centered in the space above the message box
+  empty_content: {
+    flexGrow: 1,
+    justifyContent: 'center',
   },
   demo_strip: {
     backgroundColor: COLORS.warning_tint,
