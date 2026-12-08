@@ -20,6 +20,7 @@ import { useTenants } from '../../../store/TenantsContext';
 import { useMessages } from '../../../store/MessagesContext';
 import { openConversationFor } from '../../messages/utils/openConversation';
 import { list_styles } from '../../../components/ui/listStyles';
+import Chip from '../../../components/ui/Chip';
 import EmptyState from '../../../components/ui/EmptyState';
 import ScreenState from '../../../components/ui/ScreenState';
 import SkeletonList from '../../../components/ui/Skeleton';
@@ -179,17 +180,13 @@ function WorkOrdersScreen(props) {
         </View>
       ) : null}
       {only_property_id ? (
-        <Pressable
+        <Chip
+          label={'Only ' + (only_property ? only_property.name : only_property_id) + '  ✕'}
+          selected
           onPress={() => setOnlyPropertyId(null)}
-          style={[styles.chip, styles.chip_active, styles.only_chip]}
-          hitSlop={{ top: 8, bottom: 8 }}
-          accessibilityRole="button"
           accessibilityLabel="Show work orders for every property"
-        >
-          <Text style={styles.chip_text}>
-            {'Only ' + (only_property ? only_property.name : only_property_id) + '  ✕'}
-          </Text>
-        </Pressable>
+          style={styles.only_chip}
+        />
       ) : null}
       <TextInput
         style={styles.search_input}
@@ -219,32 +216,24 @@ function WorkOrdersScreen(props) {
         contentContainerStyle={styles.chip_row}
       >
         {property_names.map((name) => (
-          <Pressable
+          <Chip
             key={name}
+            label={name}
+            selected={property_filter === name}
             onPress={() => setPropertyFilter(name)}
-            style={[styles.chip, property_filter === name && styles.chip_active]}
-            hitSlop={{ top: 8, bottom: 8 }}
-            accessibilityRole="button"
-            accessibilityState={{ selected: property_filter === name }}
-          >
-            <Text style={styles.chip_text}>{name}</Text>
-          </Pressable>
+          />
         ))}
       </ScrollView>
       <View style={styles.sort_row}>
         <Text style={styles.toggle_label}>Sort</Text>
         {sort_options.map((option) => (
-          <Pressable
+          <Chip
             key={option}
+            label={option}
+            selected={sort_by === option}
             onPress={() => setSortBy(option)}
-            style={[styles.chip, sort_by === option && styles.chip_active]}
-            hitSlop={{ top: 8, bottom: 8 }}
-            accessibilityRole="button"
             accessibilityLabel={'Sort by ' + option}
-            accessibilityState={{ selected: sort_by === option }}
-          >
-            <Text style={styles.chip_text}>{option}</Text>
-          </Pressable>
+          />
         ))}
       </View>
     </View>
@@ -400,17 +389,8 @@ const styles = themedStyles((COLORS) => ({
   chip_row: {
     ...list_styles.chip_row,
   },
-  chip: {
-    ...list_styles.chip,
-  },
   only_chip: {
     alignSelf: 'flex-start',
     marginBottom: SPACING.sm,
-  },
-  chip_active: {
-    ...list_styles.chip_active,
-  },
-  chip_text: {
-    ...list_styles.chip_text,
   },
 }));

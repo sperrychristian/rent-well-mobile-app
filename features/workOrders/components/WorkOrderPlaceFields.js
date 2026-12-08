@@ -1,9 +1,8 @@
-import { View, Text, Pressable, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, ActivityIndicator } from 'react-native';
 import Input from '../../../components/forms/Input';
 import ChoiceChips from '../../../components/forms/ChoiceChips';
 import { name_max, unit_max } from '../utils/workOrderValidation';
 import { COLORS, SPACING, TYPE, RADIUS, BORDER } from '../../../constants/theme';
-import { list_styles } from '../../../components/ui/listStyles';
 import { themedStyles } from '../../../util/themedStyles';
 
 // the "where is it" part of the work order form, which depends on who's filling it in
@@ -65,27 +64,17 @@ function WorkOrderPlaceFields(props) {
           />
           {/* the properties already in use, tapping one fills the box */}
           {props.properties.length > 0 && (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={styles.chip_scroll}
-              contentContainerStyle={styles.chip_row}
-              keyboardShouldPersistTaps="handled"
-            >
-              {props.properties.map((name) => (
-                <Pressable
-                  key={name}
-                  onPress={() => props.onChange('property', name)}
-                  style={[styles.chip, inputs.property.value === name && styles.chip_active]}
-                  hitSlop={{ top: 8, bottom: 8 }}
-                  accessibilityRole="button"
-                  accessibilityLabel={'Property ' + name}
-                  accessibilityState={{ selected: inputs.property.value === name }}
-                >
-                  <Text style={styles.chip_text}>{name}</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
+            <ChoiceChips
+              accessibilityLabel="Properties in use"
+              options={props.properties.map((name) => ({
+                key: name,
+                label: name,
+                spoken: 'Property ' + name,
+              }))}
+              selected={inputs.property.value}
+              onSelect={(name) => props.onChange('property', name)}
+              style={styles.choice_group}
+            />
           )}
         </View>
       </>
@@ -202,6 +191,9 @@ function WorkOrderPlaceFields(props) {
 export default WorkOrderPlaceFields;
 
 const styles = themedStyles((COLORS) => ({
+  choice_group: {
+    marginBottom: SPACING.sm,
+  },
   label: {
     ...TYPE.label,
     color: COLORS.text_muted,
@@ -238,26 +230,6 @@ const styles = themedStyles((COLORS) => ({
     ...TYPE.label,
     fontSize: TYPE.body_small.fontSize,
     color: COLORS.cta,
-  },
-  // without this the horizontal list grows to fill the spare height and the chips stretch with it
-  chip_scroll: {
-    flexGrow: 0,
-    marginTop: -SPACING.sm,
-    marginBottom: SPACING.md,
-  },
-  chip_row: {
-    gap: SPACING.sm,
-  },
-  chip: {
-    ...list_styles.chip,
-    paddingVertical: SPACING.sm,
-    paddingHorizontal: SPACING.md,
-  },
-  chip_active: {
-    ...list_styles.chip_active,
-  },
-  chip_text: {
-    ...list_styles.chip_text,
   },
   no_gap: {
     marginBottom: 0,

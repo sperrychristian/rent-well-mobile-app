@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useLayoutEffect } from 'react';
-import { View, Text, TextInput, ScrollView, Image, Pressable, Alert } from 'react-native';
+import { View, Text, TextInput, ScrollView, Image, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Card from '../../../components/Card';
 import PrimaryButton from '../../../components/PrimaryButton';
@@ -24,6 +24,7 @@ import { editRuleFor } from '../utils/workOrderHelpers';
 import { themedStyles } from '../../../util/themedStyles';
 import { useRefreshOnFocus } from '../../../navigation/useRefreshOnFocus';
 import ScreenState from '../../../components/ui/ScreenState';
+import ChoiceChips from '../../../components/forms/ChoiceChips';
 
 const priority_options = ['Emergency', 'Normal', 'Low'];
 
@@ -287,21 +288,18 @@ function WorkOrderDetailContent(props) {
 
         <Card>
           <Text style={styles.heading}>Priority</Text>
-          <View style={styles.chip_row}>
-            {priority_options.map((option) => (
-              <Pressable
-                key={option}
-                onPress={() => tryAction(() => setPriority(order_id, option))}
-                style={[styles.chip, (order.priority || 'Normal') === option && styles.chip_active]}
-                hitSlop={{ top: 8, bottom: 8 }}
-                accessibilityRole="button"
-                accessibilityLabel={option + ' priority'}
-                accessibilityState={{ selected: (order.priority || 'Normal') === option }}
-              >
-                <Text style={styles.chip_text}>{option}</Text>
-              </Pressable>
-            ))}
-          </View>
+          {/* the same choice chips the work order form uses for priority */}
+          <ChoiceChips
+            accessibilityLabel="Priority"
+            options={priority_options.map((option) => ({
+              key: option,
+              label: option,
+              spoken: option + ' priority',
+            }))}
+            selected={order.priority || 'Normal'}
+            onSelect={(option) => tryAction(() => setPriority(order_id, option))}
+            style={styles.choice_group}
+          />
         </Card>
 
         <Card>
@@ -459,6 +457,9 @@ function WorkOrderDetailContent(props) {
 export default WorkOrderDetailScreen;
 
 const styles = themedStyles((COLORS) => ({
+  choice_group: {
+    marginBottom: SPACING.sm,
+  },
   flex: {
     flex: 1,
     backgroundColor: COLORS.background,
@@ -496,20 +497,6 @@ const styles = themedStyles((COLORS) => ({
     height: 160,
     borderRadius: RADIUS.md,
     marginTop: SPACING.sm,
-  },
-  chip_row: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: SPACING.sm,
-  },
-  chip: {
-    ...list_styles.chip,
-  },
-  chip_active: {
-    ...list_styles.chip_active,
-  },
-  chip_text: {
-    ...list_styles.chip_text,
   },
   input: {
     ...list_styles.field_input,
