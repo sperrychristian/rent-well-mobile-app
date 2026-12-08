@@ -8,7 +8,7 @@ import ErrorState from '../../../components/ErrorState';
 import PlaceModal from '../components/PlaceModal';
 import EndTenancyModal from '../components/EndTenancyModal';
 import { useTenants } from '../../../store/TenantsContext';
-import { useWorkOrders } from '../../../store/WorkOrdersContext';
+import { useWorkOrders, useDemoAvatars } from '../../../store/WorkOrdersContext';
 import { ordersForTenantRecord, activeCount } from '../../workOrders/utils/workOrderHelpers';
 import { useMessages } from '../../../store/MessagesContext';
 import { openConversationFor } from '../../messages/utils/openConversation';
@@ -16,6 +16,7 @@ import { placeLabel, findMoveInChecklist } from '../utils/tenantHelpers';
 import { COLORS, SPACING, TYPE, BORDER, SIZES } from '../../../constants/theme';
 import { list_styles } from '../../../components/ui/listStyles';
 import Avatar from '../../../components/ui/Avatar';
+import { avatarFor } from '../../profile/hooks/useAvatars';
 import StatusLabel from '../../../components/ui/StatusLabel';
 import { themedStyles } from '../../../util/themedStyles';
 import { useRefreshOnFocus } from '../../../navigation/useRefreshOnFocus';
@@ -39,7 +40,10 @@ function TenantDetailScreen(props) {
     assignTenant,
     moveTenancy,
     endTenancy,
+    reloadQuietly,
   } = useTenants();
+  // profile photos: the demo's photos, so Sam's shows when the demo tenant picked one
+  const demo = useDemoAvatars();
   // the work orders come from the shared store too, so a status change on Work Order Detail shows here right away
   const { checklists, addChecklist, orders, is_remote, orders_status } = useWorkOrders();
   const { conversations } = useMessages();
@@ -88,6 +92,10 @@ function TenantDetailScreen(props) {
   }, [tenant_id, load_count, list_version, tenants.length]);
 
   const tenant = list_tenant || (detail ? detail.tenant : null);
+  // a dead photo url reloads the tenant list, which the screen reads first
+  const tenant_avatar = tenant
+    ? avatarFor(demo, tenant, tenant.avatar_url, reloadQuietly, 'tenants')
+    : { uri: null, onLoadError: null };
 
   if (!tenant) {
     return (
@@ -204,7 +212,12 @@ function TenantDetailScreen(props) {
       >
         {/* the tenant's initials over their name, the same avatar the Tenants list uses */}
         <View style={styles.identity}>
-          <Avatar name={tenant.name} size={64} />
+          <Avatar
+            name={tenant.name}
+            size={64}
+            uri={tenant_avatar.uri}
+            onLoadError={tenant_avatar.onLoadError}
+          />
           <Text style={styles.name_line}>{tenant.name}</Text>
         </View>
 

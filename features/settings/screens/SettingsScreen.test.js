@@ -15,6 +15,13 @@ jest.mock('../../../store/WorkOrdersContext', () => ({
     exitDemo: jest.fn(),
     switchDemoRole: jest.fn(),
   }),
+  // profile photos: the photo card reads just the demo fields
+  useDemoAvatars: () => ({
+    demo_mode: mock_state.demo_mode,
+    demo_role: mock_state.demo_role,
+    demo_avatars: { owner: null, tenant: null },
+    setDemoAvatar: jest.fn(),
+  }),
 }));
 // the Security card reads the app lock, its own tests are in features/security
 jest.mock('../../../store/AppLockContext', () => ({

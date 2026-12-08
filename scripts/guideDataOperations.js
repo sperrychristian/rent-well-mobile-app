@@ -213,6 +213,24 @@ const data_operations = [
     "'/uploads/sign'",
     ['NewWorkOrder', 'RequestDetail', 'MessageThread'],
   ],
+  [
+    'Upload a profile photo',
+    'C',
+    'POST /uploads/sign, PUT to storage, then POST /users/me/avatar',
+    'util/data/avatars.js',
+    'uploadAvatar',
+    "api.post('/users/me/avatar'",
+    ['Settings'],
+  ],
+  [
+    'Remove the profile photo',
+    'D',
+    'DELETE /users/me/avatar',
+    'util/data/avatars.js',
+    'removeAvatar',
+    "api.delete('/users/me/avatar')",
+    ['Settings'],
+  ],
   // ----- messages -----
   [
     'List conversations',

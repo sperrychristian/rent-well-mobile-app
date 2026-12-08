@@ -131,9 +131,14 @@ function RemoteStore(props) {
     if (!synced.current) {
       return;
     }
+    // profile photos: the tenants' photo urls die after 5 minutes, so the saved copy leaves them out and
+    // the next load brings fresh ones
+    const saved_orders = orders.map((order) =>
+      order.tenant_avatar_url ? { ...order, tenant_avatar_url: null } : order,
+    );
     AsyncStorage.setItem(
       storageKey(cache_key, user.id),
-      JSON.stringify({ version: cache_version, orders: orders }),
+      JSON.stringify({ version: cache_version, orders: saved_orders }),
     ).catch((error) => console.log('Could not save the work orders', error));
   }, [orders, user.id]);
 

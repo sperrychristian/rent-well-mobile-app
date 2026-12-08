@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Text, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Card from '../../../components/Card';
@@ -23,6 +24,7 @@ import DeleteAccountCard from '../components/DeleteAccountCard';
 import GetPaidCard from '../../payments/components/GetPaidCard';
 import { useStripeAccount } from '../../payments/hooks/useStripeAccount';
 import { displayEmail } from '../../../util/appleAuth';
+import ProfilePhotoCard from '../../profile/components/ProfilePhotoCard';
 
 const appearance_choices = [
   { value: 'system', label: 'System' },
@@ -34,7 +36,7 @@ const appearance_choices = [
 // and Log Out (the old Log Out buttons on the homes still work, this is just the spot it moves to later)
 function SettingsScreen(props) {
   const insets = useSafeAreaInsets();
-  const { user } = useAuth();
+  const { user, reloadUser } = useAuth();
   const { demo_mode, mileage_rate, cloud_error, cloud_status, clearCloudError } = useWorkOrders();
   // the demo has a side now, so the role comes from the demo while it runs and from the account otherwise
   const role = useAppRole();
@@ -47,6 +49,20 @@ function SettingsScreen(props) {
   const theme = useTheme();
   // Phase 4: bank payments through Stripe, real landlords only (tenants and the demo never see it)
   const stripe = useStripeAccount(!!user && !demo_mode && user.role === 'owner');
+  // profile photos: the photo's url only lasts 5 minutes, so opening Settings gets a fresh one quietly
+  const navigation = props.navigation;
+  const signed_in = !!user && !demo_mode;
+  // reloadUser is a new function every render, so the listener reads the newest one from here
+  const reload_ref = useRef(reloadUser);
+  useEffect(() => {
+    reload_ref.current = reloadUser;
+  });
+  useEffect(() => {
+    if (!signed_in || !navigation || typeof navigation.addListener !== 'function') {
+      return undefined;
+    }
+    return navigation.addListener('focus', () => reload_ref.current && reload_ref.current());
+  }, [navigation, signed_in]);
 
   return (
     <ScrollView
@@ -72,6 +88,10 @@ function SettingsScreen(props) {
 
       <Card>
         <Text style={styles.heading}>Profile</Text>
+        {/* profile photos: choose, take, or remove my photo, the demo keeps it on the phone */}
+        <ProfilePhotoCard
+          name={user ? user.name : role === 'tenant' ? demo_tenant.name : 'Demo landlord'}
+        />
         {user ? (
           <>
             <Text style={styles.body}>{user.name}</Text>

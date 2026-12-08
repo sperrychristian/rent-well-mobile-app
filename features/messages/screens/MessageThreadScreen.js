@@ -32,6 +32,8 @@ import { COLORS, SPACING, TYPE, RADIUS, BORDER, SIZES, OPACITY } from '../../../
 import { themedStyles } from '../../../util/themedStyles';
 import ScreenState from '../../../components/ui/ScreenState';
 import EmptyState from '../../../components/ui/EmptyState';
+import Avatar from '../../../components/ui/Avatar';
+import { usePersonAvatar } from '../../profile/hooks/useAvatars';
 
 // the server takes photos up to 10 MB and message text up to 2000 characters
 const max_photo_bytes = 10485760;
@@ -63,9 +65,18 @@ function MessageThreadScreen(props) {
     closeThread,
     subscribe,
     can_attach_photos,
+    reloadQuietly,
   } = useMessages();
   // it can be missing for a moment when a push tap opens the app straight into the thread
   const conversation = getConversation(conversation_id);
+  // profile photos: the other person's photo next to their name, a dead url reloads the inbox for a new one
+  const other_user = conversation ? conversation.otherUser : null;
+  const other_avatar = usePersonAvatar(
+    other_user,
+    other_user ? other_user.avatarUrl : null,
+    reloadQuietly,
+    'conversations',
+  );
 
   const [messages, setMessages] = useState([]);
   const [next_cursor, setNextCursor] = useState(null);
@@ -332,9 +343,19 @@ function MessageThreadScreen(props) {
     // the composer pads the bottom inset itself, so the avoider takes it off and the box sits on the keyboard
     <KeyboardAvoider style={styles.container} testID="message-thread">
       <View style={[styles.inner, { paddingTop: SPACING.md }]}>
-        <Text style={styles.name_line}>
-          {conversation ? conversation.otherUser.name : 'Messages'}
-        </Text>
+        <View style={styles.name_row}>
+          {other_user ? (
+            <Avatar
+              name={other_user.name}
+              size={SIZES.header_avatar}
+              uri={other_avatar.uri}
+              onLoadError={other_avatar.onLoadError}
+            />
+          ) : null}
+          <Text style={styles.name_line} numberOfLines={1}>
+            {conversation ? conversation.otherUser.name : 'Messages'}
+          </Text>
+        </View>
         {is_demo && (
           <View style={styles.demo_strip}>
             <Text style={styles.demo_text}>Demo mode: replies are automatic, nothing is sent</Text>
@@ -419,12 +440,20 @@ export default MessageThreadScreen;
 
 const styles = themedStyles((COLORS) => ({
   // the header has the screen's title now, so the name gets its own plain line instead of the big card
+  // profile photos: the avatar and the name side by side, centered like the name was on its own
+  name_row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SPACING.sm,
+    marginBottom: SPACING.sm,
+  },
   name_line: {
     ...TYPE.subheading,
     fontFamily: TYPE.heading.fontFamily,
     color: COLORS.title,
     textAlign: 'center',
-    marginBottom: SPACING.sm,
+    flexShrink: 1,
   },
   container: {
     flex: 1,

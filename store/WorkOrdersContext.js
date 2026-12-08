@@ -72,6 +72,9 @@ function splitOrder(order, collected_expenses) {
 // the starting orders, also what the demo resets to every time it starts
 const default_orders = work_orders.map((order) => splitOrder(order, []));
 
+// no demo profile photos yet, for either side
+const no_demo_avatars = { owner: null, tenant: null };
+
 // step 2: the provider holds the state with useState, App.js puts it above the NavigationContainer
 // so every screen in the tabs, the drawer, and the stack reads the same orders
 export function WorkOrdersProvider(props) {
@@ -102,6 +105,8 @@ export function WorkOrdersProvider(props) {
   const demo_ref = useRef(false);
   // which side of the demo is showing, owner (landlord) or tenant, both read and change the same demo data
   const [demo_role, setDemoRole] = useState('owner');
+  // profile photos in the demo: the picked photo's file on the phone, one per side, never uploaded or saved
+  const [demo_avatars, setDemoAvatars] = useState(no_demo_avatars);
   // milestone 2: a signed-in landlord's trips, documents, checklists, mileage rate, and budgets live in Firebase
   // the Express API move: rent-well-api has no routes for these, so they're back on the phone, saved per account
   // (storageKey adds the user id), and the cloud fields below stay 'off' so the screens read the same shape
@@ -330,10 +335,20 @@ export function WorkOrdersProvider(props) {
     setDocuments(seed_documents);
     setChecklists(sample_checklists);
     setDemoTenantData(buildSampleTenantData());
+    setDemoAvatars(no_demo_avatars);
     // clears out files left behind if the app was closed in the middle of a demo
     clearDemoFiles();
     clearDemoChecklistPhotos();
     setDemoMode(true);
+  }
+
+  // sets or clears (uri null) one demo side's profile photo, only while the demo runs
+  function setDemoAvatar(role, uri) {
+    if (!demo_ref.current) {
+      return;
+    }
+    const side = role === 'tenant' ? 'tenant' : 'owner';
+    setDemoAvatars((current) => ({ ...current, [side]: uri || null }));
   }
 
   // flips the demo to the other side without touching its data, App.js rebuilds the screens on that role's home
@@ -357,6 +372,7 @@ export function WorkOrdersProvider(props) {
     clearDemoFiles();
     clearDemoChecklistPhotos();
     setDemoTenantData(null);
+    setDemoAvatars(no_demo_avatars);
     setDemoRole('owner');
     setDemoMode(false);
   }
@@ -719,6 +735,8 @@ export function WorkOrdersProvider(props) {
     properties,
     demo_mode,
     demo_role,
+    demo_avatars,
+    setDemoAvatar,
     startDemo,
     exitDemo,
     switchDemoRole,
@@ -791,4 +809,19 @@ export function useWorkOrders() {
 // the phone's own data no matter the mode, the expense import reads and clears the old phone expenses with it
 export function useLocalWorkOrders() {
   return useContext(WorkOrdersContext);
+}
+
+// profile photos: just the demo's photo fields, for the avatars in rows and headers. it doesn't throw outside
+// the provider (a row rendered on its own just has no demo), and it skips the work order merge above
+export function useDemoAvatars() {
+  const local = useContext(WorkOrdersContext);
+  if (!local) {
+    return { demo_mode: false, demo_role: 'owner', demo_avatars: null, setDemoAvatar: () => {} };
+  }
+  return {
+    demo_mode: local.demo_mode,
+    demo_role: local.demo_role,
+    demo_avatars: local.demo_avatars,
+    setDemoAvatar: local.setDemoAvatar,
+  };
 }

@@ -28,7 +28,9 @@ export function forgetSecureStoreCheck() {
 
 // step 1: save the whole session as one JSON string under one key
 export async function saveSession(session) {
-  const text = JSON.stringify(session);
+  // profile photos: the photo's url is signed and dies after 5 minutes, so it's never saved as if it were
+  // permanent. it stays in memory, and GET /me hands a fresh one back after every launch
+  const text = JSON.stringify(withoutAvatarUrl(session));
   if (await canUseSecureStore()) {
     // after first unlock, so a session restored while the phone is still locked in the background still opens
     await SecureStore.setItemAsync(auth_session_key, text, {
@@ -37,6 +39,15 @@ export async function saveSession(session) {
     return;
   }
   await AsyncStorage.setItem(auth_session_key, text);
+}
+
+// the session with the user's photo url left out, for saving
+export function withoutAvatarUrl(session) {
+  if (!session || !session.user || !('avatarUrl' in session.user)) {
+    return session;
+  }
+  const { avatarUrl, ...user } = session.user;
+  return { ...session, user: user };
 }
 
 // step 2: read it back at launch, null when there's nothing saved or it can't be read

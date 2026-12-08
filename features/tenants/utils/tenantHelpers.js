@@ -60,6 +60,8 @@ export function fromApiTenant(api_tenant) {
     id: api_tenant.id,
     name: api_tenant.name || '',
     email: api_tenant.email || '',
+    // profile photos: a signed url that runs out after 5 minutes, or null (initials show instead)
+    avatar_url: api_tenant.avatarUrl || null,
     is_active: active.length > 0,
     active_tenancies: active,
     ended_tenancies: (api_tenant.endedTenancies || []).map(fromApiTenancy),

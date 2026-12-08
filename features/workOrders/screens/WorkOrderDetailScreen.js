@@ -25,6 +25,8 @@ import { themedStyles } from '../../../util/themedStyles';
 import { useRefreshOnFocus } from '../../../navigation/useRefreshOnFocus';
 import ScreenState from '../../../components/ui/ScreenState';
 import ChoiceChips from '../../../components/forms/ChoiceChips';
+import Avatar from '../../../components/ui/Avatar';
+import { usePersonAvatar } from '../../profile/hooks/useAvatars';
 import ButtonRow from '../../../components/ui/ButtonRow';
 
 const priority_options = ['Emergency', 'Normal', 'Low'];
@@ -97,11 +99,19 @@ function WorkOrderDetailContent(props) {
     addExpense,
     deleteWorkOrder,
     properties: known_properties,
+    reloadQuietly,
   } = useWorkOrders();
   const { conversations } = useMessages();
 
   const order_id = props.route.params.workOrderId;
   const order = getOrder(order_id);
+  // profile photos: the tenant's photo next to their name, a dead url reloads the orders for a fresh one
+  const tenant_avatar = usePersonAvatar(
+    order ? { id: order.tenant_id, name: order.tenant } : null,
+    order ? order.tenant_avatar_url : null,
+    reloadQuietly,
+    'work_orders',
+  );
 
   // the text boxes keep their own copy until I tap save, so typing doesn't write on every key
   const [notes_text, setNotesText] = useState(order ? order.notes || '' : '');
@@ -249,7 +259,17 @@ function WorkOrderDetailContent(props) {
           {/* the summary up top: the issue itself big, then where, who, and its status */}
           <Text style={[styles.heading, styles.title_big]}>{order.title}</Text>
           <Text style={styles.detail}>{order.property}</Text>
-          <Text style={styles.detail}>{order.tenant || 'No tenant'}</Text>
+          <View style={styles.tenant_row}>
+            {order.tenant ? (
+              <Avatar
+                name={order.tenant}
+                size={28}
+                uri={tenant_avatar.uri}
+                onLoadError={tenant_avatar.onLoadError}
+              />
+            ) : null}
+            <Text style={[styles.detail, styles.tenant_text]}>{order.tenant || 'No tenant'}</Text>
+          </View>
           <View style={styles.pill_row}>
             <StatusLabel label={order.status} />
             <StatusLabel label={order.priority || 'Normal'} />
@@ -488,6 +508,15 @@ const styles = themedStyles((COLORS) => ({
   },
   detail: {
     ...list_styles.detail,
+  },
+  // profile photos: the tenant's photo in front of their name
+  tenant_row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  tenant_text: {
+    flexShrink: 1,
   },
   over_budget: {
     color: COLORS.danger_text,

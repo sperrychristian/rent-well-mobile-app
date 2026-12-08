@@ -5,12 +5,20 @@ import UnreadBadge from './UnreadBadge';
 import { formatMessageTime } from '../utils/messageHelpers';
 import { COLORS, SPACING, FONTS, TYPE, BORDER, OPACITY, SIZES } from '../../../constants/theme';
 import Avatar from '../../../components/ui/Avatar';
+import { usePersonAvatar } from '../../profile/hooks/useAvatars';
 import { themedStyles } from '../../../util/themedStyles';
 
 // one thread in the inbox: who, the last message, when, and how many are unread
 // props: conversation, my_user_id, onPress
+// profile photos: reloadAvatars (optional) loads the inbox again when a photo's url ran out
 function ConversationRow(props) {
   const conversation = props.conversation;
+  const avatar = usePersonAvatar(
+    conversation.otherUser,
+    conversation.otherUser.avatarUrl,
+    props.reloadAvatars,
+    'conversations',
+  );
   const last = conversation.lastMessage;
   const unread = conversation.unreadCount > 0;
   let preview = 'No messages yet';
@@ -30,7 +38,13 @@ function ConversationRow(props) {
       }
     >
       {/* the shared avatar, first and last initials in a color picked from the name */}
-      <Avatar name={conversation.otherUser.name} size={SIZES.touch} style={styles.avatar} />
+      <Avatar
+        name={conversation.otherUser.name}
+        size={SIZES.touch}
+        style={styles.avatar}
+        uri={avatar.uri}
+        onLoadError={avatar.onLoadError}
+      />
       <View style={styles.text_column}>
         <View style={styles.top_line}>
           <Text style={[styles.name, unread && styles.bold]} numberOfLines={1}>

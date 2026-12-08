@@ -33,6 +33,8 @@ import {
 } from '../../../constants/theme';
 import { list_styles } from '../../../components/ui/listStyles';
 import Avatar from '../../../components/ui/Avatar';
+import { avatarFor } from '../../profile/hooks/useAvatars';
+import { useDemoAvatars } from '../../../store/WorkOrdersContext';
 import EmptyState from '../../../components/ui/EmptyState';
 import SkeletonList from '../../../components/ui/Skeleton';
 import { themedStyles } from '../../../util/themedStyles';
@@ -55,7 +57,10 @@ function TenantsScreen(props) {
     refresh,
     revokeInvite,
     resendInvite,
+    reloadQuietly,
   } = useTenants();
+  // profile photos: the demo's photos, so Sam's shows here when the demo tenant picked one
+  const demo = useDemoAvatars();
   // past tenants start folded so the current ones are what you see first
   const [show_past, setShowPast] = useState(false);
   // the invite a button is working on, so a double tap can't send two requests
@@ -165,6 +170,7 @@ function TenantsScreen(props) {
 
   // one tappable tenant row with their name and where they live
   function tenantRow(tenant, tenancy, key) {
+    const avatar = avatarFor(demo, tenant, tenant.avatar_url, reloadQuietly, 'tenants');
     return (
       <Pressable
         key={key}
@@ -179,7 +185,7 @@ function TenantsScreen(props) {
             : '')
         }
       >
-        <Avatar name={tenant.name} size={36} />
+        <Avatar name={tenant.name} size={36} uri={avatar.uri} onLoadError={avatar.onLoadError} />
         <View style={styles.row_text}>
           <Text style={styles.row_name}>{tenant.name}</Text>
           {tenancy ? (

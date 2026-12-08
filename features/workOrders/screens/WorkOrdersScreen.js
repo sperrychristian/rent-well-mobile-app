@@ -45,6 +45,7 @@ function WorkOrdersScreen(props) {
     orders_from_cache,
     refreshing_orders,
     refreshOrders,
+    reloadQuietly,
   } = useWorkOrders();
   // track whether the toggle is showing resolved orders or active ones
   const [show_resolved, setShowResolved] = useState(false);
@@ -302,6 +303,7 @@ function WorkOrdersScreen(props) {
           renderItem={({ item }) => (
             <WorkOrderCard
               order={item}
+              reloadAvatars={reloadQuietly}
               onAddExpense={() => setExpenseOrderId(item.id)}
               onViewExpenses={() => setDetailsOrderId(item.id)}
               onStart={() => tryAction(() => startWorkOrder(item.id))}

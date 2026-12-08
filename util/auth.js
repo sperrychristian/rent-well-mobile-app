@@ -111,6 +111,9 @@ export function sessionUserFrom(api_user) {
     name: user.name || '',
     email: user.email || '',
     createdAt: user.createdAt || null,
+    // profile photos: a signed url that runs out after 5 minutes, or null. it's never saved on the phone
+    // (util/sessionStorage.js leaves it out), the next GET /me or refresh brings a fresh one
+    avatarUrl: user.avatarUrl || null,
   };
 }
 

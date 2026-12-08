@@ -352,7 +352,20 @@ export function createFakeApi(seed, options) {
       name: user.name,
       role: user.role,
       createdAt: user.createdAt,
+      // profile photos: a made-up signed url while there's a photo, like the real one it changes on every read
+      avatarUrl: avatarUrlOf(user),
     };
+  }
+
+  // the stand-in for a signed photo url, or null
+  function avatarUrlOf(user) {
+    return user && user.avatar_key
+      ? test_api_url +
+          '/uploads/local?key=' +
+          encodeURIComponent(user.avatar_key) +
+          '&sig=' +
+          makeId('sig')
+      : null;
   }
 
   function whoIs(headers) {
@@ -432,6 +445,7 @@ export function createFakeApi(seed, options) {
       id: tenant.id,
       name: tenant.name,
       email: tenant.email,
+      avatarUrl: avatarUrlOf(state.users[tenant.id]),
       isActive: tenant.active_tenancies.length > 0,
       activeTenancies: tenant.active_tenancies.map((item) => apiTenancy(item, bundle)),
       endedTenancies: tenant.ended_tenancies.map((item) => apiTenancy(item, bundle)),
@@ -644,7 +658,12 @@ export function createFakeApi(seed, options) {
     ).length;
     return {
       id: conversation.id,
-      otherUser: { id: other.id, name: other.name, role: other.role },
+      otherUser: {
+        id: other.id,
+        name: other.name,
+        role: other.role,
+        avatarUrl: avatarUrlOf(state.users[other.id]),
+      },
       lastMessage: list.length > 0 ? list[list.length - 1] : null,
       unreadCount: unread,
       lastReadAt: my_read || null,
@@ -693,10 +712,17 @@ export function createFakeApi(seed, options) {
   }
 
   function orderFor(user, order) {
+    // profile photos: the tenant's photo url is signed fresh on every read, like the real server
+    const with_photo = order.tenant
+      ? {
+          ...order,
+          tenant: { ...order.tenant, avatarUrl: avatarUrlOf(state.users[order.tenant.id]) },
+        }
+      : order;
     if (user.role === 'owner') {
-      return order;
+      return with_photo;
     }
-    const copy = { ...order };
+    const copy = { ...with_photo };
     delete copy.contractor;
     delete copy.estimate;
     return copy;
@@ -1936,6 +1962,29 @@ export function createFakeApi(seed, options) {
         expiresAt: new Date(Date.now() + 5 * 60000).toISOString(),
       },
     ];
+  });
+
+  // profile photos (API.md, Profile photos): the key has to be my own upload, the type JPEG, PNG, or WebP,
+  // and the file at least 100 bytes. a test can make one of these fail with failNext like any other route
+  route('POST', '/users/me/avatar', ({ user, body }) => {
+    const key = String((body && body.key) || '');
+    const upload = state.uploads ? state.uploads[key] : null;
+    if (!key.startsWith('attachments/' + user.id + '/') || !upload) {
+      fail(400, 'ATTACHMENT_INVALID', 'Attachment key does not belong to you');
+    }
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(upload.contentType)) {
+      fail(400, 'AVATAR_TYPE', 'Profile photos must be JPEG, PNG, or WebP');
+    }
+    if (upload.size < 100) {
+      fail(400, 'AVATAR_TOO_SMALL', 'That file is too small to be a photo. Upload it again');
+    }
+    state.users[user.id].avatar_key = key;
+    return [200, { avatarUrl: avatarUrlOf(state.users[user.id]) }];
+  });
+
+  route('DELETE', '/users/me/avatar', ({ user }) => {
+    state.users[user.id].avatar_key = null;
+    return [204, null];
   });
 
   route('GET', '/uploads/url', ({ query }) => {

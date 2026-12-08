@@ -8,6 +8,8 @@ import { formatDate } from '../../../util/formatDate';
 import { formatCurrency } from '../../../util/formatCurrency';
 import { themedStyles } from '../../../util/themedStyles';
 import ButtonRow from '../../../components/ui/ButtonRow';
+import Avatar from '../../../components/ui/Avatar';
+import { usePersonAvatar } from '../../profile/hooks/useAvatars';
 
 // I keep one color per status so the badge is readable at a glance
 export const status_colors = themed((COLORS) => ({
@@ -33,6 +35,14 @@ function WorkOrderCard(props) {
   // estimate can be null, so I check before comparing it to the actual total
   const has_estimate = order.estimate !== null && order.estimate !== undefined;
   const over_budget = has_estimate && expense_total > order.estimate;
+  // profile photos: the tenant's photo by their name, reloadAvatars (optional) fetches the list again
+  // when the photo's url ran out
+  const tenant_avatar = usePersonAvatar(
+    { id: order.tenant_id, name: order.tenant },
+    order.tenant_avatar_url,
+    props.reloadAvatars,
+    'work_orders',
+  );
 
   return (
     <Card style={styles.card}>
@@ -49,9 +59,19 @@ function WorkOrderCard(props) {
         </View>
         <Text style={styles.detail}>{order.property}</Text>
         {/* an owner-made order can have no tenant, so the name can be empty */}
-        <Text style={styles.detail}>
-          {order.tenant || 'No tenant'} · {formatDate(order.created_at)}
-        </Text>
+        <View style={styles.tenant_row}>
+          {order.tenant ? (
+            <Avatar
+              name={order.tenant}
+              size={24}
+              uri={tenant_avatar.uri}
+              onLoadError={tenant_avatar.onLoadError}
+            />
+          ) : null}
+          <Text style={[styles.detail, styles.tenant_text]}>
+            {order.tenant || 'No tenant'} · {formatDate(order.created_at)}
+          </Text>
+        </View>
         {order.description ? (
           <Text style={styles.detail} numberOfLines={2}>
             {order.description}
@@ -188,6 +208,15 @@ const styles = themedStyles((COLORS) => ({
   detail: {
     ...TYPE.body_small,
     color: COLORS.text_muted,
+  },
+  // profile photos: the tenant's small photo in front of their name
+  tenant_row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
+  },
+  tenant_text: {
+    flexShrink: 1,
   },
   note: {
     ...TYPE.body_small,

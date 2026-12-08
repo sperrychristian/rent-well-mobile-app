@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, useRef } from 'react';
+import { AppState } from 'react-native';
 import { setSessionUser } from '../util/data/session';
 import {
   login as loginRequest,
@@ -122,6 +123,9 @@ export function AuthProvider(props) {
       // an open socket reconnects with the new token next time (Phase 2)
       updateSocketToken(next.accessToken);
       setSession(next);
+      // profile photos: the refresh brings a freshly signed photo url, so the user in state takes it too
+      setSessionUser(next.user);
+      setUser(next.user);
       await saveSession(next).catch(() => console.log('Could not save the refreshed session'));
       return next.accessToken;
     } catch (error) {
@@ -359,6 +363,39 @@ export function AuthProvider(props) {
     }
   }
 
+  // profile photos: changes the signed-in user in place (a new photo url, or null after Remove), so the
+  // photo shows everywhere right away. the url is left out of what's saved, see util/sessionStorage.js
+  function updateUser(changes) {
+    const saved = session_ref.current;
+    if (!saved) {
+      return;
+    }
+    const next = { ...saved, user: { ...saved.user, ...changes } };
+    session_ref.current = next;
+    setSessionUser(next.user);
+    setSession(next);
+    setUser(next.user);
+    saveSession(next).catch(() => console.log('Could not save the session on this phone'));
+  }
+
+  // profile photos: the photo urls run out after 5 minutes, so coming back to the app after a while
+  // reloads the user for a fresh one. only from the background, the Face ID sheet makes the app inactive
+  // without it ever leaving
+  const reload_user_ref = useRef(reloadUser);
+  useEffect(() => {
+    reload_user_ref.current = reloadUser;
+  });
+  useEffect(() => {
+    let last_state = AppState.currentState;
+    const subscription = AppState.addEventListener('change', (next_state) => {
+      if (last_state === 'background' && next_state === 'active' && session_ref.current) {
+        reload_user_ref.current();
+      }
+      last_state = next_state;
+    });
+    return () => subscription.remove();
+  }, []);
+
   const value = {
     status,
     user,
@@ -383,6 +420,7 @@ export function AuthProvider(props) {
     auth_notice,
     clearAuthNotice: () => setAuthNotice(''),
     reloadUser,
+    updateUser,
   };
 
   return <AuthContext.Provider value={value}>{props.children}</AuthContext.Provider>;

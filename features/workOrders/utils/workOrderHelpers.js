@@ -39,6 +39,9 @@ export function fromApiWorkOrder(api_order) {
     unit_label: api_order.unitLabel || '',
     tenant: api_order.tenantName || '',
     tenant_id: api_order.tenant ? api_order.tenant.id : null,
+    // profile photos: the tenant's photo, a signed url that runs out after 5 minutes (never cached, see
+    // RemoteWorkOrdersProvider), or null
+    tenant_avatar_url: api_order.tenant ? api_order.tenant.avatarUrl || null : null,
     status: api_order.status,
     priority: api_order.priority || 'Normal',
     created_at: localDateString(api_order.createdAt),

@@ -24,8 +24,15 @@ function MessagesScreen(props) {
   const side_padding = useScreenSidePadding();
   // the work order screens pass the tenant's name in, so it can be missing when opened from the dashboard
   const tenant = props.route.params ? props.route.params.tenant : null;
-  const { mode, my_user_id, conversations, status, error_message, reloadConversations } =
-    useMessages();
+  const {
+    mode,
+    my_user_id,
+    conversations,
+    status,
+    error_message,
+    reloadConversations,
+    reloadQuietly,
+  } = useMessages();
   const { role } = useAuth();
   // only opens the tenant's thread once, so coming back here shows the list
   const opened_for_tenant = useRef(false);
@@ -112,6 +119,7 @@ function MessagesScreen(props) {
             conversation={item}
             my_user_id={my_user_id}
             onPress={() => openThread(item.id)}
+            reloadAvatars={reloadQuietly}
           />
         )}
       />

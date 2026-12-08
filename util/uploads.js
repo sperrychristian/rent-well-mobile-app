@@ -24,11 +24,13 @@ function uploadError(code, message, status) {
 }
 
 // a smaller JPEG copy of the photo, or the original when it can't be shrunk (a failure here never stops the upload)
-export async function preparePhoto(photo) {
+// profile photos: max_width is optional, a profile photo only needs to be a few hundred pixels wide
+export async function preparePhoto(photo, max_width) {
+  const widest = max_width || max_photo_width;
   try {
     const context = ImageManipulator.manipulate(photo.uri);
-    if (!photo.width || photo.width > max_photo_width) {
-      context.resize({ width: max_photo_width });
+    if (!photo.width || photo.width > widest) {
+      context.resize({ width: widest });
     }
     const rendered = await context.renderAsync();
     const saved = await rendered.saveAsync({ compress: photo_quality, format: SaveFormat.JPEG });
@@ -118,13 +120,23 @@ async function putFile(signed, file_uri, onProgress) {
 }
 
 // photo is { uri, mime_type, width }, options.onProgress hears 0 to 1, gives back the attachment key
+// profile photos added a few options, every other photo leaves them out and works the same as before:
+// max_width (how wide the shrunk copy is), types (what may be sent, a photo that couldn't be turned into
+// one of them is refused here instead of being sent with a made-up type), and min_bytes (a file smaller than
+// that can't be a real photo, so it never goes up, the same guard as the Android 14 byte bug)
 export async function uploadPhoto(photo, options) {
   const settings = options || {};
-  const prepared = settings.skip_resize ? photo : await preparePhoto(photo);
+  const prepared = settings.skip_resize ? photo : await preparePhoto(photo, settings.max_width);
   const file_uri = await localFileUri(prepared.uri);
   const size_bytes = await fileSize(file_uri);
   if (size_bytes > max_upload_bytes) {
     throw uploadError('PAYLOAD_TOO_LARGE', 'That photo is over 10 MB, even after shrinking it.');
+  }
+  if (settings.min_bytes && size_bytes < settings.min_bytes) {
+    throw uploadError('AVATAR_TOO_SMALL', "That photo couldn't be read. Try picking it again.");
+  }
+  if (settings.types && !settings.types.includes(prepared.mime_type)) {
+    throw uploadError('AVATAR_TYPE', "That photo is in a format Rent Well can't use.");
   }
   const content_type = allowed_types.includes(prepared.mime_type)
     ? prepared.mime_type
