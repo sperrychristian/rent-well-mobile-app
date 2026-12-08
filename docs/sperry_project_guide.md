@@ -9,7 +9,7 @@ Christian Sperry, Mobile Development, Milestone 3
 - [ ] EAS Update link (preview channel): `TODO: paste the https://expo.dev/... update link here`
 - [ ] QR code for the update: `TODO: add docs/screenshots/eas-update-qr.png and link it here`
 - [ ] Android APK (preview build): `TODO: paste the https://expo.dev/artifacts/... APK link here`
-- [ ] API address the preview build uses: `TODO: the real https address replacing https://api.CHANGE-ME.example.com in eas.json`
+- [x] API address the preview build uses: `https://api.rentwell.online` (the `preview` profile in `eas.json`)
 
 **Ways to open the app**
 
@@ -241,7 +241,7 @@ The sample accounts come from `rent-well-api/scripts/sampleAccounts.js` (created
 | Authentication with secure token storage | Login, Landlord Sign Up, and Tenant Sign Up (`features/auth/`). The session is in `expo-secure-store` (`util/sessionStorage.js`), with 15 minute access tokens and single-use refresh tokens. |
 | App-wide state with the Context API | Providers in `store/` (AuthContext, WorkOrdersContext, TenantsContext, LedgerContext, MessagesContext, ExpensesContext, ThemeContext, AppLockContext) |
 | Persistence across restarts | The session is restored from SecureStore at launch (`store/AuthContext.js`). Cached work orders and phone-only data are in AsyncStorage per account (`util/storageKeys.js`). |
-| At least two native device capabilities | Camera and photo library (`util/photoPicker.js`), location and maps (`features/tenants/utils/deviceLocation.js`, Properties Map), plus the calendar, Face ID, haptics, and push |
+| At least two native device capabilities | Camera and photo library (`util/photoPicker.js`), location and maps (`features/tenants/utils/deviceLocation.js`, Properties Map), plus the calendar, Face ID, and haptics |
 | A third-party API besides my backend | Open-Meteo weather on Property Overview (`util/weather.js`, `features/tenants/components/WeatherCard.js`) |
 | At least two libraries not covered in the course | `react-native-maps`, `expo-calendar`, `expo-local-authentication`, `socket.io-client`, `react-native-svg`, `expo-notifications` |
 | Validation, error handling, and loading states | Form rules in `features/workOrders/utils/workOrderValidation.js` and `features/auth/utils/authValidation.js`. Loading, error, and Try Again states come from `components/ui/DataScreen.js` and `components/ErrorState.js`. The API's field errors show inline. |
@@ -250,12 +250,11 @@ The sample accounts come from `rent-well-api/scripts/sampleAccounts.js` (created
 
 # Known limitations
 
-- **Real mode needs the API running.** The preview build's address is a placeholder until the API is deployed (see App Access). The demo works with no server.
-- **Some features need a dev build or the APK, not Expo Go:**
-  - push notifications
-  - Google sign in, and Apple sign in (iOS only)
-  - Stripe return links back into the app
-- **Stripe is test mode only.** No real money moves.
+- **Real mode needs the API running.** The preview build talks to `https://api.rentwell.online` (see App Access). The demo works with no server.
+- **Disabled in this build:** Google sign in, Apple sign in, and push notifications. Their buttons, the Sign-in methods card, and the notification prompt are hidden, and Notification Settings says so (`constants/features.js`, the checklist in `docs/WORKING_FEATURES_AUDIT.md`).
+- **Bank payments run in Stripe test mode only.** No real money moves, and they need legal review before they could handle real money. The Get paid card and the Pay with bank account sheet say "Test mode: use Stripe test bank details".
+- **Stripe return links** back into the app need the APK, not Expo Go.
+- **No password reset or email.** The API sends no email, so there's no forgot password or email verification. Invite codes are shared by the landlord through the share sheet.
 - **Kept on the phone, per account:** mileage trips, documents and their files, checklists, the mileage rate, budgets, and recurring expense rules. The API has no routes for them yet.
 - **Work orders can't be deleted** in real mode. They get resolved instead.
 - **Android map keys.** Android dev and release builds need a Google Maps key for the map (`docs/MANUAL_STEPS.md`).
