@@ -28,6 +28,12 @@ import { useReduceMotion } from '../../../components/ui/useReduceMotion';
 import ReceiptImage from '../../../components/ReceiptImage';
 import { themedStyles } from '../../../util/themedStyles';
 import { modal_orientations } from '../../../util/orientation';
+import InlineSheet from '../../../components/ui/InlineSheet';
+import { use_inline_sheets } from '../../../constants/features';
+
+// milestone 3 follow-ups: the form draws inside the screen (InlineSheet) so the Android keyboard can push it
+// up, or in a native Modal window when use_inline_sheets in constants/features.js is turned off
+const SheetHost = use_inline_sheets ? InlineSheet : Modal;
 
 const repeat_options = ['None', 'Monthly', 'Yearly'];
 
@@ -181,7 +187,7 @@ function AddExpenseModal(props) {
   const splitting = show_extras && split_on;
 
   return (
-    <Modal
+    <SheetHost
       visible={props.visible}
       supportedOrientations={modal_orientations}
       transparent
@@ -478,7 +484,7 @@ function AddExpenseModal(props) {
           </Pressable>
         )}
       </View>
-    </Modal>
+    </SheetHost>
   );
 }
 
@@ -593,7 +599,7 @@ const styles = themedStyles((COLORS) => ({
     marginHorizontal: 0,
   },
   full_overlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: COLORS.photo_backdrop,
     justifyContent: 'center',
   },
