@@ -7,7 +7,7 @@ Christian Sperry, Mobile Development, Milestone 3
 The build targets **Android** (an APK from the EAS `preview` profile). The same JavaScript is published as an EAS Update on the `preview` channel.
 
 - **Android APK (preview build):** <https://expo.dev/accounts/sperrychristian/projects/rent-well-mobile/builds/cb50d603-8618-43b4-9fc4-89fde51c9896>
-- **EAS Update (preview channel):** <https://expo.dev/accounts/sperrychristian/projects/rent-well-mobile/updates/dfcfcc22-e940-4018-9b0a-4c673e4b5d3f>
+- **EAS Update (preview channel):** <https://expo.dev/accounts/sperrychristian/projects/rent-well-mobile/updates/e1d606fe-a5d0-4522-9131-711a2af58927>
 - **API address the build uses:** <https://api.rentwell.online>
 
 ![QR code for the EAS Update](screenshots/eas-update-qr.png)
