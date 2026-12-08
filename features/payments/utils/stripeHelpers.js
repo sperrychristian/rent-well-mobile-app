@@ -43,6 +43,11 @@ export function showsGetPaidCard(account) {
   return !!account && account.status !== 'ready';
 }
 
+// milestone 3 follow-ups: bank payments run on Stripe's test keys in this deployment (the API refuses a live
+// key unless ALLOW_LIVE_STRIPE is set). the API doesn't say which mode its key is in, so the note shows
+// whenever bank payments are on, which only happens in real mode (the demo's pretend payment never shows it)
+export const stripe_test_note = 'Test mode: use Stripe test bank details';
+
 // what a tenant reads before their first bank payment
 export const ach_explanation =
   'Bank payments take a few business days to clear, and the bank can send one back (for example, if ' +

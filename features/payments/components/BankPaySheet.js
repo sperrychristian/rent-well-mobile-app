@@ -4,7 +4,7 @@ import FormSheet from './FormSheet';
 import { Field, MoneyField } from './FormBits';
 import { useLedger } from '../../../store/LedgerContext';
 import { makeIdempotencyKey } from '../utils/ledgerApi';
-import { ach_explanation } from '../utils/stripeHelpers';
+import { ach_explanation, stripe_test_note } from '../utils/stripeHelpers';
 import { parseAmountToCents, centsToInputText } from '../../../util/formatCurrency';
 import { openStripePage, checkout_return_url } from '../../../util/stripeBrowser';
 import { SPACING, TYPE } from '../../../constants/theme';
@@ -82,6 +82,7 @@ function BankPaySheet(props) {
       <Text style={styles.explanation} accessibilityRole="text">
         {ach_explanation}
       </Text>
+      {is_demo ? null : <Text style={styles.test_note}>{stripe_test_note}</Text>}
       <Field label="Amount" error={field_error}>
         <MoneyField
           value={amount_text}
@@ -100,6 +101,12 @@ function BankPaySheet(props) {
 export default BankPaySheet;
 
 const styles = themedStyles((COLORS) => ({
+  test_note: {
+    ...TYPE.caption,
+    fontFamily: TYPE.label.fontFamily,
+    color: COLORS.warning_text,
+    marginBottom: SPACING.sm,
+  },
   explanation: {
     ...TYPE.body_small,
     color: COLORS.text_muted,

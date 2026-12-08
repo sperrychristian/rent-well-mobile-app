@@ -4,7 +4,7 @@ import Card from '../../../components/Card';
 import Button from '../../../components/ui/Button';
 import InlineError from '../../../components/ui/InlineError';
 import ListRow from '../../../components/ui/ListRow';
-import { stripeAccountView, showsGetPaidCard } from '../utils/stripeHelpers';
+import { stripeAccountView, showsGetPaidCard, stripe_test_note } from '../utils/stripeHelpers';
 import { SIZES, SPACING, TYPE } from '../../../constants/theme';
 import { themedStyles } from '../../../util/themedStyles';
 
@@ -46,6 +46,7 @@ function GetPaidCard(props) {
         <Text style={styles.title}>{view.title}</Text>
       </View>
       <Text style={styles.body}>{view.body}</Text>
+      <Text style={styles.test_note}>{stripe_test_note}</Text>
       <InlineError
         message={stripe.action_error}
         onRetry={stripe.startSetup}
@@ -84,6 +85,12 @@ const styles = themedStyles((COLORS) => ({
   },
   button: {
     marginTop: SPACING.md,
+  },
+  test_note: {
+    ...TYPE.caption,
+    fontFamily: TYPE.label.fontFamily,
+    color: COLORS.warning_text,
+    marginTop: SPACING.sm,
   },
   fine_print: {
     ...TYPE.caption,

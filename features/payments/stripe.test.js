@@ -223,6 +223,8 @@ describe('a tenant pays by bank', () => {
     fireEvent.press(screen.getByText('Pay with bank account (ACH)'));
     await settle();
     expect(screen.getByText(/can send one back/)).toBeTruthy();
+    // milestone 3 follow-ups: the honest test mode note, since the server only has Stripe test keys
+    expect(screen.getByText('Test mode: use Stripe test bank details')).toBeTruthy();
     fireEvent.changeText(screen.getByLabelText('Amount, dollars'), amount);
     fireEvent.press(screen.getByText('Continue to Bank'));
     // a second tap while it's working sends nothing more
@@ -292,6 +294,7 @@ describe('a landlord gets paid', () => {
     const server = seededApi();
     await launchAs(server, 'owner-taylor', 'Settings');
     expect(screen.getByText('Get paid by bank')).toBeTruthy();
+    expect(screen.getByText('Test mode: use Stripe test bank details')).toBeTruthy();
     fireEvent.press(screen.getByText('Set Up Bank Payments'));
     await settle(12);
     expect(WebBrowser.openAuthSessionAsync.mock.calls[0][0]).toMatch(
@@ -379,6 +382,9 @@ describe('the demo', () => {
     await settle();
     fireEvent.press(screen.getByText('Pay with bank account (demo)'));
     await settle();
+    // the demo's pretend payment isn't Stripe at all, so no test mode note
+    expect(screen.getByText('Pay (Demo)')).toBeTruthy();
+    expect(screen.queryByText('Test mode: use Stripe test bank details')).toBeNull();
     fireEvent.changeText(screen.getByLabelText('Amount, dollars'), '10');
     fireEvent.press(screen.getByText('Pay (Demo)'));
     await act(async () => {
