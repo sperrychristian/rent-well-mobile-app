@@ -9,6 +9,7 @@ import { buildYearEndData } from '../utils/expenseStats';
 import { shareYearEndCsv } from '../utils/exportExpenses';
 import { SPACING, TYPE, BORDER, NUMBERS, SIZES } from '../../../constants/theme';
 import { list_styles } from '../../../components/ui/listStyles';
+import Chip from '../../../components/ui/Chip';
 import { formatCurrency } from '../../../util/formatCurrency';
 import { themedStyles } from '../../../util/themedStyles';
 import { useRefreshOnFocus } from '../../../navigation/useRefreshOnFocus';
@@ -75,16 +76,12 @@ function YearEndReportScreen(props) {
           contentContainerStyle={styles.chip_row}
         >
           {years.map((option) => (
-            <Pressable
+            <Chip
               key={option}
+              label={option}
+              selected={year === option}
               onPress={() => setYear(option)}
-              style={[styles.chip, year === option && styles.chip_active]}
-              hitSlop={{ top: 8, bottom: 8 }}
-              accessibilityRole="button"
-              accessibilityState={{ selected: year === option }}
-            >
-              <Text style={styles.chip_text}>{option}</Text>
-            </Pressable>
+            />
           ))}
         </ScrollView>
 
@@ -198,15 +195,6 @@ const styles = themedStyles((COLORS) => ({
   },
   chip_row: {
     ...list_styles.chip_row,
-  },
-  chip: {
-    ...list_styles.chip,
-  },
-  chip_active: {
-    ...list_styles.chip_active,
-  },
-  chip_text: {
-    ...list_styles.chip_text,
   },
   heading: {
     ...list_styles.heading,

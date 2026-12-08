@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Modal, View, Text, TextInput, Pressable, ScrollView, Alert } from 'react-native';
+import { Modal, View, Text, TextInput, ScrollView, Alert } from 'react-native';
 import KeyboardAvoider from '../../../components/forms/KeyboardAvoider';
 // the pop-up forms share the sheet look from components/ui, the JSX still says Card
 import Card from '../../../components/ui/ModalCard';
@@ -11,6 +11,7 @@ import { list_styles } from '../../../components/ui/listStyles';
 import { useReduceMotion } from '../../../components/ui/useReduceMotion';
 import { themedStyles } from '../../../util/themedStyles';
 import { modal_orientations } from '../../../util/orientation';
+import ChoiceChips, { choicesFrom } from '../../../components/forms/ChoiceChips';
 
 // props: visible, onSave, onClose, property_names, plus optional trip (edit mode), onDelete, default_property
 function TripModal(props) {
@@ -85,24 +86,13 @@ function TripModal(props) {
 
             <Text style={styles.label}>Property</Text>
             {property_names.length > 0 && (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.chip_row}
-              >
-                {property_names.map((name) => (
-                  <Pressable
-                    key={name}
-                    onPress={() => setProperty(name)}
-                    hitSlop={{ top: 8, bottom: 8 }}
-                    style={[styles.chip, property === name && styles.chip_active]}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: property === name }}
-                  >
-                    <Text style={styles.chip_text}>{name}</Text>
-                  </Pressable>
-                ))}
-              </ScrollView>
+              <ChoiceChips
+                accessibilityLabel="Property"
+                options={choicesFrom(property_names)}
+                selected={property}
+                onSelect={setProperty}
+                style={styles.choice_group}
+              />
             )}
             <TextInput
               style={[styles.input, styles.input_after_chips]}
@@ -166,6 +156,9 @@ function TripModal(props) {
 export default TripModal;
 
 const styles = themedStyles((COLORS) => ({
+  choice_group: {
+    marginBottom: SPACING.sm,
+  },
   backdrop: {
     flex: 1,
     backgroundColor: COLORS.backdrop,
@@ -193,21 +186,6 @@ const styles = themedStyles((COLORS) => ({
   },
   input_after_chips: {
     marginTop: SPACING.sm,
-  },
-  chip_row: {
-    gap: SPACING.sm,
-    paddingBottom: SPACING.sm,
-  },
-  chip: {
-    ...list_styles.chip,
-    paddingVertical: SPACING.sm,
-    paddingHorizontal: SPACING.md,
-  },
-  chip_active: {
-    ...list_styles.chip_active,
-  },
-  chip_text: {
-    ...list_styles.chip_text,
   },
   button_row: {
     flexDirection: 'row',
