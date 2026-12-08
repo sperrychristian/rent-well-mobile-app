@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ErrorState from '../../../components/ErrorState';
 import { ordersForTenant } from '../../workOrders/utils/workOrderHelpers';
 import { useWorkOrders } from '../../../store/WorkOrdersContext';
+import { useTenants } from '../../../store/TenantsContext';
 import { demo_tenant } from '../data/sampleTenants';
 import { formatDate } from '../../../util/formatDate';
 import { COLORS, SPACING, FONTS, TYPE, SIZES } from '../../../constants/theme';
@@ -35,6 +36,26 @@ function PastRequestsScreen() {
   const status = orders_status || 'ready';
   const error_message = orders_error || '';
   const refreshing = !!refreshing_orders;
+  // phone bugs 3: this sits in every tenant's drawer, so a tenant who still lives there was told their
+  // tenancy had ended. the read-only words are only for a former tenant now, and a current one gets the
+  // button to report something instead
+  const { is_read_only } = useTenants();
+  const empty_state = is_read_only ? (
+    <EmptyState
+      illustration="empty_work_orders"
+      title="No past requests"
+      message="Anything you reported while you lived here shows up here to read."
+    />
+  ) : (
+    <EmptyState
+      illustration="empty_work_orders"
+      title="No requests yet"
+      message="Every repair request you send shows up here, open or done."
+      action_label="Report an Issue"
+      action_icon="add-circle-outline"
+      onAction={() => focus_navigation.navigate('NewWorkOrder')}
+    />
+  );
 
   // one row, used by the server list and the demo list
   function renderRow({ item }) {
@@ -66,13 +87,7 @@ function PastRequestsScreen() {
         data={ordersForTenant(local_orders, demo_tenant.name)}
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ paddingBottom: insets.bottom + SPACING.lg }}
-        ListEmptyComponent={
-          <EmptyState
-            illustration="empty_work_orders"
-            title="No past requests"
-            message="Anything you reported while you lived here shows up here to read."
-          />
-        }
+        ListEmptyComponent={empty_state}
         renderItem={renderRow}
       />
     );
@@ -89,13 +104,7 @@ function PastRequestsScreen() {
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={COLORS.title} />
         }
-        ListEmptyComponent={
-          <EmptyState
-            illustration="empty_work_orders"
-            title="No past requests"
-            message="Anything you reported while you lived here shows up here to read."
-          />
-        }
+        ListEmptyComponent={empty_state}
         renderItem={renderRow}
       />
     );
@@ -103,7 +112,9 @@ function PastRequestsScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: SPACING.md }]}>
-      <Text style={styles.helper}>Read only, since your tenancy has ended.</Text>
+      {is_read_only ? (
+        <Text style={styles.helper}>Read only, since your tenancy has ended.</Text>
+      ) : null}
       {body}
     </View>
   );

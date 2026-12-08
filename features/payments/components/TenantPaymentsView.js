@@ -107,7 +107,8 @@ function TenantPaymentsView(props) {
         payment.paid_on >= addDays(today, -rejected_days),
     );
     const due_now = derived.due_now_cents;
-    let caption = 'All paid up. Nice.';
+    // phone bugs 3: the place gets added after a comma, so "Nice." came out as "Nice., 123 Maple St"
+    let caption = 'All paid up';
     if (derived.overdue_cents > 0 && derived.overdue_cents >= due_now) {
       caption = 'Overdue';
     } else if (derived.overdue_cents > 0) {
